@@ -4,11 +4,11 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 4%** (10 / 204 tasks) [....................]
+**Overall progress: 5%** (11 / 204 tasks) [#...................]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
-| Module 0 — Setup | In progress | 90% [##################..] | 10/11 |
+| Module 0 — Setup | DONE | 100% [####################] | 11/11 |
 | Module 1 — User, Role and Project Management | Pending | 0% [....................] | 0/15 |
 | Module 2 — Website Verification and Crawler | Pending | 0% [....................] | 0/18 |
 | Module 3 — Technical SEO Audit | Pending | 0% [....................] | 0/13 |
@@ -24,7 +24,7 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-02 16:31 UTC_
+_Last recalculated: 2026-12-02 16:35 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -42,7 +42,7 @@ _Last recalculated: 2026-12-02 16:31 UTC_
 - [x] M0.8 PROGRESS.md and tools/progress.php working
 - [x] M0.9 docs/ and README written
 - [x] M0.10 Phase 0 tests passing; composer check green
-- [ ] M0.11 Git: GitHub remote configured, first push, tag module-00-complete
+- [x] M0.11 Git: GitHub remote configured, first push, tag module-00-complete
 
 ## Module 1 — User, Role and Project Management
 - [ ] M1.1 Migrations
@@ -268,3 +268,4 @@ _Last recalculated: 2026-12-02 16:31 UTC_
 ## Milestone log
 | Module | Completed (date) | Tag | Commit | Tests (pass/total) | Notes |
 |---|---|---|---|---|---|
+| 0 — Setup | 2026-12-02 | module-00-complete | 93adaaf | 36/36 | Redis not installed (database drivers); gd/intl/sodium disabled |
