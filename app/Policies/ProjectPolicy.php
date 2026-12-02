@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\Role;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\User;
 use App\Services\Access\PlanLimits;
 use App\Services\Access\ProjectAccess;
@@ -13,9 +15,17 @@ class ProjectPolicy
 {
     public function __construct(private ProjectAccess $access, private PlanLimits $limits) {}
 
+    /**
+     * Anyone can start their own first project, but an account that only holds Viewer, Editor or
+     * SEO Manager seats on other people's projects (for example an invited viewer) cannot create more.
+     */
     public function create(User $user): bool
     {
-        return $this->limits->allows($user, 'projects');
+        $memberships = ProjectUser::query()->where('user_id', $user->getKey());
+        $mayCreate = ! (clone $memberships)->exists()
+            || (clone $memberships)->where('role', Role::Owner->value)->exists();
+
+        return $mayCreate && $this->limits->allows($user, 'projects');
     }
 
     public function view(User $user, Project $project): bool

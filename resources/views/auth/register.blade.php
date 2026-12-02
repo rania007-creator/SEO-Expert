@@ -1,5 +1,5 @@
 <x-guest-layout :title="__('Create your account')" :subtitle="__('Start analysing your website with SEO EXPERT')">
-    <form method="POST" action="{{ route('register') }}" class="space-y-5">
+    <form method="POST" action="{{ route('register') }}" class="space-y-4">
         @csrf
 
         <div>
@@ -29,5 +29,5 @@
         <x-primary-button class="w-full py-3 text-base">{{ __('Register') }} <x-icon name="arrow-right" class="h-5 w-5" /></x-primary-button>
     </form>
 
-    <p class="mt-6 text-center text-sm text-muted">{{ __('Already registered?') }} <a class="link" href="{{ route('login') }}">{{ __('Sign in') }}</a></p>
+    <p class="mt-4 text-center text-sm text-muted">{{ __('Already registered?') }} <a class="link" href="{{ route('login') }}">{{ __('Sign in') }}</a></p>
 </x-guest-layout>

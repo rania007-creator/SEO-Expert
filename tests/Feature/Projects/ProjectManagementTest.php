@@ -273,4 +273,22 @@ class ProjectManagementTest extends TestCase
 
         $this->assertLessThanOrEqual(12, $queries, "projects list ran $queries queries");
     }
+
+    public function test_accounts_that_only_hold_non_owner_seats_cannot_create_projects(): void
+    {
+        foreach ([Role::Viewer, Role::Editor, Role::SeoManager] as $role) {
+            [, $user] = $this->projectWithRole($role);
+
+            $this->actingAs($user)->get('/projects/create')->assertForbidden();
+            $this->post('/projects', $this->valid(['website' => 'https://seat-'.$role->value.'.com']))->assertForbidden();
+            $this->get('/projects')->assertOk()->assertDontSee('New project');
+        }
+    }
+
+    public function test_a_viewer_who_also_owns_a_project_can_still_create_projects(): void
+    {
+        [, $user] = $this->projectWithRole(Role::Owner);
+
+        $this->actingAs($user)->get('/projects/create')->assertOk();
+    }
 }

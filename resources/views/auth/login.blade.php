@@ -1,7 +1,7 @@
 <x-guest-layout :title="__('Welcome back')" :subtitle="__('Sign in to your SEO EXPERT account')">
     <x-auth-session-status class="mb-5" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-5">
+    <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
 
         <div>
@@ -24,7 +24,7 @@
         <x-primary-button class="w-full py-3 text-base">{{ __('Sign in') }} <x-icon name="arrow-right" class="h-5 w-5" /></x-primary-button>
     </form>
 
-    <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
         @if (Route::has('register'))
             <span class="text-muted">{{ __("Don't have an account?") }} <a class="link" href="{{ route('register') }}">{{ __('Sign up') }}</a></span>
         @endif

@@ -1,5 +1,5 @@
 <x-guest-layout :title="__('Choose a new password')" :subtitle="__('Use at least 10 characters with upper and lower case letters and numbers.')">
-    <form method="POST" action="{{ route('password.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
         @csrf
 
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
