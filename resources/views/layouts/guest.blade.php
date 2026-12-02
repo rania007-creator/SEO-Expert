@@ -18,8 +18,8 @@
                     <p class="mt-3 text-lg text-on-dark-muted">{{ __('AI-powered SEO analysis and action') }}</p>
                 </div>
 
-                <div class="relative mx-auto w-full max-w-xs [@media(max-height:740px)]:hidden" aria-hidden="true">
-                    <svg viewBox="0 0 400 280" fill="none" class="w-full">
+                <div class="relative mx-auto flex min-h-0 w-full max-w-sm flex-1 items-center justify-center py-4" aria-hidden="true">
+                    <svg viewBox="0 0 400 280" fill="none" class="h-auto max-h-full w-full">
                         <rect x="40" y="40" width="300" height="190" rx="14" fill="var(--color-surface)" stroke="var(--color-border)" stroke-width="3"/>
                         <circle cx="62" cy="62" r="5" fill="var(--color-action)"/><circle cx="78" cy="62" r="5" fill="var(--color-border)"/><rect x="94" y="58" width="44" height="8" rx="4" fill="var(--color-border)"/>
                         <path d="M62 170 100 140l36 22 46-40 34 18 44-44" stroke="var(--color-action)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
