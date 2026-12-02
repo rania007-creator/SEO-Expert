@@ -68,6 +68,14 @@ class DomainNormalizerTest extends TestCase
             'leading hyphen' => ['https://-bad.com'],
             'double dot' => ['https://a..com'],
             'just scheme' => ['https://'],
+            'www prefixed ipv4' => ['https://www.127.0.0.1'],
+            'www prefixed private ip' => ['http://www.10.0.0.1'],
+            'www prefixed metadata ip' => ['http://www.169.254.169.254'],
+            'www prefixed hex ip' => ['http://www.0x7f.1'],
+            'fullwidth digits ip' => ["http://\u{FF11}\u{FF12}\u{FF17}.\u{FF10}.\u{FF10}.\u{FF11}"],
+            'ideographic dots ip' => ["http://127\u{3002}0\u{3002}0\u{3002}1"],
+            'numeric tld' => ['https://example.123'],
+            'www localhost' => ['http://www.localhost'],
         ];
     }
 

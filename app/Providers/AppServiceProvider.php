@@ -11,6 +11,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -26,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Owner-supplied text (project names) must render literally in Markdown mail, never as links or images.
+        Markdown::withSecuredEncoding();
+
         Password::defaults(fn () => Password::min(10)->mixedCase()->numbers());
 
         $this->configureRateLimiters();
@@ -34,9 +38,6 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureRateLimiters(): void
     {
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
-            ->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()));
-
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
@@ -47,19 +48,23 @@ class AppServiceProvider extends ServiceProvider
     private function registerAuditListeners(): void
     {
         Event::listen(Registered::class, fn (Registered $e) => app(AuditLogger::class)
-            ->log('user.registered', null, [], ['email' => $e->user instanceof User ? $e->user->email : null], actor: $e->user));
+            ->logSafely('user.registered', null, [], ['email' => $e->user instanceof User ? $e->user->email : null], actor: $e->user));
 
         Event::listen(Login::class, function (Login $e) {
             if ($e->user instanceof User) {
-                $e->user->forceFill(['last_login_at' => Clock::now()])->saveQuietly();
+                try {
+                    $e->user->forceFill(['last_login_at' => Clock::now()])->saveQuietly();
+                } catch (\Throwable $ex) {
+                    report($ex);
+                }
             }
-            app(AuditLogger::class)->log('user.login', actor: $e->user);
+            app(AuditLogger::class)->logSafely('user.login', actor: $e->user);
         });
 
         Event::listen(Logout::class, fn (Logout $e) => app(AuditLogger::class)
-            ->log('user.logout', actor: $e->user));
+            ->logSafely('user.logout', actor: $e->user));
 
         Event::listen(PasswordReset::class, fn (PasswordReset $e) => app(AuditLogger::class)
-            ->log('user.password_changed', null, [], [], ['via' => 'reset'], actor: $e->user));
+            ->logSafely('user.password_changed', null, [], [], ['via' => 'reset'], actor: $e->user));
     }
 }

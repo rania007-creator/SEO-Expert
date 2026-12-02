@@ -31,7 +31,7 @@ composer check      # Pint + PHPStan (Larastan) + PHPUnit (Unit, Feature, Securi
 | 2–13 | see `PROGRESS.md` |
 
 ## Demo data (local only)
-`php artisan migrate:fresh --seed` creates these users, all with password `Password123!`:
+In `local`/`testing` environments `php artisan migrate:fresh --seed` creates these users (never in production), all with password `Password123!`:
 
 | Email | Role |
 |---|---|

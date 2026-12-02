@@ -20,9 +20,23 @@ Date: 2026-12-02 · Branch: `module/01-users-roles-projects` · Requirements: FR
 | 3 | `Project::roleFor()` threw a `TypeError` (value already cast to enum) | Handle enum or string |
 | 4 | Breeze's own tests used weak passwords / no timezone | Updated to the new rules |
 
+## Cloud code review (ultrareview) — all findings addressed, each with a regression test
+| Finding | Resolution |
+|---|---|
+| `projects.owner_id` not moved when the creator leaves, is removed or is demoted (dangling ownership, blocked domain, memberless projects) | `MembershipService::transferOwnerPointer` runs inside the locked transaction for leave/remove/demote and for account deletion; refuses (rolled back) if every remaining Owner already has a project for the same domain |
+| Account deletion could hit the `(owner_id, domain)` unique index (HTTP 500, partial state) and ran without the membership lock | New `AccountService`: one transaction, rows locked in a fixed order, clash handled as a clean validation error, solo projects deleted explicitly |
+| (found while fixing) deleting the user model and then logging out re-inserted the account | Delete by query inside the service |
+| `www.127.0.0.1`, hex and fullwidth-digit hosts bypassed the private-host guard | IP/localhost check re-run on the canonical host; numeric endings rejected |
+| Owner-controlled project name rendered as Markdown (links/images) in invitation mail | `Markdown::withSecuredEncoding()` |
+| Audit write failure or invalid UTF-8 User-Agent turned login/logout/registration into a 500 | UTF-8 scrubbing + `AuditLogger::logSafely` for auth events |
+| Invitation token rotated/revoked before delivery; mail failure left no working link | Mail is sent inside the transaction; failure rolls back and shows an error |
+| `migrate --seed` created known-password demo accounts everywhere | `DemoSeeder` only in `local`/`testing` |
+| `SuperAdminSeeder` read `env()` (null after `config:cache`) | Reads `config('seo.admin.*')`, warns when unset |
+| Two stacked login limiters (success counted, no Lockout event) | Single limiter in `LoginRequest`: only failures count, 429 + `Retry-After`, `Lockout` event fires |
+
 ## Test results
-- Suite: **259 passed / 259**, 864 assertions (`composer check`: Pint clean, PHPStan level 5 clean).
-- Breakdown: Unit 53 (domain normalizer table tests, role hierarchy, token/expiry, queues/clock/config) · Feature 193 (auth hardening 15, projects 16, team 24, authorization matrix 81 incl. 77 route×actor cases, isolation 9, audit 8, admin/seeding 7, route architecture 4, plus Breeze and Phase 0 tests) · Security 13 (CSRF on every state-changing route, XSS escaping on 7 pages, SQL-injection strings, mass assignment, secret leakage, no plaintext invitation token in any table, cookie flags, guest access).
+- Suite: **284 passed / 284**, 946 assertions (`composer check`: Pint clean, PHPStan level 5 clean).
+- Breakdown: Unit 61 (domain normalizer table tests, role hierarchy, token/expiry, queues/clock/config) · Feature 210 (auth hardening 15, projects 16, team 24, authorization matrix 81 incl. 77 route×actor cases, isolation 9, audit 8, admin/seeding 7, route architecture 4, plus Breeze and Phase 0 tests) · Security 13 (CSRF on every state-changing route, XSS escaping on 7 pages, SQL-injection strings, mass assignment, secret leakage, no plaintext invitation token in any table, cookie flags, guest access).
 - Performance sanity: project list with 5,000 projects runs in ≤ 12 queries.
 
 ## Manual QA (executed over real HTTP against `php artisan serve`, real sessions and CSRF)

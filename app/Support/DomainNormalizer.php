@@ -70,11 +70,27 @@ final class DomainNormalizer
         }
         $host = strtolower($ascii);
 
+        // Re-check on the canonical host: "www.127.0.0.1" or fullwidth digits only become an IP after the steps above.
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false || self::looksNumeric($host) || $host === 'localhost') {
+            if (! $allowPrivate) {
+                throw new InvalidArgumentException('IP addresses and localhost are not allowed. Use a public domain name.');
+            }
+            $port = $parts['port'] ?? null;
+
+            return [
+                'domain' => $host.($port ? ':'.$port : ''),
+                'base_url' => $scheme.'://'.$host.($port && ! self::isDefaultPort($scheme, $port) ? ':'.$port : ''),
+            ];
+        }
+
         if (strlen($host) > 253 || ! preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?$/', $host)) {
             throw new InvalidArgumentException('Enter a valid website domain such as example.com.');
         }
 
         $tld = substr($host, strrpos($host, '.') + 1);
+        if (ctype_digit($tld)) {
+            throw new InvalidArgumentException('Enter a valid website domain such as example.com.');
+        }
         if (! $allowPrivate && in_array($tld, self::BLOCKED_TLDS, true)) {
             throw new InvalidArgumentException('Private or reserved domain endings (.local, .internal, .test) are not allowed.');
         }

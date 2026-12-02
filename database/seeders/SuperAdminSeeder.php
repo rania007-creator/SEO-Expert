@@ -6,15 +6,17 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-/** Creates one Super Admin from ADMIN_EMAIL / ADMIN_PASSWORD (read here only). Skipped when unset. */
+/** Creates one Super Admin from ADMIN_EMAIL / ADMIN_PASSWORD (via config('seo.admin')). Skipped when unset. */
 class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('ADMIN_EMAIL');
-        $password = env('ADMIN_PASSWORD');
+        $email = config('seo.admin.email');
+        $password = config('seo.admin.password');
 
         if (! $email || ! $password) {
+            $this->command?->warn('ADMIN_EMAIL / ADMIN_PASSWORD are not set: no Super Admin was created.');
+
             return;
         }
 

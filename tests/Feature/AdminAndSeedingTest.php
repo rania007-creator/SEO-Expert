@@ -52,27 +52,30 @@ class AdminAndSeedingTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/projects')->assertDontSee('Platform users');
     }
 
-    public function test_super_admin_seeder_reads_env_and_skips_when_unset(): void
+    public function test_super_admin_seeder_reads_config_and_skips_when_unset(): void
     {
-        putenv('ADMIN_EMAIL');
-        unset($_ENV['ADMIN_EMAIL'], $_SERVER['ADMIN_EMAIL'], $_ENV['ADMIN_PASSWORD'], $_SERVER['ADMIN_PASSWORD']);
+        config(['seo.admin.email' => null, 'seo.admin.password' => null]);
         $this->seed(SuperAdminSeeder::class);
         $this->assertSame(0, User::where('is_super_admin', true)->count());
 
-        $_ENV['ADMIN_EMAIL'] = $_SERVER['ADMIN_EMAIL'] = 'Root@Example.com';
-        $_ENV['ADMIN_PASSWORD'] = $_SERVER['ADMIN_PASSWORD'] = 'Adm1nStrongPass';
-        putenv('ADMIN_EMAIL=Root@Example.com');
-        putenv('ADMIN_PASSWORD=Adm1nStrongPass');
+        // config() values keep working after `php artisan config:cache`, unlike env().
+        config(['seo.admin.email' => 'Root@Example.com', 'seo.admin.password' => 'Adm1nStrongPass']);
         $this->seed(SuperAdminSeeder::class);
 
         $admin = User::where('email', 'root@example.com')->firstOrFail();
         $this->assertTrue($admin->is_super_admin);
         $this->assertNotNull($admin->email_verified_at);
         $this->assertTrue(Hash::check('Adm1nStrongPass', $admin->password));
+    }
 
-        putenv('ADMIN_EMAIL');
-        putenv('ADMIN_PASSWORD');
-        unset($_ENV['ADMIN_EMAIL'], $_SERVER['ADMIN_EMAIL'], $_ENV['ADMIN_PASSWORD'], $_SERVER['ADMIN_PASSWORD']);
+    public function test_demo_accounts_are_never_seeded_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        app(DatabaseSeeder::class)->run(); // call directly: db:seed asks for confirmation in production
+
+        $this->assertSame(0, User::where('email', 'like', '%@demo.local')->count());
+        $this->assertSame(0, Project::count());
     }
 
     public function test_demo_seeder_creates_a_user_per_role_and_two_projects_and_is_repeatable(): void

@@ -16,6 +16,7 @@ use App\Support\Clock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 class InvitationService
 {
@@ -40,11 +41,14 @@ class InvitationService
             // A new invitation replaces any still-pending one for the same address.
             ProjectInvitation::where('project_id', $project->id)->where('email', $email)->pending()->update(['revoked_at' => Clock::now()]);
 
-            return $this->issue($project, $email, $role, $inviter);
+            [$invitation, $plain] = $this->issue($project, $email, $role, $inviter);
+            // Mail goes out before the transaction commits: if delivery fails, nothing is revoked or stored.
+            $this->send($project, $invitation, $plain);
+
+            return [$invitation, $plain];
         });
 
         $this->audit->log('member.invited', $project, [], ['email' => $email, 'role' => $role->value], subject: $invitation);
-        $this->send($project, $invitation, $plain);
 
         return $invitation;
     }
@@ -55,13 +59,16 @@ class InvitationService
             throw new InvitationException('This invitation can no longer be resent.');
         }
 
-        $plain = Str::random(48);
-        $invitation->forceFill([
-            'token_hash' => ProjectInvitation::hashToken($plain),
-            'expires_at' => Clock::now()->addDays(ProjectInvitation::VALID_DAYS),
-        ])->save();
+        DB::transaction(function () use ($invitation) {
+            $plain = Str::random(48);
+            $invitation->forceFill([
+                'token_hash' => ProjectInvitation::hashToken($plain),
+                'expires_at' => Clock::now()->addDays(ProjectInvitation::VALID_DAYS),
+            ])->save();
 
-        $this->send($invitation->project, $invitation, $plain);
+            // If delivery fails the transaction rolls back and the previous link keeps working.
+            $this->send($invitation->project, $invitation, $plain);
+        });
 
         return $invitation;
     }
@@ -123,6 +130,12 @@ class InvitationService
 
     private function send(Project $project, ProjectInvitation $invitation, string $plain): void
     {
-        Mail::to($invitation->email)->send(new ProjectInvitationMail($project, $invitation, route('invitations.show', $plain)));
+        try {
+            Mail::to($invitation->email)->send(new ProjectInvitationMail($project, $invitation, route('invitations.show', $plain)));
+        } catch (Throwable $e) {
+            report($e);
+
+            throw new InvitationException('The invitation email could not be sent. Nothing was changed; please try again later.');
+        }
     }
 }

@@ -95,4 +95,10 @@ return [
 
     'retention' => ['crawl_archive_days' => 180],
 
+    // Read by SuperAdminSeeder through config so it still works after `php artisan config:cache`.
+    'admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];
