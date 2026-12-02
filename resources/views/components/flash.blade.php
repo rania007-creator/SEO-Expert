@@ -1,10 +1,10 @@
 @if (session('status') || session('success') || session('error') || $errors->any())
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-2" role="status" aria-live="polite">
+    <div class="mx-auto max-w-7xl space-y-2 px-4 pt-4 sm:px-6 lg:px-8" role="status" aria-live="polite">
         @if (session('status') || session('success'))
-            <div class="rounded-md bg-green-50 border border-green-200 text-green-800 px-4 py-3 text-sm">{{ session('success') ?? session('status') }}</div>
+            <div class="alert flex items-center gap-2" style="--badge-color: var(--color-success)"><x-icon name="check-circle" class="h-5 w-5 shrink-0 text-success" />{{ session('success') ?? session('status') }}</div>
         @endif
         @if (session('error'))
-            <div class="rounded-md bg-red-50 border border-red-200 text-red-800 px-4 py-3 text-sm" role="alert">{{ session('error') }}</div>
+            <div class="alert flex items-center gap-2" style="--badge-color: var(--color-danger)" role="alert"><x-icon name="exclamation" class="h-5 w-5 shrink-0 text-danger" />{{ session('error') }}</div>
         @endif
     </div>
 @endif

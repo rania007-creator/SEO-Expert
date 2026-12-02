@@ -35,7 +35,7 @@ Date: 2026-12-02 · Branch: `module/01-users-roles-projects` · Requirements: FR
 | Two stacked login limiters (success counted, no Lockout event) | Single limiter in `LoginRequest`: only failures count, 429 + `Retry-After`, `Lockout` event fires |
 
 ## Test results
-- Suite: **284 passed / 284**, 946 assertions (`composer check`: Pint clean, PHPStan level 5 clean).
+- Suite: **288 passed / 288**, 983 assertions (`composer check`: Pint clean, PHPStan level 5 clean).
 - Breakdown: Unit 61 (domain normalizer table tests, role hierarchy, token/expiry, queues/clock/config) · Feature 210 (auth hardening 15, projects 16, team 24, authorization matrix 81 incl. 77 route×actor cases, isolation 9, audit 8, admin/seeding 7, route architecture 4, plus Breeze and Phase 0 tests) · Security 13 (CSRF on every state-changing route, XSS escaping on 7 pages, SQL-injection strings, mass assignment, secret leakage, no plaintext invitation token in any table, cookie flags, guest access).
 - Performance sanity: project list with 5,000 projects runs in ≤ 12 queries.
 
@@ -47,3 +47,6 @@ Login without CSRF → 419; owner login; list shows only own projects with role 
 ## Notes
 - `tools/start-mysql.ps1` must be run with `powershell -ExecutionPolicy Bypass -File tools/start-mysql.ps1` (default policy blocks scripts).
 - `CRAWLER_ALLOW_PRIVATE_HOSTS=true` in the local `.env` lets private hosts be used as project websites (needed for the local fixture site in Module 2); it is `false` in `.env.example`.
+
+## UI redesign (design brief + reference screenshots)
+Centralised colour tokens (light, dark, status), new app shell (sidebar with icons, top bar with project switcher, theme toggle, user menu), split-screen auth pages, card/table/badge/form components, restyled pagination and error pages, responsive down to 390 px. Functionality is unchanged; 4 new tests (`DesignSystemTest`). Checked by rendering the real pages to screenshots in light and dark at desktop and 390 px widths; a real-browser pass by the project team is still the Module 1 sign-off.

@@ -1,51 +1,48 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ config('app.name', 'SEO EXPERT') }}</title>
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @include('layouts.head')
     </head>
-    <body class="font-sans antialiased bg-gray-100 text-gray-900">
-        <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-2 focus:bg-white">{{ __('Skip to content') }}</a>
+    <body class="font-sans">
+        <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-surface focus:p-2 focus:text-ink">{{ __('Skip to content') }}</a>
         <div x-data="{ sidebar: false }" class="min-h-screen lg:flex">
             @include('layouts.sidebar')
 
-            <div class="flex-1 min-w-0 flex flex-col">
-                <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 sm:px-6">
-                    <button type="button" class="lg:hidden p-2 rounded text-gray-600 hover:bg-gray-100" @click="sidebar = !sidebar" aria-label="{{ __('Toggle menu') }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-                    <div class="hidden lg:block">@include('layouts.project-switcher')</div>
+            <div class="flex min-w-0 flex-1 flex-col">
+                <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <button type="button" class="rounded-lg p-2 text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-action lg:hidden" @click="sidebar = !sidebar" aria-label="{{ __('Toggle menu') }}">
+                            <x-icon name="menu" class="h-6 w-6" />
+                        </button>
+                        <div class="min-w-0">@include('layouts.project-switcher')</div>
+                    </div>
                     <div class="flex items-center gap-3">
-                        <x-dropdown align="right" width="48">
+                        <x-theme-toggle />
+                        <x-dropdown align="right" width="56">
                             <x-slot name="trigger">
-                                <button class="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:text-gray-800 focus:outline-none">
-                                    {{ Auth::user()->name }}
+                                <button class="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="{{ __('Account menu') }}">
+                                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-action text-sm font-semibold text-white" aria-hidden="true">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
+                                    <span class="hidden max-w-[10rem] truncate sm:inline">{{ Auth::user()->name }}</span>
+                                    <x-icon name="chevron-down" class="h-4 w-4 text-muted" />
                                 </button>
                             </x-slot>
                             <x-slot name="content">
-                                <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
+                                <div class="border-b border-line px-4 py-2 text-xs text-muted">{{ Auth::user()->email }}</div>
+                                <x-dropdown-link :href="route('profile.edit')"><x-icon name="user" class="h-4 w-4 text-muted" />{{ __('Profile') }}</x-dropdown-link>
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
-                                    <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">{{ __('Log Out') }}</x-dropdown-link>
+                                    <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();"><x-icon name="logout" class="h-4 w-4 text-muted" />{{ __('Log Out') }}</x-dropdown-link>
                                 </form>
                             </x-slot>
                         </x-dropdown>
                     </div>
                 </header>
 
-                @isset($header)
-                    <div class="bg-white shadow">
-                        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{{ $header }}</div>
-                    </div>
-                @endisset
-
                 <main id="main" class="flex-1">
                     <x-flash />
+                    @isset($header)
+                        <div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">{{ $header }}</div>
+                    @endisset
                     {{ $slot }}
                 </main>
             </div>
