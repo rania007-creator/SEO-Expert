@@ -9,10 +9,20 @@
         @php
             $items = [
                 ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard'],
+                ['label' => 'Projects', 'route' => 'projects.index', 'active' => 'projects.*'],
             ];
+            if (auth()->user()->is_super_admin) {
+                $items[] = ['label' => 'Platform users', 'route' => 'admin.users', 'active' => 'admin.*'];
+            }
+            $currentProject = session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY)
+                ? \App\Models\Project::query()->visibleTo(auth()->user())->find(session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY))
+                : null;
+            if ($currentProject && auth()->user()->can('manageMembers', $currentProject)) {
+                $items[] = ['label' => 'Team', 'route' => 'projects.team', 'params' => $currentProject, 'active' => 'projects.team*'];
+            }
         @endphp
         @foreach ($items as $item)
-            <a href="{{ route($item['route']) }}"
+            <a href="{{ route($item['route'], $item['params'] ?? []) }}"
                @if (request()->routeIs($item['active'])) aria-current="page" @endif
                class="block px-3 py-2 rounded-md {{ request()->routeIs($item['active']) ? 'bg-gray-800 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white' }}">
                 {{ __($item['label']) }}

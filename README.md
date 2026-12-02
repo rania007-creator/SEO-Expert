@@ -20,12 +20,31 @@ Windows notes (PHP/MySQL install, MySQL start script): `docs/ENVIRONMENT.md`.
 
 ## Tests and quality
 ```bash
-composer check      # Pint + PHPStan (Larastan) + PHPUnit
+composer check      # Pint + PHPStan (Larastan) + PHPUnit (Unit, Feature, Security)
 ```
+
+## Features (by module)
+| Module | Status |
+|---|---|
+| 0 Setup | done |
+| 1 Users, roles, projects: registration/login with rate limits, four project roles, project CRUD, invitations, last-owner protection, project isolation, Super Admin user list, audit events | done |
+| 2–13 | see `PROGRESS.md` |
+
+## Demo data (local only)
+`php artisan migrate:fresh --seed` creates these users, all with password `Password123!`:
+
+| Email | Role |
+|---|---|
+| owner@demo.local | Account Owner of "Acme Store", Viewer in "Demo Blog" |
+| manager@demo.local | SEO Manager in "Acme Store", Owner of "Demo Blog" |
+| editor@demo.local | Editor in "Acme Store" |
+| viewer@demo.local | Viewer in "Acme Store" |
+
+A Super Admin is created only when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in `.env` (read by the seeder only). Invitation mails are written to `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 
 ## Structure and process
 - Build plan: `CLAUDE_CODE_IMPLEMENTATION_GUIDE.md`; progress: `PROGRESS.md` (`php tools/progress.php`).
-- Docs: `docs/` (ENVIRONMENT, DECISIONS, ARCHITECTURE, TESTING, API, module reports).
+- Docs: `docs/` (ENVIRONMENT, DECISIONS, ARCHITECTURE, TESTING, API, TRACEABILITY, module reports).
 
 ## Credits
 BS Software Engineering final year project, PMAS-Arid Agriculture University Rawalpindi (UIIT).

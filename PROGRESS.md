@@ -4,12 +4,12 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 5%** (11 / 204 tasks) [#...................]
+**Overall progress: 11%** (24 / 204 tasks) [##..................]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
 | Module 0 — Setup | DONE | 100% [####################] | 11/11 |
-| Module 1 — User, Role and Project Management | Pending | 0% [....................] | 0/15 |
+| Module 1 — User, Role and Project Management | In progress | 86% [#################...] | 13/15 |
 | Module 2 — Website Verification and Crawler | Pending | 0% [....................] | 0/18 |
 | Module 3 — Technical SEO Audit | Pending | 0% [....................] | 0/13 |
 | Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
@@ -24,12 +24,12 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-02 16:35 UTC_
+_Last recalculated: 2026-12-02 16:54 UTC_
 
 <!-- PROGRESS:END -->
 
 ## Current focus
-- Module: 0 — Setup   | Branch: chore/00-setup | Started: 2026-12-02
+- Module: 1 — User, Role and Project Management | Branch: module/01-users-roles-projects | Started: 2026-12-02
 
 ## Module 0 — Setup
 - [x] M0.1 Prerequisites verified and recorded in docs/ENVIRONMENT.md
@@ -45,20 +45,20 @@ _Last recalculated: 2026-12-02 16:35 UTC_
 - [x] M0.11 Git: GitHub remote configured, first push, tag module-00-complete
 
 ## Module 1 — User, Role and Project Management
-- [ ] M1.1 Migrations
-- [ ] M1.2 Enums, models, factories
-- [ ] M1.3 Authentication hardening (on top of Breeze)
-- [ ] M1.4 Access layer
-- [ ] M1.5 Project management
-- [ ] M1.6 Team management (owner only)
-- [ ] M1.7 Super Admin foundation
-- [ ] M1.8 Audit events (use Phase 0 `AuditLogger`)
-- [ ] M1.9 Views
-- [ ] M1.10 Plan-limit hook
-- [ ] M1.11 Seeders/factories
-- [ ] M1.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M1.1 Migrations
+- [x] M1.2 Enums, models, factories
+- [x] M1.3 Authentication hardening (on top of Breeze)
+- [x] M1.4 Access layer
+- [x] M1.5 Project management
+- [x] M1.6 Team management (owner only)
+- [x] M1.7 Super Admin foundation
+- [x] M1.8 Audit events (use Phase 0 `AuditLogger`)
+- [x] M1.9 Views
+- [x] M1.10 Plan-limit hook
+- [x] M1.11 Seeders/factories
+- [x] M1.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M1.Q Manual QA checklist executed and defects fixed
-- [ ] M1.D Docs updated (docs/module-reports/module-01.md, README)
+- [x] M1.D Docs updated (docs/module-reports/module-01.md, README)
 - [ ] M1.G composer check green; committed; merged to main; tag pushed
 
 ## Module 2 — Website Verification and Crawler

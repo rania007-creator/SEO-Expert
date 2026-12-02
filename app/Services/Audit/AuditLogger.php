@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 use App\Models\AuditLog;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,9 +16,9 @@ class AuditLogger
      * @param  array<string, mixed>  $new
      * @param  array<string, mixed>  $meta
      */
-    public function log(string $event, ?Model $project = null, array $old = [], array $new = [], array $meta = [], ?Model $subject = null): AuditLog
+    public function log(string $event, ?Model $project = null, array $old = [], array $new = [], array $meta = [], ?Model $subject = null, ?Authenticatable $actor = null): AuditLog
     {
-        $user = Auth::user();
+        $user = $actor ?? Auth::user();
         $request = app()->bound('request') ? request() : null;
 
         if ($user) {

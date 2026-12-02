@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\Role;
+use App\Exceptions\InvitationException;
+use App\Exceptions\LastOwnerException;
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\ProjectInvitation;
+use App\Models\ProjectUser;
+use App\Services\Access\InvitationService;
+use App\Services\Access\MembershipService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class TeamController extends Controller
+{
+    public function __construct(private InvitationService $invitations, private MembershipService $memberships) {}
+
+    public function index(Project $project): View
+    {
+        $this->authorize('manageMembers', $project);
+
+        return view('projects.team', [
+            'project' => $project,
+            'members' => $project->memberships()->with('user')->orderBy('created_at')->get(),
+            'pending' => $project->invitations()->pending()->orderByDesc('created_at')->get(),
+            'roles' => Role::cases(),
+            'inviteRoles' => array_filter(Role::cases(), fn (Role $r) => $r !== Role::Owner),
+        ]);
+    }
+
+    public function invite(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'role' => ['required', Rule::enum(Role::class)],
+        ]);
+
+        try {
+            $this->invitations->invite($project, $data['email'], Role::from($data['role']), $request->user());
+        } catch (InvitationException $e) {
+            return back()->withInput()->withErrors(['email' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Invitation sent to '.mb_strtolower($data['email']).'.');
+    }
+
+    public function resend(Project $project, ProjectInvitation $invitation): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        abort_unless($invitation->project_id === $project->id, 404);
+
+        try {
+            $this->invitations->resend($invitation);
+        } catch (InvitationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Invitation resent.');
+    }
+
+    public function revoke(Project $project, ProjectInvitation $invitation): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        abort_unless($invitation->project_id === $project->id, 404);
+
+        try {
+            $this->invitations->revoke($invitation);
+        } catch (InvitationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Invitation revoked.');
+    }
+
+    public function updateRole(Request $request, Project $project, int $member): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        $membership = $this->membership($project, $member);
+
+        $data = $request->validate(['role' => ['required', Rule::enum(Role::class)]]);
+
+        try {
+            $this->memberships->changeRole($project, $membership, Role::from($data['role']));
+        } catch (LastOwnerException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Role updated.');
+    }
+
+    public function remove(Project $project, int $member): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        $membership = $this->membership($project, $member);
+
+        try {
+            $this->memberships->remove($project, $membership);
+        } catch (LastOwnerException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Member removed.');
+    }
+
+    public function leave(Request $request, Project $project): RedirectResponse
+    {
+        try {
+            $this->memberships->leave($project, $request->user());
+        } catch (LastOwnerException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $request->session()->forget('current_project_id');
+
+        return redirect()->route('projects.index')->with('success', 'You left the project.');
+    }
+
+    /** Membership rows are looked up inside the project so ids from other projects return 404. */
+    private function membership(Project $project, int $id): ProjectUser
+    {
+        return ProjectUser::query()->where('project_id', $project->id)->findOrFail($id);
+    }
+}
