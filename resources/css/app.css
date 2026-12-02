@@ -108,3 +108,16 @@
         color: var(--color-text);
     }
 }
+
+/* Short windows: tighten the login/register card so the pages still fit without scrolling. */
+@media (max-height: 700px) {
+    .auth-card { padding: 1rem 1.5rem; }
+    .auth-card > div:first-child { margin-bottom: 0.75rem; }
+    .auth-card .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .auth-card .input, .auth-card .btn-primary { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .auth-card .mt-4 { margin-top: 0.625rem; }
+}
+
+@media (max-height: 660px) {
+    .auth-footer { display: none; }
+}

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\BusinessType;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetCurrentProject;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
 use App\Models\Project;
@@ -24,6 +25,9 @@ class ProjectController extends Controller
     {
         $user = $request->user();
         $search = trim((string) $request->query('q', ''));
+
+        // "All projects" is a real choice: forget the last opened project so the switcher and sidebar follow it.
+        $request->session()->forget(SetCurrentProject::SESSION_KEY);
 
         $projects = Project::query()
             ->visibleTo($user)

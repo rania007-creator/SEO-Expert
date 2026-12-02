@@ -4,9 +4,10 @@
         @include('layouts.head')
     </head>
     <body class="font-sans">
-        <div class="h-dvh overflow-hidden lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div class="h-dvh p-2 lg:px-[5vw] lg:py-[5dvh]">
+        <div class="h-full overflow-hidden rounded-2xl border border-line shadow-card lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:rounded-3xl">
             {{-- Brand panel (desktop only) --}}
-            <aside class="relative hidden h-dvh flex-col justify-between overflow-hidden bg-sidebar p-10 text-on-dark lg:flex xl:p-14">
+            <aside class="relative hidden h-full flex-col justify-between overflow-hidden bg-sidebar p-10 text-on-dark lg:flex xl:p-14">
                 <svg class="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 text-action opacity-20" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><circle cx="100" cy="100" r="100"/></svg>
                 <svg class="pointer-events-none absolute -left-16 top-1/3 h-56 w-56 text-action opacity-10" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><circle cx="100" cy="100" r="100"/></svg>
 
@@ -45,7 +46,7 @@
             </aside>
 
             {{-- Form panel --}}
-            <div class="relative flex h-dvh flex-col items-center justify-center overflow-y-auto bg-canvas px-4 py-4 sm:px-8">
+            <div class="relative flex h-full flex-col items-center justify-center overflow-y-auto bg-canvas px-4 py-4 sm:px-8">
                 <x-theme-toggle class="absolute right-4 top-4 sm:right-6 sm:top-6" />
 
                 <a href="/" class="mb-4 flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-action lg:hidden">
@@ -53,7 +54,7 @@
                     <span class="text-2xl font-bold tracking-wide text-ink">{{ config('app.name') }}</span>
                 </a>
 
-                <div class="card w-full max-w-lg p-5 sm:p-8">
+                <div class="card auth-card w-full max-w-lg p-5 sm:p-8">
                     @if ($attributes->get('title'))
                         <div class="mb-5 text-center">
                             <x-application-logo class="mx-auto hidden h-10 w-10 text-action lg:block [@media(max-height:700px)]:!hidden" />
@@ -65,9 +66,10 @@
                 </div>
 
                 @if ($attributes->get('title'))
-                    <p class="mt-4 flex items-center gap-2 text-sm text-muted"><x-icon name="shield-check" class="h-4 w-4" />{{ __('Protected by role-based access control') }}</p>
+                    <p class="auth-footer mt-4 flex items-center gap-2 text-sm text-muted"><x-icon name="shield-check" class="h-4 w-4" />{{ __('Protected by role-based access control') }}</p>
                 @endif
             </div>
+        </div>
         </div>
     </body>
 </html>

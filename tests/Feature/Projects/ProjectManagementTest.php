@@ -274,21 +274,31 @@ class ProjectManagementTest extends TestCase
         $this->assertLessThanOrEqual(12, $queries, "projects list ran $queries queries");
     }
 
-    public function test_accounts_that_only_hold_non_owner_seats_cannot_create_projects(): void
+    public function test_editors_viewers_and_managers_can_create_their_own_projects_and_keep_their_other_roles(): void
     {
         foreach ([Role::Viewer, Role::Editor, Role::SeoManager] as $role) {
-            [, $user] = $this->projectWithRole($role);
+            [$other, $user] = $this->projectWithRole($role);
 
-            $this->actingAs($user)->get('/projects/create')->assertForbidden();
-            $this->post('/projects', $this->valid(['website' => 'https://seat-'.$role->value.'.com']))->assertForbidden();
-            $this->get('/projects')->assertOk()->assertDontSee('New project');
+            $this->actingAs($user)->get('/projects')->assertOk()->assertSee('New project');
+            $this->get('/projects/create')->assertOk();
+            $this->post('/projects', $this->valid(['website' => 'https://own-'.str_replace('_', '-', $role->value).'.com']))->assertSessionHasNoErrors();
+
+            $mine = Project::where('domain', 'own-'.str_replace('_', '-', $role->value).'.com')->firstOrFail();
+            $this->assertSame(Role::Owner, $mine->roleFor($user), 'creator becomes Owner of the new project');
+            $this->assertSame($role, $other->roleFor($user), 'role in the other project is unchanged');
         }
     }
 
-    public function test_a_viewer_who_also_owns_a_project_can_still_create_projects(): void
+    public function test_selecting_all_projects_clears_the_remembered_current_project(): void
     {
-        [, $user] = $this->projectWithRole(Role::Owner);
+        [$project, $user] = $this->projectWithRole(Role::Viewer);
+        $this->actingAs($user)->get("/projects/{$project->id}")->assertOk();
+        $this->assertSame($project->id, session('current_project_id'));
 
-        $this->actingAs($user)->get('/projects/create')->assertOk();
+        $html = $this->get('/projects')->assertOk()->getContent();
+
+        $this->assertNull(session('current_project_id'));
+        preg_match('/<select id="project-switcher".*?<\/select>/s', $html, $select);
+        $this->assertDoesNotMatchRegularExpression('/<option value="[^"]*projects\/\d+"[^>]*selected/', $select[0]);
     }
 }
