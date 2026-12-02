@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
 
+    Route::get('/team', [TeamController::class, 'overview'])->name('team.index');
+
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
         Route::get('/', [ProjectController::class, 'show'])->name('projects.show');

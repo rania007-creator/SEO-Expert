@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Exceptions\InvitationException;
 use App\Exceptions\LastOwnerException;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetCurrentProject;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\ProjectUser;
@@ -21,6 +22,27 @@ use Illuminate\View\View;
 class TeamController extends Controller
 {
     public function __construct(private InvitationService $invitations, private MembershipService $memberships) {}
+
+    /**
+     * Sidebar "Team" entry (always visible). Team management is per project and Owner-only, so this sends the
+     * user to the team of the project they have open (or their only owned project), lets them pick one when they
+     * own several, and explains how to get started when they own none.
+     */
+    public function overview(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+        $owned = Project::query()->visibleTo($user)
+            ->whereIn('projects.id', ProjectUser::query()->where('user_id', $user->id)->where('role', Role::Owner->value)->select('project_id'))
+            ->orderBy('name')->get(['projects.id', 'projects.name', 'projects.domain']);
+
+        $currentId = $request->session()->get(SetCurrentProject::SESSION_KEY);
+        $target = $owned->firstWhere('id', $currentId) ?? ($owned->count() === 1 ? $owned->first() : null);
+        if ($target) {
+            return redirect()->route('projects.team', $target);
+        }
+
+        return view('projects.team-overview', ['owned' => $owned]);
+    }
 
     public function index(Project $project): View
     {

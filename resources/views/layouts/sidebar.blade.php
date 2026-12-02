@@ -18,12 +18,8 @@
             if (auth()->user()->is_super_admin) {
                 $items[] = ['label' => 'Platform users', 'icon' => 'users', 'route' => 'admin.users', 'active' => 'admin.*'];
             }
-            $currentProject = session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY)
-                ? \App\Models\Project::query()->visibleTo(auth()->user())->find(session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY))
-                : null;
-            if ($currentProject && auth()->user()->can('manageMembers', $currentProject)) {
-                $items[] = ['label' => 'Team', 'icon' => 'users', 'route' => 'projects.team', 'params' => $currentProject, 'active' => 'projects.team*'];
-            }
+            // Team is always listed; the page itself explains what to do when the user owns no project.
+            $items[] = ['label' => 'Team', 'icon' => 'users', 'route' => 'team.index', 'active' => ['team.*', 'projects.team*']];
         @endphp
         @foreach ($items as $item)
             @php($active = request()->routeIs($item['active']) && ! request()->routeIs($item['except'] ?? []))
