@@ -1,0 +1,270 @@
+# SEO EXPERT — Development Progress
+
+> Updated by Claude Code after every completed task. Recalculate with `php tools/progress.php`.
+
+<!-- PROGRESS:START -->
+
+**Overall progress: 4%** (10 / 204 tasks) [....................]
+
+| Module | Status | Progress | Tasks |
+|---|---|---|---|
+| Module 0 — Setup | In progress | 90% [##################..] | 10/11 |
+| Module 1 — User, Role and Project Management | Pending | 0% [....................] | 0/15 |
+| Module 2 — Website Verification and Crawler | Pending | 0% [....................] | 0/18 |
+| Module 3 — Technical SEO Audit | Pending | 0% [....................] | 0/13 |
+| Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
+| Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
+| Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
+| Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
+| Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
+| Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
+| Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
+| Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
+| Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
+| Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
+| Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
+
+_Last recalculated: 2026-12-02 16:31 UTC_
+
+<!-- PROGRESS:END -->
+
+## Current focus
+- Module: 0 — Setup   | Branch: chore/00-setup | Started: 2026-12-02
+
+## Module 0 — Setup
+- [x] M0.1 Prerequisites verified and recorded in docs/ENVIRONMENT.md
+- [x] M0.2 Laravel 12 project created, packages installed
+- [x] M0.3 .env / .env.example / .env.testing configured; databases created
+- [x] M0.4 Quality tooling: phpunit.xml (Unit/Feature/Security), Larastan, Pint, composer scripts
+- [x] M0.5 Shared code: Clock, Queues, enums, config/seo.php, contracts
+- [x] M0.6 AuditLogger + append-only audit_logs migration and model
+- [x] M0.7 Test helper trait CreatesProjects (skeleton) and layout shell with sidebar and error pages
+- [x] M0.8 PROGRESS.md and tools/progress.php working
+- [x] M0.9 docs/ and README written
+- [x] M0.10 Phase 0 tests passing; composer check green
+- [ ] M0.11 Git: GitHub remote configured, first push, tag module-00-complete
+
+## Module 1 — User, Role and Project Management
+- [ ] M1.1 Migrations
+- [ ] M1.2 Enums, models, factories
+- [ ] M1.3 Authentication hardening (on top of Breeze)
+- [ ] M1.4 Access layer
+- [ ] M1.5 Project management
+- [ ] M1.6 Team management (owner only)
+- [ ] M1.7 Super Admin foundation
+- [ ] M1.8 Audit events (use Phase 0 `AuditLogger`)
+- [ ] M1.9 Views
+- [ ] M1.10 Plan-limit hook
+- [ ] M1.11 Seeders/factories
+- [ ] M1.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M1.Q Manual QA checklist executed and defects fixed
+- [ ] M1.D Docs updated (docs/module-reports/module-01.md, README)
+- [ ] M1.G composer check green; committed; merged to main; tag pushed
+
+## Module 2 — Website Verification and Crawler
+- [ ] M2.1 Migrations/models/factories
+- [ ] M2.2 SSRF guard `SsrfGuard`
+- [ ] M2.3 `HttpFetcher` (contract + real + fake)
+- [ ] M2.4 `UrlNormalizer`
+- [ ] M2.5 `RobotsTxt` parser
+- [ ] M2.6 `SitemapReader`
+- [ ] M2.7 `PageParser` (DomCrawler)
+- [ ] M2.8 `CrawlerService`
+- [ ] M2.9 `LinkGraph` post-processing
+- [ ] M2.10 Jobs
+- [ ] M2.11 Verification
+- [ ] M2.12 UI
+- [ ] M2.13 Scheduling & maintenance
+- [ ] M2.14 Fixture site and router
+- [ ] M2.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M2.Q Manual QA checklist executed and defects fixed
+- [ ] M2.D Docs updated (docs/module-reports/module-02.md, README)
+- [ ] M2.G composer check green; committed; merged to main; tag pushed
+
+## Module 3 — Technical SEO Audit
+- [ ] M3.1 Migrations/models
+- [ ] M3.2 Rules engine core
+- [ ] M3.3 Technical rules (each = one class + unit tests)
+- [ ] M3.4 `ScoreCalculator`
+- [ ] M3.5 `AnalyzeCrawlJob`
+- [ ] M3.6 Performance basics
+- [ ] M3.7 Audit UI
+- [ ] M3.8 Audit events and notifications
+- [ ] M3.9 Config
+- [ ] M3.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M3.Q Manual QA checklist executed and defects fixed
+- [ ] M3.D Docs updated (docs/module-reports/module-03.md, README)
+- [ ] M3.G composer check green; committed; merged to main; tag pushed
+
+## Module 4 — On-Page SEO and Content Analysis
+- [ ] M4.1 Migrations
+- [ ] M4.2 On-page rules (register in config)
+- [ ] M4.3 Content rules
+- [ ] M4.4 Search intent classifier (rule-based first)
+- [ ] M4.5 Page-level analysis service `PageAnalyzer`
+- [ ] M4.6 Score integration
+- [ ] M4.7 Rule-based recommendation text
+- [ ] M4.8 UI
+- [ ] M4.9 Exports and events
+- [ ] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M4.Q Manual QA checklist executed and defects fixed
+- [ ] M4.D Docs updated (docs/module-reports/module-04.md, README)
+- [ ] M4.G composer check green; committed; merged to main; tag pushed
+
+## Module 5 — Google Search Console and Analytics Integration
+- [ ] M5.1 Migrations/models
+- [ ] M5.2 OAuth flow (owner only, verified project required)
+- [ ] M5.3 Token lifecycle (FR-21)
+- [ ] M5.4 Property selection
+- [ ] M5.5 Clients (contracts + real + fakes)
+- [ ] M5.6 Normalizers
+- [ ] M5.7 Incremental sync (`SyncGoogleDataJob`, queue `sync`)
+- [ ] M5.8 Performance explorer UI
+- [ ] M5.9 Join with crawl data
+- [ ] M5.10 Config and docs
+- [ ] M5.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M5.Q Manual QA checklist executed and defects fixed
+- [ ] M5.D Docs updated (docs/module-reports/module-05.md, README)
+- [ ] M5.G composer check green; committed; merged to main; tag pushed
+
+## Module 6 — Keyword, Ranking and Opportunity Analysis
+- [ ] M6.1 Migrations/models
+- [ ] M6.2 Keyword ingestion
+- [ ] M6.3 Ranking history
+- [ ] M6.4 Detectors (pure services, unit-testable)
+- [ ] M6.5 `OpportunityScorer`
+- [ ] M6.6 Search intent labelling
+- [ ] M6.7 Optional keyword data providers
+- [ ] M6.8 UI
+- [ ] M6.9 Links to other modules
+- [ ] M6.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M6.Q Manual QA checklist executed and defects fixed
+- [ ] M6.D Docs updated (docs/module-reports/module-06.md, README)
+- [ ] M6.G composer check green; committed; merged to main; tag pushed
+
+## Module 7 — Competitor and Content Gap Analysis
+- [ ] M7.1 Migrations/models
+- [ ] M7.2 Competitor management
+- [ ] M7.3 Polite competitor crawler (reuse Module 2 components)
+- [ ] M7.4 Topic extraction (`TopicExtractor`)
+- [ ] M7.5 Gap analyzers
+- [ ] M7.6 Content opportunity engine (rule-based part)
+- [ ] M7.7 UI
+- [ ] M7.8 Scheduling
+- [ ] M7.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M7.Q Manual QA checklist executed and defects fixed
+- [ ] M7.D Docs updated (docs/module-reports/module-07.md, README)
+- [ ] M7.G composer check green; committed; merged to main; tag pushed
+
+## Module 8 — AI Recommendation and Content Assistant
+- [ ] M8.1 Migrations/models
+- [ ] M8.2 `LlmClient` contract + adapters
+- [ ] M8.3 `PromptBuilder`
+- [ ] M8.4 `ResponseValidator`
+- [ ] M8.5 `RecommendationService` pipeline
+- [ ] M8.6 `GenerateRecommendationsJob`
+- [ ] M8.7 Content Assistant (`ContentAssistant` service)
+- [ ] M8.8 Internal Linking Engine
+- [ ] M8.9 Search-intent labelling with AI
+- [ ] M8.10 UI
+- [ ] M8.11 Architecture guard
+- [ ] M8.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M8.Q Manual QA checklist executed and defects fixed
+- [ ] M8.D Docs updated (docs/module-reports/module-08.md, README)
+- [ ] M8.G composer check green; committed; merged to main; tag pushed
+
+## Module 9 — SEO Action Center and Approval
+- [ ] M9.1 Migrations/models
+- [ ] M9.2 `ActionWorkflow` (state machine, single source of truth)
+- [ ] M9.3 Action creation
+- [ ] M9.4 Decisions
+- [ ] M9.5 High-risk confirmation (FR-34)
+- [ ] M9.6 Execution contract (no real execution yet)
+- [ ] M9.7 Stale-approval support
+- [ ] M9.8 Notifications and audit
+- [ ] M9.9 UI
+- [ ] M9.10 Settings
+- [ ] M9.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M9.Q Manual QA checklist executed and defects fixed
+- [ ] M9.D Docs updated (docs/module-reports/module-09.md, README)
+- [ ] M9.G composer check green; committed; merged to main; tag pushed
+
+## Module 10 — WordPress and Custom Website Execution
+- [ ] M10.1 `WebsiteAdapter` contract
+- [ ] M10.2 `WordPressAdapter`
+- [ ] M10.3 Helper plugin (optional, documented)
+- [ ] M10.4 `CustomApiAdapter`
+- [ ] M10.5 `ExecutionService` (replaces `PendingIntegrationExecutor`)
+- [ ] M10.6 Rollback
+- [ ] M10.7 Jobs and scheduling
+- [ ] M10.8 UI
+- [ ] M10.9 Security of the integration
+- [ ] M10.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M10.Q Manual QA checklist executed and defects fixed
+- [ ] M10.D Docs updated (docs/module-reports/module-10.md, README)
+- [ ] M10.G composer check green; committed; merged to main; tag pushed
+
+## Module 11 — Verification, Monitoring and Alerts
+- [ ] M11.1 Migrations/models
+- [ ] M11.2 `VerificationService` (replaces `AdapterVerifier` as the default)
+- [ ] M11.3 Regression guard
+- [ ] M11.4 `SnapshotService` + `TakeSnapshotJob` (daily, per project, staggered)
+- [ ] M11.5 Key-page health checks
+- [ ] M11.6 Alert rules (`AlertRules/*`, each a class with config thresholds)
+- [ ] M11.7 `AlertService`
+- [ ] M11.8 Scheduler
+- [ ] M11.9 UI
+- [ ] M11.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M11.Q Manual QA checklist executed and defects fixed
+- [ ] M11.D Docs updated (docs/module-reports/module-11.md, README)
+- [ ] M11.G composer check green; committed; merged to main; tag pushed
+
+## Module 12 — Dashboard and Report Generation
+- [ ] M12.1 Migrations/models
+- [ ] M12.2 `DashboardService` + precomputed summaries
+- [ ] M12.3 Chart endpoints
+- [ ] M12.4 `ReportBuilder` + section builders
+- [ ] M12.5 PDF generation
+- [ ] M12.6 Sharing and scheduling
+- [ ] M12.7 Basic report branding (white-label foundation)
+- [ ] M12.8 Export consistency (FR-45)
+- [ ] M12.9 UI
+- [ ] M12.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M12.Q Manual QA checklist executed and defects fixed
+- [ ] M12.D Docs updated (docs/module-reports/module-12.md, README)
+- [ ] M12.G composer check green; committed; merged to main; tag pushed
+
+## Module 13 — Audit Log and Security
+- [ ] M13.1 Audit log integrity
+- [ ] M13.2 Event catalogue and coverage
+- [ ] M13.3 Audit log UI (owner only; FR-43)
+- [ ] M13.4 Security headers & transport
+- [ ] M13.5 Rate limiting audit
+- [ ] M13.6 Authorization audit
+- [ ] M13.7 Input/output safety review
+- [ ] M13.8 Secrets and data protection
+- [ ] M13.9 Read-only API layer (SRS "API Layer")
+- [ ] M13.10 Super Admin area (platform level)
+- [ ] M13.11 Dependency and static checks
+- [ ] M13.12 Privacy and data lifecycle
+- [ ] M13.13 Security documentation
+- [ ] M13.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M13.Q Manual QA checklist executed and defects fixed
+- [ ] M13.D Docs updated (docs/module-reports/module-13.md, README)
+- [ ] M13.G composer check green; committed; merged to main; tag pushed
+
+## Module 14 — Final Integration and Release
+- [ ] M14.1 Full clean install from scratch on a fresh clone (README steps only)
+- [ ] M14.2 Entire suite green (Unit, Feature, Security) + `composer check`; test count and coverage summary recorded (target
+- [ ] M14.3 End-to-end smoke scenario (below) passes manually **and** as an automated feature test with fakes.
+- [ ] M14.4 Test cases TC-01…TC-26 (Appendix B) all executed; results table filled in `docs/TESTING.md`.
+- [ ] M14.5 System/non-functional tests
+- [ ] M14.6 Security re-run (Module 13 suite + `composer audit` + `npm audit` + ZAP baseline optional).
+- [ ] M14.7 Requirement traceability matrix (§10) fully ticked, each FR/UC mapped to a passing test name.
+- [ ] M14.8 Documentation complete
+- [ ] M14.9 Production configuration verified with `php artisan app
+- [ ] M14.10 Release
+
+## Milestone log
+| Module | Completed (date) | Tag | Commit | Tests (pass/total) | Notes |
+|---|---|---|---|---|---|
