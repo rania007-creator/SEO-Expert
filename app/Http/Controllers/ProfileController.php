@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\LastOwnerException;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\Access\AccountService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,9 +50,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        Auth::logout();
+        try {
+            app(AccountService::class)->delete($user);
+        } catch (LastOwnerException $e) {
+            return back()->withErrors(['password' => $e->getMessage()], 'userDeletion');
+        }
 
-        $user->delete();
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -2,4 +2,122 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * SEO EXPERT design tokens: the single source of truth for colour.
+ * Views use semantic Tailwind names (bg-surface, text-ink, border-line, ...) that read these
+ * variables, so light and dark themes cannot drift apart. Do not hard-code colours in views.
+ */
+:root {
+    /* Light theme */
+    --color-sidebar: #14264F;
+    --color-action: #2F6FED;
+    --color-bg: #F3F6FB;
+    --color-surface: #FFFFFF;
+    --color-border: #DDE3EE;
+    --color-text: #1F2A44;
+    --color-muted: #6B7894;
+    --color-field: #FFFFFF;
+    --badge-mix: var(--color-text);
+    --badge-mix-amount: 30%;
+
+    /* Status colours (identical in both themes) */
+    --color-success: #1F9D62;
+    --color-warning: #E29A12;
+    --color-danger: #D64545;
+    --color-info: #2F6FED;
+    --color-neutral: #6B7894;
+
+    /* Text on the sidebar and other always-dark panels: the dark theme's text colours */
+    --color-on-dark: #F3F6FB;
+    --color-on-dark-muted: #A8B6D0;
+
+    color-scheme: light;
+}
+
+.dark {
+    --color-sidebar: #09152D;
+    --color-bg: #071226;
+    --color-surface: #0D1B33;
+    --color-border: #1C3152;
+    --color-text: #F3F6FB;
+    --color-muted: #A8B6D0;
+    --color-field: #071226;
+    --badge-mix: #F3F6FB;
+    --badge-mix-amount: 45%;
+
+    color-scheme: dark;
+}
+
 [x-cloak] { display: none !important; }
+
+@layer base {
+    body { @apply bg-canvas text-ink antialiased; }
+    ::selection { background: color-mix(in srgb, var(--color-action) 30%, transparent); }
+}
+
+@layer components {
+    /* Form controls (override the forms plugin defaults) */
+    .input {
+        @apply block w-full rounded-lg border border-line bg-field px-3.5 py-2.5 text-sm text-ink shadow-none placeholder:text-muted;
+        @apply focus:border-action focus:ring-2 focus:outline-none;
+        @apply disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .input:focus, .checkbox:focus { --tw-ring-color: color-mix(in srgb, var(--color-action) 35%, transparent); }
+    select.input { @apply pr-10; }
+    .input-with-icon { @apply pl-11; }
+    .checkbox {
+        @apply h-4 w-4 rounded border border-line bg-field text-action shadow-none;
+        @apply focus:ring-2 focus:ring-offset-0;
+    }
+
+    /* Buttons */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition;
+        @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+        @apply disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .btn-primary { @apply btn bg-action text-white hover:bg-action-hover; }
+    .btn-secondary { @apply btn border border-line bg-surface text-ink hover:bg-canvas; }
+    .btn-danger { @apply btn bg-danger text-white hover:opacity-90 focus-visible:ring-danger; }
+
+    /* Surfaces */
+    .card { @apply rounded-2xl border border-line bg-surface shadow-card; }
+    .link { @apply font-medium text-action hover:underline focus:outline-none focus-visible:underline; }
+
+    /* Tables */
+    .table-head { @apply bg-canvas text-left text-xs font-semibold uppercase tracking-wider text-muted; }
+    .table-row { @apply border-t border-line; }
+
+    /* Status badges: tint derived from the exact status colour, text mixed toward the theme text for contrast */
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+        background: color-mix(in srgb, var(--badge-color) 16%, transparent);
+        color: color-mix(in srgb, var(--badge-color), var(--badge-mix) var(--badge-mix-amount));
+    }
+    .badge-success { --badge-color: var(--color-success); }
+    .badge-warning { --badge-color: var(--color-warning); }
+    .badge-danger { --badge-color: var(--color-danger); }
+    .badge-info { --badge-color: var(--color-info); }
+    .badge-neutral { --badge-color: var(--color-neutral); }
+
+    /* Alerts */
+    .alert {
+        @apply rounded-xl border px-4 py-3 text-sm;
+        border-color: color-mix(in srgb, var(--badge-color) 40%, transparent);
+        background: color-mix(in srgb, var(--badge-color) 12%, transparent);
+        color: var(--color-text);
+    }
+}
+
+/* Short windows: tighten the login/register card so the pages still fit without scrolling. */
+@media (max-height: 700px) {
+    .auth-card { padding: 1rem 1.5rem; }
+    .auth-card > div:first-child { margin-bottom: 0.75rem; }
+    .auth-card .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .auth-card .input, .auth-card .btn-primary { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .auth-card .mt-4 { margin-top: 0.625rem; }
+}
+
+@media (max-height: 660px) {
+    .auth-footer { display: none; }
+}

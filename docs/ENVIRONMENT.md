@@ -12,5 +12,5 @@
 Databases: `seo_expert`, `seo_expert_test` (utf8mb4_unicode_ci).
 
 ## Starting the dev stack
-1. `powershell tools/start-mysql.ps1`
+1. `powershell -ExecutionPolicy Bypass -File tools/start-mysql.ps1` (the default execution policy blocks unsigned scripts)
 2. `php tools/composer.phar dev` (serve + queue worker + scheduler + vite)

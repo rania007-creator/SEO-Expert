@@ -1,15 +1,51 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Projects\InvitationController;
+use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth', 'verified'])->group(function () {
+    // The dashboard is the project list until Module 12 adds the real dashboard.
+    Route::get('/dashboard', [ProjectController::class, 'index'])->name('dashboard');
+
+    Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
+    Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+
+    Route::get('/team', [TeamController::class, 'overview'])->name('team.index');
+
+    // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
+    Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
+        Route::get('/', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/settings', [ProjectController::class, 'edit'])->name('projects.edit');
+        Route::patch('/settings', [ProjectController::class, 'update'])->name('projects.update');
+        Route::delete('/', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+        Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
+        Route::post('/team/invitations', [TeamController::class, 'invite'])
+            ->middleware('throttle:invitations')->name('projects.team.invite');
+        Route::post('/team/invitations/{invitation}/resend', [TeamController::class, 'resend'])
+            ->middleware('throttle:invitations')->name('projects.team.resend');
+        Route::delete('/team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('projects.team.revoke');
+        Route::patch('/team/members/{member}', [TeamController::class, 'updateRole'])->name('projects.team.role');
+        Route::delete('/team/members/{member}', [TeamController::class, 'remove'])->name('projects.team.remove');
+        Route::post('/leave', [TeamController::class, 'leave'])->name('projects.leave');
+    });
+
+    Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
+    Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
+});
+
+Route::middleware(['auth', 'verified', 'super_admin'])->prefix('/admin')->group(function () {
+    Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
