@@ -4,12 +4,12 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 11%** (24 / 204 tasks) [##..................]
+**Overall progress: 12%** (26 / 204 tasks) [##..................]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
 | Module 0 — Setup | DONE | 100% [####################] | 11/11 |
-| Module 1 — User, Role and Project Management | In progress | 86% [#################...] | 13/15 |
+| Module 1 — User, Role and Project Management | DONE | 100% [####################] | 15/15 |
 | Module 2 — Website Verification and Crawler | Pending | 0% [....................] | 0/18 |
 | Module 3 — Technical SEO Audit | Pending | 0% [....................] | 0/13 |
 | Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
@@ -24,7 +24,7 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-02 16:54 UTC_
+_Last recalculated: 2026-12-03 03:58 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -57,9 +57,9 @@ _Last recalculated: 2026-12-02 16:54 UTC_
 - [x] M1.10 Plan-limit hook
 - [x] M1.11 Seeders/factories
 - [x] M1.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M1.Q Manual QA checklist executed and defects fixed
+- [x] M1.Q Manual QA checklist executed and defects fixed
 - [x] M1.D Docs updated (docs/module-reports/module-01.md, README)
-- [ ] M1.G composer check green; committed; merged to main; tag pushed
+- [x] M1.G composer check green; committed; merged to main; tag pushed
 
 ## Module 2 — Website Verification and Crawler
 - [ ] M2.1 Migrations/models/factories
