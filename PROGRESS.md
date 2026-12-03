@@ -24,7 +24,7 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-03 03:58 UTC_
+_Last recalculated: 2026-12-03 04:03 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -269,3 +269,4 @@ _Last recalculated: 2026-12-03 03:58 UTC_
 | Module | Completed (date) | Tag | Commit | Tests (pass/total) | Notes |
 |---|---|---|---|---|---|
 | 0 — Setup | 2026-12-02 | module-00-complete | 93adaaf | 36/36 | Redis not installed (database drivers); gd/intl/sodium disabled |
+| 1 — Users, roles, projects | 2026-12-03 | module-01-complete | 5d26148 | 297/297 | Invitation mail via log mailer by default (SMTP in .env for real delivery); UI redesign + Team entry decisions in DECISIONS.md |
