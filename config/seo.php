@@ -11,9 +11,22 @@ return [
         'max_redirects' => (int) env('CRAWLER_MAX_REDIRECTS', 5),
         'max_body_kb' => (int) env('CRAWLER_MAX_BODY_KB', 2048),
         'allow_private_hosts' => (bool) env('CRAWLER_ALLOW_PRIVATE_HOSTS', false),
-        'allowed_ports' => [80, 443, 8080, 8443],
+        // CRAWLER_EXTRA_PORTS="8081,3000" adds ports (e.g. the local fixture site); the IP check stays separate.
+        'allowed_ports' => array_values(array_unique(array_merge(
+            [80, 443, 8080, 8443],
+            array_map('intval', array_filter(array_map('trim', explode(',', (string) env('CRAWLER_EXTRA_PORTS', ''))))),
+        ))),
         'tracking_params' => ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'msclkid', 'mc_cid', 'mc_eid', 'ref'],
         'respect_robots' => true,
+        'default_pages' => 100,
+        'default_depth' => 3,
+        'max_crawl_delay_ms' => 10000,
+        'batch_size' => 25,
+        'max_links_per_page' => 20000,
+        'max_sitemap_entries' => 50000,
+        'max_sitemaps' => 50,
+        'sitemap_max_depth' => 3,
+        'stale_after_minutes' => 120,
     ],
 
     'rules' => [

@@ -1,10 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Crawls\CrawlController;
+use App\Http\Controllers\Crawls\CrawlExportController;
+use App\Http\Controllers\Crawls\PageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
+use App\Http\Controllers\Projects\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,6 +41,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/team/members/{member}', [TeamController::class, 'updateRole'])->name('projects.team.role');
         Route::delete('/team/members/{member}', [TeamController::class, 'remove'])->name('projects.team.remove');
         Route::post('/leave', [TeamController::class, 'leave'])->name('projects.leave');
+
+        // Module 2: website verification (owner) and crawler (run/cancel: owner + SEO manager; view: every member).
+        Route::post('/verify', [VerificationController::class, 'verify'])->middleware('throttle:20,1')->name('projects.verify');
+
+        Route::scopeBindings()->group(function () {
+            Route::get('/crawls', [CrawlController::class, 'index'])->name('crawls.index');
+            Route::post('/crawls', [CrawlController::class, 'store'])->middleware('project.verified')->name('crawls.store');
+            Route::get('/crawls/{crawl}', [CrawlController::class, 'show'])->name('crawls.show');
+            Route::get('/crawls/{crawl}/progress', [CrawlController::class, 'progress'])->name('crawls.progress');
+            Route::post('/crawls/{crawl}/cancel', [CrawlController::class, 'cancel'])->name('crawls.cancel');
+            Route::get('/crawls/{crawl}/export', CrawlExportController::class)->name('crawls.export');
+            Route::get('/crawls/{crawl}/pages/{page}', [PageController::class, 'show'])->name('crawls.pages.show');
+        });
     });
 
     Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');

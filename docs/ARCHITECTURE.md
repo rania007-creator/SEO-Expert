@@ -26,3 +26,11 @@ See CLAUDE_CODE_IMPLEMENTATION_GUIDE.md §4.7 for the folder layout.
 | `MembershipService` | role change / remove / leave with last-owner protection (row lock in a transaction) |
 | `InvitationService` | issue (hashed single-use token), resend, revoke, accept (email must match) |
 | `PlanLimits` | hook for subscription limits (always allows until Extension E3) |
+
+## Crawler (Module 2)
+- **Flow:** `CrawlStarter` (verification check, SSRF check, per-project lock = unique `crawls.active_project_id`) -> `RunCrawlJob` on queue `crawl` -> `CrawlerService` (robots.txt, sitemap, breadth-first frontier, batches of `seo.crawler.batch_size` committed so a retry resumes) -> `LinkGraph` (link resolution, inbound counts, sitemap flags, orphans) -> `CrawlCompleted` event (Module 3 listens).
+- **Fetching:** contract `HttpFetcher`; `HttpClientFetcher` follows redirects manually, checks every hop with `SsrfGuard` (private/reserved ranges, ports, credentials, DNS pinned with `CURLOPT_RESOLVE`), caps the body size, sends no cookies/auth. `FakeHttpFetcher` is bound in the testing environment, so tests never touch the network.
+- **Parsing:** `UrlNormalizer`, `RobotsTxt`, `SitemapReader` (index, gzip, entity-safe), `PageParser` (DomCrawler).
+- **Verification:** `WebsiteVerifier` (meta tag `seo-expert-verification` or `/seo-expert-verification-{token}.txt`), unique `projects.verified_domain`, monthly `verification:recheck`.
+- **Scheduling:** `crawl:scheduled` (weekly/monthly per project), `crawl:prune` (raw page rows of old crawls), `verification:recheck`.
+- **Routes:** `projects/{project}/verify`, `projects/{project}/crawls[...]` (see `routes/web.php`; every one has a row in `CrawlAuthorizationMatrixTest`).

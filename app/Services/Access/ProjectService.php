@@ -49,6 +49,10 @@ class ProjectService
 
         $project->fill(array_merge($this->attributes($data), $site));
 
+        if (isset($data['auto_recrawl'])) {
+            $project->settings = array_merge($project->settings ?? [], ['auto_recrawl' => $data['auto_recrawl']]);
+        }
+
         if ($project->isDirty('domain')) {
             // A different domain must be verified again.
             $project->verified_at = null;

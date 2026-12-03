@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /secret-area/
+
+Sitemap: {{BASE}}/sitemap.xml
