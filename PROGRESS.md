@@ -270,3 +270,4 @@ _Last recalculated: 2026-12-03 04:48 UTC_
 |---|---|---|---|---|---|
 | 0 — Setup | 2026-12-02 | module-00-complete | 93adaaf | 36/36 | Redis not installed (database drivers); gd/intl/sodium disabled |
 | 1 — Users, roles, projects | 2026-12-03 | module-01-complete | 5d26148 | 297/297 | Invitation mail via log mailer by default (SMTP in .env for real delivery); UI redesign + Team entry decisions in DECISIONS.md |
+| 2 — Website verification and crawler | 2026-12-03 | module-02-complete | 0ce959e | 696/696 | Real-fetcher QA against the fixture server matched ground truth; decisions in DECISIONS.md |
