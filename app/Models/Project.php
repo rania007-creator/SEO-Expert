@@ -31,6 +31,8 @@ use Illuminate\Support\Facades\Auth;
  * @property string $verification_token
  * @property VerificationMethod|null $verification_method
  * @property Carbon|null $verified_at
+ * @property string|null $verified_domain
+ * @property Carbon|null $verification_checked_at
  * @property ProjectStatus $status
  * @property array<string, mixed>|null $settings
  */
@@ -51,8 +53,25 @@ class Project extends Model
             'verification_method' => VerificationMethod::class,
             'status' => ProjectStatus::class,
             'verified_at' => 'datetime',
+            'verification_checked_at' => 'datetime',
             'settings' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // verified_domain carries the unique index that lets a domain be verified by one project only.
+        static::saving(function (Project $project) {
+            $project->verified_domain = $project->verified_at !== null && $project->status === ProjectStatus::Active
+                ? $project->domain
+                : null;
+        });
+    }
+
+    /** @return HasMany<Crawl, $this> */
+    public function crawls(): HasMany
+    {
+        return $this->hasMany(Crawl::class);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -80,6 +99,14 @@ class Project extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(ProjectInvitation::class);
+    }
+
+    /** Auto re-crawl cadence chosen in the project settings: off | weekly | monthly. */
+    public function autoRecrawl(): string
+    {
+        $value = $this->settings['auto_recrawl'] ?? 'off';
+
+        return in_array($value, ['weekly', 'monthly'], true) ? $value : 'off';
     }
 
     public function isVerified(): bool

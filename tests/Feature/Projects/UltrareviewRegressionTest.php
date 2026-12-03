@@ -76,7 +76,8 @@ class UltrareviewRegressionTest extends TestCase
     {
         [$project, $creator] = $this->projectWithRole(Role::Owner);
         $second = $this->userWithRole($project, Role::Editor);
-        $this->createProject($second, attributes: ['domain' => $project->domain, 'base_url' => $project->base_url]);
+        // Unverified: since Module 2 a domain can be verified by only one project at a time.
+        $this->createProject($second, verified: false, attributes: ['domain' => $project->domain, 'base_url' => $project->base_url]);
         $service = app(MembershipService::class);
         $service->changeRole($project, $this->membership($project, $second), Role::Owner);
 
@@ -126,7 +127,8 @@ class UltrareviewRegressionTest extends TestCase
         [$project, $creator] = $this->projectWithRole(Role::Owner);
         $other = $this->userWithRole($project, Role::Editor);
         ProjectUser::where('user_id', $other->id)->update(['role' => 'owner']);
-        $this->createProject($other, attributes: ['domain' => $project->domain, 'base_url' => $project->base_url]);
+        // Unverified: since Module 2 a domain can be verified by only one project at a time.
+        $this->createProject($other, verified: false, attributes: ['domain' => $project->domain, 'base_url' => $project->base_url]);
         // a second, unrelated project of the creator that would otherwise be handled first
         $solo = $this->createProject($creator);
 

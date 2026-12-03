@@ -2,9 +2,15 @@
 
 namespace App\Providers;
 
+use App\Contracts\HttpFetcher;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Crawler\FakeHttpFetcher;
+use App\Services\Crawler\HttpClientFetcher;
+use App\Services\Crawler\SsrfGuard;
 use App\Support\Clock;
+use App\Support\FakeSleeper;
+use App\Support\Sleeper;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
@@ -14,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -23,6 +30,26 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AuditLogger::class);
+        $this->registerCrawler();
+    }
+
+    /**
+     * The crawler talks to the network only through HttpFetcher. In the testing environment it is bound to an
+     * in-memory fake (and DNS is stubbed), so no test can reach the real internet; the sleeper never sleeps.
+     */
+    private function registerCrawler(): void
+    {
+        if ($this->app->environment('testing')) {
+            $this->app->singleton(SsrfGuard::class, fn () => new SsrfGuard(fn (string $host) => ['93.184.216.34']));
+            $this->app->singleton(HttpFetcher::class, fn ($app) => new FakeHttpFetcher($app->make(SsrfGuard::class)));
+            $this->app->singleton(FakeHttpFetcher::class, fn ($app) => $app->make(HttpFetcher::class));
+            $this->app->singleton(Sleeper::class, FakeSleeper::class);
+
+            return;
+        }
+
+        $this->app->singleton(SsrfGuard::class);
+        $this->app->singleton(HttpFetcher::class, fn ($app) => new HttpClientFetcher($app->make(SsrfGuard::class)));
     }
 
     public function boot(): void
@@ -31,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
         Markdown::withSecuredEncoding();
 
         Password::defaults(fn () => Password::min(10)->mixedCase()->numbers());
+
+        if (config('seo.crawler.allow_private_hosts') && ! $this->app->environment('testing')) {
+            Log::warning('CRAWLER_ALLOW_PRIVATE_HOSTS is enabled: the crawler may request private/internal addresses. Local development only; never enable in production.');
+        }
 
         $this->configureRateLimiters();
         $this->registerAuditListeners();

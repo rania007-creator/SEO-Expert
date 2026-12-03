@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{BASE}}/</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/about.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/services.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/contact.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/blog/</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/blog/post-1.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/blog/post-2.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/services/web-design.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/services/web-design/case-studies.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/noindex.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/canonical-other.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/canonical-broken.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/thin.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/duplicate-a.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/duplicate-b.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/mixed-content.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/no-viewport.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/orphan.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/products.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/secret-area/private.html</loc><lastmod>2026-11-01</lastmod></url>
+  <url><loc>{{BASE}}/gone.html</loc><lastmod>2026-11-01</lastmod></url>
+</urlset>

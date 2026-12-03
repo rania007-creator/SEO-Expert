@@ -1,0 +1,214 @@
+{
+  "_comment": "Ground truth for tests/Fixtures/site. 'structure' is asserted exactly by the crawler tests (Module 2); 'planted' lists every deliberate problem for the audit rules (Modules 3-4). Paths are relative to the site root; mixed content only applies when the site is served over https (the fake fetcher does, the live php -S server does not).",
+  "crawl_config": {
+    "max_pages": 100,
+    "max_depth": 5,
+    "include_sitemap": true
+  },
+  "structure": {
+    "pages_total": 29,
+    "pages_crawled": 28,
+    "blocked_by_robots": [
+      "/secret-area/private.html"
+    ],
+    "errors_count": 4,
+    "depths": {
+      "/": 0,
+      "/about.html": 1,
+      "/services.html": 1,
+      "/contact.html": 1,
+      "/blog/": 1,
+      "/products.html": 1,
+      "/redirect-start": 1,
+      "/redirect-final.html": 1,
+      "/missing-page.html": 1,
+      "/server-error": 1,
+      "/loop-a": 1,
+      "/noindex.html": 1,
+      "/thin.html": 1,
+      "/duplicate-a.html": 1,
+      "/duplicate-b.html": 1,
+      "/canonical-other.html": 1,
+      "/canonical-broken.html": 1,
+      "/mixed-content.html": 1,
+      "/no-viewport.html": 1,
+      "/files/brochure.pdf": 1,
+      "/blog/post-1.html": 2,
+      "/blog/post-2.html": 2,
+      "/services/web-design.html": 2,
+      "/services/web-design/case-studies.html": 3,
+      "/services/web-design/case-studies/2024.html": 4,
+      "/services/web-design/case-studies/archive/deep-page.html": 5,
+      "/orphan.html": 1,
+      "/gone.html": 1,
+      "/secret-area/private.html": 1
+    },
+    "status_codes": {
+      "/": 200,
+      "/missing-page.html": 404,
+      "/server-error": 500,
+      "/redirect-start": 301,
+      "/loop-a": 302,
+      "/gone.html": 404,
+      "/files/brochure.pdf": 200
+    },
+    "redirect_chain": {
+      "from": "/redirect-start",
+      "hops": 3,
+      "final": "/redirect-final.html"
+    },
+    "redirect_loop": "/loop-a",
+    "orphans": [
+      "/orphan.html"
+    ],
+    "in_sitemap_not_ok": [
+      "/gone.html"
+    ],
+    "indexable_not_in_sitemap": [
+      "/redirect-final.html",
+      "/services/web-design/case-studies/2024.html",
+      "/services/web-design/case-studies/archive/deep-page.html"
+    ],
+    "duplicate_content": [
+      [
+        "/duplicate-a.html",
+        "/duplicate-b.html"
+      ]
+    ],
+    "tracking_url_normalized": {
+      "linked_as": "/products.html?utm_source=newsletter&ref=home",
+      "stored_as": "/products.html"
+    },
+    "external_links_from_home": [
+      "https://external.example.org/partner"
+    ],
+    "sitemap_urls": 21
+  },
+  "planted": [
+    {
+      "issue": "broken_internal_link_404",
+      "url": "/missing-page.html",
+      "linked_from": "/"
+    },
+    {
+      "issue": "server_error_5xx",
+      "url": "/server-error"
+    },
+    {
+      "issue": "redirect_chain",
+      "url": "/redirect-start",
+      "hops": 3
+    },
+    {
+      "issue": "redirect_loop",
+      "url": "/loop-a"
+    },
+    {
+      "issue": "title_missing",
+      "url": "/about.html"
+    },
+    {
+      "issue": "title_duplicate",
+      "urls": [
+        "/services.html",
+        "/contact.html"
+      ]
+    },
+    {
+      "issue": "title_too_short",
+      "url": "/thin.html"
+    },
+    {
+      "issue": "title_too_long",
+      "url": "/blog/post-1.html"
+    },
+    {
+      "issue": "meta_description_missing",
+      "url": "/contact.html"
+    },
+    {
+      "issue": "meta_description_duplicate",
+      "urls": [
+        "/about.html",
+        "/blog/post-2.html"
+      ]
+    },
+    {
+      "issue": "meta_description_too_long",
+      "url": "/blog/post-1.html"
+    },
+    {
+      "issue": "h1_missing",
+      "url": "/blog/post-2.html"
+    },
+    {
+      "issue": "h1_multiple",
+      "url": "/blog/post-1.html"
+    },
+    {
+      "issue": "heading_level_skipped",
+      "url": "/blog/post-2.html"
+    },
+    {
+      "issue": "images_without_alt",
+      "url": "/blog/post-2.html",
+      "count": 2
+    },
+    {
+      "issue": "noindex",
+      "url": "/noindex.html",
+      "also_in_sitemap": true
+    },
+    {
+      "issue": "canonical_points_elsewhere",
+      "url": "/canonical-other.html"
+    },
+    {
+      "issue": "canonical_to_404",
+      "url": "/canonical-broken.html"
+    },
+    {
+      "issue": "orphan_page",
+      "url": "/orphan.html"
+    },
+    {
+      "issue": "deep_page",
+      "url": "/services/web-design/case-studies/archive/deep-page.html",
+      "depth": 5
+    },
+    {
+      "issue": "thin_content",
+      "url": "/thin.html"
+    },
+    {
+      "issue": "duplicate_content",
+      "urls": [
+        "/duplicate-a.html",
+        "/duplicate-b.html"
+      ]
+    },
+    {
+      "issue": "mixed_content",
+      "url": "/mixed-content.html",
+      "count": 2,
+      "only_over_https": true
+    },
+    {
+      "issue": "blocked_by_robots_but_in_sitemap",
+      "url": "/secret-area/private.html"
+    },
+    {
+      "issue": "tracking_parameters_in_links",
+      "url": "/products.html",
+      "linked_as": "/products.html?utm_source=newsletter&ref=home"
+    },
+    {
+      "issue": "viewport_missing",
+      "url": "/no-viewport.html"
+    },
+    {
+      "issue": "sitemap_url_returns_404",
+      "url": "/gone.html"
+    }
+  ]
+}

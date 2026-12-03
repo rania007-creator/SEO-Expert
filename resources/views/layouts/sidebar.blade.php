@@ -15,6 +15,12 @@
                 ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard'],
                 ['label' => 'Projects', 'icon' => 'folder', 'route' => 'projects.index', 'active' => 'projects.*', 'except' => 'projects.team*'],
             ];
+            // Project tools appear once a project is open (they are protected by policies regardless).
+            $currentId = session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY);
+            $currentProject = $currentId ? \App\Models\Project::query()->visibleTo(auth()->user())->find($currentId) : null;
+            if ($currentProject) {
+                $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.index', 'params' => [$currentProject], 'active' => 'crawls.*'];
+            }
             if (auth()->user()->is_super_admin) {
                 $items[] = ['label' => 'Platform users', 'icon' => 'users', 'route' => 'admin.users', 'active' => 'admin.*'];
             }

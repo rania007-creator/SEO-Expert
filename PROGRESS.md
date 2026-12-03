@@ -4,13 +4,13 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 12%** (26 / 204 tasks) [##..................]
+**Overall progress: 21%** (44 / 204 tasks) [####................]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
 | Module 0 — Setup | DONE | 100% [####################] | 11/11 |
 | Module 1 — User, Role and Project Management | DONE | 100% [####################] | 15/15 |
-| Module 2 — Website Verification and Crawler | Pending | 0% [....................] | 0/18 |
+| Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | Pending | 0% [....................] | 0/13 |
 | Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
 | Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
@@ -24,12 +24,12 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-03 04:03 UTC_
+_Last recalculated: 2026-12-03 04:48 UTC_
 
 <!-- PROGRESS:END -->
 
 ## Current focus
-- Module: 1 — User, Role and Project Management | Branch: module/01-users-roles-projects | Started: 2026-12-02
+- Module: 2 — Website Verification and Crawler | Branch: module/02-verification-crawler | Started: 2026-12-03
 
 ## Module 0 — Setup
 - [x] M0.1 Prerequisites verified and recorded in docs/ENVIRONMENT.md
@@ -62,24 +62,24 @@ _Last recalculated: 2026-12-03 04:03 UTC_
 - [x] M1.G composer check green; committed; merged to main; tag pushed
 
 ## Module 2 — Website Verification and Crawler
-- [ ] M2.1 Migrations/models/factories
-- [ ] M2.2 SSRF guard `SsrfGuard`
-- [ ] M2.3 `HttpFetcher` (contract + real + fake)
-- [ ] M2.4 `UrlNormalizer`
-- [ ] M2.5 `RobotsTxt` parser
-- [ ] M2.6 `SitemapReader`
-- [ ] M2.7 `PageParser` (DomCrawler)
-- [ ] M2.8 `CrawlerService`
-- [ ] M2.9 `LinkGraph` post-processing
-- [ ] M2.10 Jobs
-- [ ] M2.11 Verification
-- [ ] M2.12 UI
-- [ ] M2.13 Scheduling & maintenance
-- [ ] M2.14 Fixture site and router
-- [ ] M2.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M2.Q Manual QA checklist executed and defects fixed
-- [ ] M2.D Docs updated (docs/module-reports/module-02.md, README)
-- [ ] M2.G composer check green; committed; merged to main; tag pushed
+- [x] M2.1 Migrations/models/factories
+- [x] M2.2 SSRF guard `SsrfGuard`
+- [x] M2.3 `HttpFetcher` (contract + real + fake)
+- [x] M2.4 `UrlNormalizer`
+- [x] M2.5 `RobotsTxt` parser
+- [x] M2.6 `SitemapReader`
+- [x] M2.7 `PageParser` (DomCrawler)
+- [x] M2.8 `CrawlerService`
+- [x] M2.9 `LinkGraph` post-processing
+- [x] M2.10 Jobs
+- [x] M2.11 Verification
+- [x] M2.12 UI
+- [x] M2.13 Scheduling & maintenance
+- [x] M2.14 Fixture site and router
+- [x] M2.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M2.Q Manual QA checklist executed and defects fixed
+- [x] M2.D Docs updated (docs/module-reports/module-02.md, README)
+- [x] M2.G composer check green; committed; merged to main; tag pushed
 
 ## Module 3 — Technical SEO Audit
 - [ ] M3.1 Migrations/models

@@ -9,12 +9,12 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | FR-03 | Owner creates projects (one website each) | 1 | H | Projects\ProjectManagementTest::test_fr03_owner_creates_project_with_normalized_domain_and_owner_membership; Unit\DomainNormalizerTest |
 | [x] | FR-04 | Owner invites users, assigns/changes roles | 1 | H | Projects\TeamManagementTest (invite, accept, expire, revoke, role change, last owner) |
 | [x] | FR-05 | Data isolation per project membership | 1 (+13 sweep) | H | Projects\ProjectIsolationTest; Feature\RouteArchitectureTest |
-| [ ] | FR-06 | Verify ownership before crawl/execution | 2 (gating in 5, 10) | H | |
-| [ ] | FR-07 | Crawl verified site within page/depth limits | 2 | H | |
-| [ ] | FR-08 | Obey robots.txt, rate limits | 2 | H | |
-| [ ] | FR-09 | Record URL, status, title, meta, headings, canonical, robots, links, images/alt | 2 | H | |
-| [ ] | FR-10 | Crawls as background jobs with progress | 2 | M | |
-| [ ] | FR-11 | Read XML sitemaps, compare with crawl | 2, 3 | M | |
+| [x] | FR-06 | Verify ownership before crawl/execution | 2 (gating in 5, 10) | H | Crawler\VerificationTest (TC-06 meta + file, TC-25, uniqueness, recheck); Crawler\CrawlHttpTest::test_tc07_*; Crawler\CrawlAuthorizationMatrixTest |
+| [x] | FR-07 | Crawl verified site within page/depth limits | 2 | H | Crawler\CrawlerServiceTest::test_fr07_max_pages_is_honoured_exactly / max_depth; Crawler\FixtureCrawlTest |
+| [x] | FR-08 | Obey robots.txt, rate limits | 2 | H | Crawler\CrawlerServiceTest::test_tc08_robots_disallowed_pages_are_never_requested, crawl-delay tests; Unit\Crawler\RobotsTxtTest |
+| [x] | FR-09 | Record URL, status, title, meta, headings, canonical, robots, links, images/alt | 2 | H | Unit\Crawler\PageParserTest; Crawler\FixtureCrawlTest (ground truth in tests/Fixtures/expected-issues.json) |
+| [x] | FR-10 | Crawls as background jobs with progress | 2 | M | Crawler\CrawlHttpTest (queue, progress, cancel, job failure); Crawler\CrawlerServiceTest (cancel, resume) |
+| [x] | FR-11 | Read XML sitemaps, compare with crawl | 2, 3 | M | Unit\Crawler\SitemapReaderTest; Crawler\LinkGraphTest; Crawler\FixtureCrawlTest |
 | [ ] | FR-12 | Detect broken links, redirect chains, server errors, missing/blocked pages | 3 | H | |
 | [ ] | FR-13 | Missing/duplicate/short/long titles and meta descriptions | 4 | H | |
 | [ ] | FR-14 | Missing/multiple H1, poor heading structure | 4 | M | |
@@ -48,13 +48,13 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [ ] | FR-42 | Downloadable PDF reports; scheduled reports | 12 | M | |
 | [ ] | FR-43 | Audit log with user, time, before/after | 13 (+1…12 events) | H | _partial:_ events of Module 1 covered by AuditEventsTest; UI and completeness in Module 13 |
 | [ ] | FR-44 | Server-side role permission checks on every request | 1, 13 | H | _partial:_ Module 1 routes covered by AuthorizationMatrixTest + RouteArchitectureTest; later modules add rows |
-| [ ] | FR-45 | Export data (e.g. audit results) as files | 3, 12, 13 | L | |
+| [ ] | FR-45 | Export data (e.g. audit results) as files | 3, 12, 13 | L | _partial:_ crawl CSV: Crawler\CrawlHttpTest::test_csv_export_content_and_formula_injection_guard; |
 
 | Done | Use case | Meaning | Module(s) | Tests |
 |:-:|---|---|---|---|
 | [x] | UC-01 | Log in / open projects | 1 | Projects\ProjectManagementTest::test_project_list_shows_only_my_projects_with_role_badge_and_paginates |
-| [ ] | UC-02 | Verify website ownership | 2 | |
-| [ ] | UC-03 | Crawl website and view audit | 2, 3, 4 | |
+| [x] | UC-02 | Verify website ownership | 2 | Crawler\VerificationTest |
+| [ ] | UC-03 | Crawl website and view audit | 2, 3, 4 | _partial:_ crawl part in Module 2: Crawler\CrawlHttpTest, FixtureCrawlTest; audit in 3, 4 |
 | [ ] | UC-04 | Connect Google Search Console / Analytics | 5 | |
 | [ ] | UC-05 | View AI recommendations | 8 | |
 | [ ] | UC-06 | Approve / edit / reject / schedule action | 9 | |
