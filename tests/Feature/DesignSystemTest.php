@@ -53,6 +53,9 @@ class DesignSystemTest extends TestCase
             if (str_contains($file->getPathname(), 'mail')) {
                 continue; // mail templates use the framework's own mail theme
             }
+            if (str_ends_with($file->getFilename(), 'pdf.blade.php')) {
+                continue; // PDF documents are rendered standalone (no CSS variables, no theme), so they need literal colours
+            }
             $source = File::get($file->getPathname());
             if (preg_match_all('/\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|placeholder)-(?:gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black)(?:-\d{2,3})?\b|#[0-9a-fA-F]{6}\b|\bdark:/', $source, $m)) {
                 $offenders[$file->getRelativePathname()] = array_unique($m[0]);
