@@ -7,6 +7,7 @@
         "dev": "vite"
     },
     "devDependencies": {
+        "@rollup/wasm-node": "^4.69.3",
         "@tailwindcss/forms": "^0.5.2",
         "@tailwindcss/vite": "^4.0.0",
         "alpinejs": "^3.4.2",
@@ -20,5 +21,8 @@
     },
     "dependencies": {
         "chart.js": "^4.6.2"
+    },
+    "overrides": {
+        "rollup": "npm:@rollup/wasm-node@^4"
     }
 }
