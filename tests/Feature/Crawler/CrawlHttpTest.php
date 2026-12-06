@@ -162,10 +162,10 @@ class CrawlHttpTest extends TestCase
         $response->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         $this->assertStringContainsString('attachment', $response->headers->get('Content-Disposition'));
         $csv = $response->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBFurl,status_code", $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBFURL,\"Status Code\"", $csv);
         $this->assertStringContainsString("\"'=HYPERLINK(", $csv);
         $this->assertStringContainsString('"Plain, with ""quotes"""', $csv);
-        $this->assertCount(3, array_filter(explode("\n", $csv)));
+        $this->assertCount(3, array_filter(explode("\r\n", $csv)));
     }
 
     public function test_a_viewer_can_read_results_but_not_start_or_cancel(): void

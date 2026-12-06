@@ -1,104 +1,137 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :title="__('Page details')" :subtitle="$page->url" icon="globe">
-            <a class="btn-secondary" href="{{ route('crawls.show', [$project, $crawl]) }}"><x-icon name="arrow-left" class="h-5 w-5" />{{ __('Back to crawl') }}</a>
-        </x-page-header>
+        @php
+            $crawlUrl = route('crawls.show', [$project, $crawl]);
+            $previous = url()->previous();
+            $backUrl = str_starts_with($previous, $crawlUrl) ? $previous : $crawlUrl;
+        @endphp
+        <div class="flex items-center gap-4">
+            <x-crawls.back-link :href="$backUrl" />
+            <div class="min-w-0 flex-1"><x-page-header :title="__('Page Details')" :subtitle="__('Crawl #:id', ['id' => $crawl->id]).' · '.$project->domain" icon="globe" /></div>
+        </div>
     </x-slot>
 
-    <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        @php
-            $facts = [
-                __('Status') => $page->blocked_by_robots ? __('Not requested (blocked by robots.txt)') : ($page->status_code ?? str_replace('_', ' ', (string) $page->fetch_error)),
-                __('Content type') => $page->content_type ?? '—',
-                __('Depth') => $page->depth,
-                __('Response time') => $page->response_time_ms !== null ? $page->response_time_ms.' ms' : '—',
-                __('Size') => $page->size_bytes !== null ? number_format($page->size_bytes).' bytes' : '—',
-                __('Words') => $page->word_count,
-                __('Indexable') => $page->is_indexable ? __('Yes') : __('No'),
+    @php
+        $yes = fn ($v) => $v ? __('Yes') : __('No');
+        $statusText = $page->blocked_by_robots ? __('Blocked') : ($page->status_code ?? str_replace('_', ' ', (string) $page->fetch_error));
+        $statusTone = $page->blocked_by_robots ? 'warning' : ($page->status_code === null ? 'danger' : ($page->status_code >= 400 ? 'danger' : ($page->status_code >= 300 ? 'info' : 'success')));
+        $groups = [
+            ['title' => __('Indexing'), 'subtitle' => __('Whether search engines can index this page.'), 'icon' => 'shield-check', 'tone' => 'success', 'facts' => [
+                __('Indexable') => $yes($page->is_indexable),
                 __('Meta robots') => $page->robots_meta ?? '—',
                 __('X-Robots-Tag') => $page->x_robots_tag ?? '—',
                 __('Canonical') => $page->canonical_url ?? '—',
+                __('In sitemap') => $yes($page->in_sitemap),
+                __('Orphan page') => $yes($page->is_orphan),
+            ]],
+            ['title' => __('Content'), 'subtitle' => __('What the page delivers.'), 'icon' => 'document', 'tone' => 'info', 'facts' => [
+                __('Content type') => $page->content_type ?? '—',
                 __('Language') => $page->lang ?? '—',
-                __('Viewport tag') => $page->has_viewport ? __('Yes') : __('No'),
-                __('Open Graph tags') => $page->has_open_graph ? __('Yes') : __('No'),
-                __('In sitemap') => $page->in_sitemap ? __('Yes') : __('No'),
-                __('Orphan page') => $page->is_orphan ? __('Yes') : __('No'),
+                __('Words') => number_format((int) $page->word_count),
+                __('Size') => $page->size_bytes !== null ? number_format($page->size_bytes).' bytes' : '—',
                 __('Structured data') => $page->schema_types ? implode(', ', $page->schema_types) : '—',
+            ]],
+            ['title' => __('Technical'), 'subtitle' => __('How the page is built and served.'), 'icon' => 'cog', 'tone' => 'warning', 'facts' => [
+                __('Depth') => $page->depth,
+                __('Response time') => $page->response_time_ms !== null ? $page->response_time_ms.' ms' : '—',
+                __('Viewport tag') => $yes($page->has_viewport),
+                __('Open Graph tags') => $yes($page->has_open_graph),
                 __('Scripts / stylesheets / images') => $page->scripts_count.' / '.$page->stylesheets_count.' / '.$page->images_count,
                 __('Insecure (mixed content) resources') => $page->mixed_content_count,
                 __('Meta refresh target') => $page->meta_refresh_url ?? '—',
-            ];
-        @endphp
-        <div class="card p-6">
-            <dl class="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div class="sm:col-span-2 lg:col-span-3"><dt class="text-muted">{{ __('Title') }}</dt><dd class="font-semibold text-ink">{{ $page->title ?? '—' }}</dd></div>
-                <div class="sm:col-span-2 lg:col-span-3"><dt class="text-muted">{{ __('Meta description') }}</dt><dd class="text-ink">{{ $page->meta_description ?? '—' }}</dd></div>
-                @foreach ($facts as $label => $value)
-                    <div class="min-w-0"><dt class="text-muted">{{ $label }}</dt><dd class="break-words text-ink">{{ $value }}</dd></div>
-                @endforeach
+            ]],
+        ];
+    @endphp
+
+    <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-crawls.panel tone="info" icon="link" :title="__('Page')" :subtitle="__('The address that was crawled and what it says about itself.')">
+            <dl class="space-y-4">
+                <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('URL') }}</dt><dd class="mt-1 break-all font-medium text-ink">{{ $page->url }}</dd></div>
+                <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Title') }}</dt><dd class="mt-1 break-words text-base font-semibold text-ink">{{ $page->title ?? '—' }}</dd></div>
+                <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Meta description') }}</dt><dd class="mt-1 break-words text-ink">{{ $page->meta_description ?? '—' }}</dd></div>
             </dl>
+        </x-crawls.panel>
+
+        <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <x-info-card :label="__('Status')" icon="check-circle" :tone="$statusTone" :hint="$page->blocked_by_robots ? __('Not requested (blocked by robots.txt)') : __('HTTP response of this page')"><x-badge :color="$statusTone">{{ $statusText }}</x-badge></x-info-card>
+            <x-info-card :label="__('Response Time')" icon="chart" tone="warning" :hint="__('Time the server took to answer')">{{ $page->response_time_ms !== null ? $page->response_time_ms.' ms' : '—' }}</x-info-card>
+            <x-info-card :label="__('Words')" icon="document" tone="info" :hint="__('Visible words on the page')">{{ number_format((int) $page->word_count) }}</x-info-card>
+            <x-info-card :label="__('Inbound Links')" icon="link" tone="success" :hint="__('Pages that link here')">{{ $inbound->total() }}</x-info-card>
+        </dl>
+
+        <div class="grid gap-6 lg:grid-cols-3">
+            @foreach ($groups as $g)
+                <x-crawls.panel :tone="$g['tone']" :icon="$g['icon']" :title="$g['title']" :subtitle="$g['subtitle']">
+                    <dl class="divide-y divide-line">
+                        @foreach ($g['facts'] as $label => $value)
+                            <div class="grid grid-cols-5 gap-3 py-2.5 first:pt-0 last:pb-0">
+                                <dt class="col-span-2 text-muted">{{ $label }}</dt>
+                                <dd class="col-span-3 break-all text-ink">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </x-crawls.panel>
+            @endforeach
         </div>
 
         @if ($page->redirect_path)
-            <div class="card space-y-2 p-6 text-sm">
-                <h2 class="text-lg font-bold text-ink">{{ __('Redirect path') }}</h2>
-                <ol class="list-decimal space-y-1 ps-5 text-ink">
+            <x-crawls.panel tone="info" icon="arrow-right" :title="__('Redirect path')" :subtitle="__('The hops followed before the final address was reached.')">
+                <ol class="list-decimal space-y-2 ps-5 text-ink">
                     @foreach ($page->redirect_path as $hop)<li><x-badge color="info">{{ $hop['status'] }}</x-badge> <span class="break-all">{{ $hop['url'] }}</span></li>@endforeach
                     <li><span class="text-muted">{{ __('Ends at') }}</span> <span class="break-all">{{ $page->final_url }}</span></li>
                 </ol>
-            </div>
+            </x-crawls.panel>
         @endif
 
         @if ($page->headings)
-            <div class="card space-y-2 p-6 text-sm">
-                <h2 class="text-lg font-bold text-ink">{{ __('Headings outline') }}</h2>
-                <ul class="space-y-1">
+            <x-crawls.panel tone="neutral" icon="menu" :title="__('Headings outline')" :subtitle="__('The structure of headings on the page.')">
+                <ul class="space-y-1.5">
                     @foreach ($page->headings as $h)
                         <li style="padding-left: {{ ($h['level'] - 1) * 1.25 }}rem" class="text-ink"><span class="me-2 rounded bg-canvas px-1.5 py-0.5 text-xs font-semibold text-muted">H{{ $h['level'] }}</span>{{ $h['text'] !== '' ? $h['text'] : __('(empty heading)') }}</li>
                     @endforeach
                 </ul>
-            </div>
+            </x-crawls.panel>
         @endif
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid gap-6 lg:grid-cols-2" data-keep-scroll>
             <div class="card overflow-hidden">
-                <div class="border-b border-line px-5 py-4"><h2 class="text-lg font-bold text-ink">{{ __('Pages linking here') }} ({{ $inbound->total() }})</h2></div>
-                <ul class="divide-y divide-line text-sm">
+                <x-crawls.section-head :title="__('Pages linking here').' ('.$inbound->total().')'" :subtitle="__('Internal pages that point to this page.')" />
+                <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
                     @forelse ($inbound as $l)
                         <li class="px-5 py-3"><a class="link break-all" href="{{ route('crawls.pages.show', [$project, $crawl, $l->page_id]) }}">{{ $l->url }}</a>
-                            <div class="text-xs text-muted">{{ __('Anchor') }}: {{ $l->anchor_text ?? '—' }}@if ($l->is_nofollow) · nofollow @endif</div></li>
+                            <div class="mt-0.5 text-xs text-muted">{{ __('Anchor') }}: {{ $l->anchor_text ?? '—' }}@if ($l->is_nofollow) · nofollow @endif</div></li>
                     @empty
                         <li class="px-5 py-6 text-center text-muted">{{ __('No internal links point to this page.') }}</li>
                     @endforelse
                 </ul>
-                <div class="px-5 py-3">{{ $inbound->links() }}</div>
+                @if ($inbound->hasPages())<div class="border-t border-line px-5 py-3">{{ $inbound->links() }}</div>@endif
             </div>
             <div class="card overflow-hidden">
-                <div class="border-b border-line px-5 py-4"><h2 class="text-lg font-bold text-ink">{{ __('Links on this page') }} ({{ $outbound->total() }})</h2></div>
-                <ul class="divide-y divide-line text-sm">
+                <x-crawls.section-head :title="__('Links on this page').' ('.$outbound->total().')'" :subtitle="__('Every link found on the page.')" />
+                <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
                     @forelse ($outbound as $l)
                         <li class="px-5 py-3"><span class="break-all text-ink">{{ $l->to_url }}</span>
-                            <div class="text-xs text-muted">{{ $l->is_internal ? __('Internal') : __('External') }}
+                            <div class="mt-0.5 text-xs text-muted">{{ $l->is_internal ? __('Internal') : __('External') }}
                                 @if ($l->toPage) · {{ $l->toPage->blocked_by_robots ? __('blocked') : $l->toPage->status_code }} @endif
                                 · {{ __('Anchor') }}: {{ $l->anchor_text ?? '—' }}@if ($l->is_nofollow) · nofollow @endif</div></li>
                     @empty
                         <li class="px-5 py-6 text-center text-muted">{{ __('This page has no links.') }}</li>
                     @endforelse
                 </ul>
-                <div class="px-5 py-3">{{ $outbound->links() }}</div>
+                @if ($outbound->hasPages())<div class="border-t border-line px-5 py-3">{{ $outbound->links() }}</div>@endif
             </div>
         </div>
 
         <div class="card overflow-hidden">
-            <div class="border-b border-line px-5 py-4"><h2 class="text-lg font-bold text-ink">{{ __('Images') }} ({{ $imagesTotal }})</h2></div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="table-head"><tr><th scope="col" class="px-5 py-3">{{ __('Image') }}</th><th scope="col" class="px-5 py-3">{{ __('Alt text') }}</th><th scope="col" class="px-5 py-3">{{ __('Size') }}</th></tr></thead>
+            <x-crawls.section-head :title="__('Images').' ('.$imagesTotal.')'" :subtitle="__('Images found on the page and whether they have alt text.')" />
+            <div class="table-scroll mt-4 border-t border-line">
+                <table class="w-full min-w-[40rem] text-sm">
+                    <thead class="table-head"><tr><th scope="col" class="px-5 py-3.5 text-left">{{ __('Image') }}</th><th scope="col" class="px-5 py-3.5 text-left">{{ __('Alt text') }}</th><th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left">{{ __('Size') }}</th></tr></thead>
                     <tbody>
                         @forelse ($images as $img)
-                            <tr class="table-row"><td class="max-w-md break-all px-5 py-3 text-ink">{{ $img->src }}</td>
+                            <tr class="table-row align-top"><td class="break-all px-5 py-3 text-ink">{{ $img->src }}</td>
                                 <td class="px-5 py-3">@if ($img->has_alt)<span class="text-ink">{{ $img->alt }}</span>@else<x-badge color="warning">{{ $img->alt === null ? __('Missing') : __('Empty') }}</x-badge>@endif</td>
-                                <td class="px-5 py-3 text-muted">{{ $img->width && $img->height ? $img->width.'×'.$img->height : '—' }}</td></tr>
+                                <td class="whitespace-nowrap px-5 py-3 text-muted">{{ $img->width && $img->height ? $img->width.'×'.$img->height : '—' }}</td></tr>
                         @empty
                             <tr class="table-row"><td colspan="3" class="px-5 py-6 text-center text-muted">{{ __('No images on this page.') }}</td></tr>
                         @endforelse
@@ -106,5 +139,6 @@
                 </table>
             </div>
         </div>
+        <x-crawls.keep-scroll />
     </div>
 </x-app-layout>

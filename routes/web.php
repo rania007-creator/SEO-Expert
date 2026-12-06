@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
+use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
@@ -24,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
 
     Route::get('/team', [TeamController::class, 'overview'])->name('team.index');
+    Route::get('/crawls', [CrawlController::class, 'overview'])->name('crawls.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -48,11 +50,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::scopeBindings()->group(function () {
             Route::get('/crawls', [CrawlController::class, 'index'])->name('crawls.index');
             Route::post('/crawls', [CrawlController::class, 'store'])->middleware('project.verified')->name('crawls.store');
-            Route::get('/crawls/{crawl}', [CrawlController::class, 'show'])->name('crawls.show');
-            Route::get('/crawls/{crawl}/progress', [CrawlController::class, 'progress'])->name('crawls.progress');
+            Route::get('/crawls/{crawl}', [CrawlController::class, 'show'])->middleware('project.verified')->name('crawls.show');
+            Route::get('/crawls/{crawl}/progress', [CrawlController::class, 'progress'])->middleware('project.verified')->name('crawls.progress');
             Route::post('/crawls/{crawl}/cancel', [CrawlController::class, 'cancel'])->name('crawls.cancel');
-            Route::get('/crawls/{crawl}/export', CrawlExportController::class)->name('crawls.export');
-            Route::get('/crawls/{crawl}/pages/{page}', [PageController::class, 'show'])->name('crawls.pages.show');
+            Route::get('/crawls/{crawl}/export', CrawlExportController::class)->middleware('project.verified')->name('crawls.export');
+            Route::get('/crawls/{crawl}/export/pdf', CrawlPdfExportController::class)->middleware('project.verified')->name('crawls.export.pdf');
+            Route::get('/crawls/{crawl}/pages/{page}', [PageController::class, 'show'])->middleware('project.verified')->name('crawls.pages.show');
         });
     });
 

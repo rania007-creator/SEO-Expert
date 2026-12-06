@@ -1,6 +1,6 @@
 {{-- Live progress of a crawl: polls the JSON endpoint every 3 seconds and reloads the page once it has finished. --}}
 @props(['project', 'crawl'])
-<div class="card space-y-4 p-6" aria-live="polite"
+<div class="accent-card space-y-5 p-5 pl-7 sm:p-6 sm:pl-8" style="--tone: var(--color-info)" aria-live="polite"
      x-data="{
         state: @js(['status' => $crawl->status->value, 'label' => $crawl->status->label(), 'progress' => $crawl->progress_pct, 'pages_crawled' => $crawl->pages_crawled, 'pages_found' => $crawl->pages_found, 'queue_size' => $crawl->queue_size, 'errors' => $crawl->errors_count, 'elapsed_seconds' => $crawl->durationSeconds() ?? 0, 'finished' => $crawl->status->isFinished()]),
         timer: null,
@@ -16,10 +16,10 @@
      }"
      x-init="timer = setInterval(() => poll(), 3000)">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-bold text-ink">{{ __('Crawl in progress') }}</h2>
+        <h2 class="flex items-center gap-3 text-base font-semibold text-ink"><span class="tint-icon flex h-11 w-11 items-center justify-center rounded-xl"><x-icon name="search" class="h-6 w-6" /></span>{{ __('Crawl in Progress') }}</h2>
         <x-badge color="info"><span x-text="state.label">{{ $crawl->status->label() }}</span></x-badge>
     </div>
-    <div class="h-3 w-full overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="{{ __('Crawl progress') }}" :aria-valuenow="state.progress" aria-valuemin="0" aria-valuemax="100">
+    <div class="h-3 w-full overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="{{ __('Crawl progress') }}" :aria-valuenow="state.progress" aria-valuemin="0" aria-valuemax="100">
         <div class="h-full rounded-full bg-action transition-all duration-500" :style="`width: ${state.progress}%`" style="width: {{ $crawl->progress_pct }}%"></div>
     </div>
     <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-5">

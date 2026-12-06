@@ -19,7 +19,7 @@ class CrawlAuthorizationMatrixTest extends TestCase
 {
     use CrawlsFixtureSite, CreatesProjects, RefreshDatabase;
 
-    public const ROUTE_NAMES = ['projects.verify', 'crawls.index', 'crawls.store', 'crawls.show', 'crawls.progress', 'crawls.cancel', 'crawls.export', 'crawls.pages.show'];
+    public const ROUTE_NAMES = ['projects.verify', 'crawls.index', 'crawls.store', 'crawls.show', 'crawls.progress', 'crawls.cancel', 'crawls.export', 'crawls.export.pdf', 'crawls.pages.show'];
 
     private const MEMBERS_READ = ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404];
 
@@ -33,6 +33,7 @@ class CrawlAuthorizationMatrixTest extends TestCase
         'progress' => ['GET', self::MEMBERS_READ],
         'cancel' => ['POST', self::MANAGE],
         'export' => ['GET', self::MEMBERS_READ],
+        'export_pdf' => ['GET', self::MEMBERS_READ],
         'page' => ['GET', self::MEMBERS_READ],
     ];
 
@@ -67,6 +68,7 @@ class CrawlAuthorizationMatrixTest extends TestCase
             'progress' => ["$base/crawls/{$crawl->id}/progress", []],
             'cancel' => ["$base/crawls/{$crawl->id}/cancel", []],
             'export' => ["$base/crawls/{$crawl->id}/export", []],
+            'export_pdf' => ["$base/crawls/{$crawl->id}/export/pdf", []],
             'page' => ["$base/crawls/{$crawl->id}/pages/{$page->id}", []],
         };
         // A running crawl would block "store"; the matrix checks authorization, so the lock is released first.

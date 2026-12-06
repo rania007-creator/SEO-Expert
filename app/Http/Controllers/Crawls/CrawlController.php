@@ -5,32 +5,97 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Crawls;
 
 use App\Enums\CrawlStatus;
+use App\Enums\CrawlTrigger;
 use App\Exceptions\CrawlAlreadyRunningException;
 use App\Exceptions\CrawlNotAllowedException;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetCurrentProject;
 use App\Models\Crawl;
 use App\Models\Project;
 use App\Services\Audit\AuditLogger;
 use App\Services\Crawler\CrawlComparison;
 use App\Services\Crawler\CrawlStarter;
+use App\Services\Crawler\PageFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class CrawlController extends Controller
 {
     public function __construct(private CrawlStarter $starter, private AuditLogger $audit) {}
 
-    public function index(Project $project): View
+    /** Sidebar entry: the crawls of the current (or only) project, otherwise a picker of the user's projects. */
+    public function overview(Request $request): View|RedirectResponse
+    {
+        $projects = Project::query()->visibleTo($request->user())->orderBy('name')->get(['projects.id', 'projects.name', 'projects.domain', 'projects.status', 'projects.verified_at']);
+
+        if ($request->boolean('all')) {
+            // "All projects" chosen in the project dropdown: forget the current project and show the picker.
+            $request->session()->forget(SetCurrentProject::SESSION_KEY);
+
+            return view('crawls.overview', ['projects' => $projects]);
+        }
+
+        $currentId = $request->session()->get(SetCurrentProject::SESSION_KEY);
+        $target = $projects->firstWhere('id', $currentId) ?? ($projects->count() === 1 ? $projects->first() : null);
+        if ($target) {
+            return redirect()->route('crawls.index', $target);
+        }
+
+        return view('crawls.overview', ['projects' => $projects]);
+    }
+
+    public function index(Request $request, Project $project): View
     {
         $this->authorize('view', $project);
+
+        // Nothing but the verification state is shown until the website is verified (decided on the server, per project).
+        if (! $project->isVerified()) {
+            return view('crawls.unverified', ['project' => $project]);
+        }
+
+        $filters = [
+            'status' => in_array($request->query('status'), array_column(CrawlStatus::cases(), 'value'), true) ? (string) $request->query('status') : '',
+            'trigger' => in_array($request->query('trigger'), array_column(CrawlTrigger::cases(), 'value'), true) ? (string) $request->query('trigger') : '',
+            'from' => '',
+            'to' => '',
+        ];
+
+        // Dates are validated on the server too: an invalid value is reported next to its field and is not applied.
+        $validator = Validator::make($request->query(), [
+            'from' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:from'],
+        ], [
+            'from.date_format' => 'From date is not a valid date.',
+            'from.before_or_equal' => 'From date cannot be in the future.',
+            'to.date_format' => 'To date is not a valid date.',
+            'to.before_or_equal' => 'To date cannot be in the future.',
+            'to.after_or_equal' => 'To date cannot be earlier than From date.',
+        ]);
+        $errors = $validator->errors();
+        $dateErrors = ['from' => $errors->first('from'), 'to' => $errors->first('to')];
+        $rawFrom = is_string($request->query('from')) ? $request->query('from') : '';
+        $rawTo = is_string($request->query('to')) ? $request->query('to') : '';
+        $filters['from'] = ($dateErrors['from'] === '' && $dateErrors['to'] === '') ? $rawFrom : '';
+        $filters['to'] = ($dateErrors['from'] === '' && $dateErrors['to'] === '') ? $rawTo : '';
 
         $active = $project->crawls()->whereIn('status', [CrawlStatus::Queued->value, CrawlStatus::Running->value])->latest('id')->first();
 
         return view('crawls.index', [
             'project' => $project,
-            'crawls' => $project->crawls()->with('starter:id,name')->latest('id')->paginate(10),
+            'crawls' => $project->crawls()->with('starter:id,name')
+                ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+                ->when($filters['trigger'] !== '', fn ($q) => $q->where('trigger', $filters['trigger']))
+                ->when($filters['from'], fn ($q, $d) => $q->where('created_at', '>=', $d.' 00:00:00'))
+                ->when($filters['to'], fn ($q, $d) => $q->where('created_at', '<=', $d.' 23:59:59'))
+                ->latest('id')->paginate(10)->withQueryString(),
+            'filters' => $filters,
+            'dateErrors' => $dateErrors,
+            'rawDates' => ['from' => $rawFrom, 'to' => $rawTo],
+            'statuses' => CrawlStatus::cases(),
+            'triggers' => CrawlTrigger::cases(),
             'active' => $active,
             'pageCap' => $this->starter->pageCap($project),
             'depthCap' => (int) config('seo.crawler.max_depth'),
@@ -63,39 +128,15 @@ class CrawlController extends Controller
     {
         $this->authorize('view', $project);
 
-        $sorts = ['url', 'status_code', 'depth', 'response_time_ms', 'word_count', 'inbound_links', 'title'];
-        $sort = in_array($request->query('sort'), $sorts, true) ? $request->query('sort') : 'depth';
-        $direction = $request->query('dir') === 'desc' ? 'desc' : 'asc';
-
-        $filters = [
-            'q' => trim((string) $request->query('q', '')),
-            'status' => (string) $request->query('status', ''),
-            'indexable' => (string) $request->query('indexable', ''),
-            'depth' => (string) $request->query('depth', ''),
-            'sitemap' => (string) $request->query('sitemap', ''),
-            'orphan' => (string) $request->query('orphan', ''),
-        ];
+        $filters = PageFilter::filters($request);
+        [$sort, $direction] = PageFilter::sort($request);
 
         $query = $crawl->pages()->select([
             'id', 'crawl_id', 'url', 'status_code', 'fetch_error', 'blocked_by_robots', 'depth', 'title', 'is_indexable',
             'response_time_ms', 'word_count', 'inbound_links', 'in_sitemap', 'is_orphan', 'final_url',
         ]);
 
-        $like = fn (string $v) => '%'.addcslashes($v, '%_\\').'%';
-        $query
-            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('url', 'like', $like($filters['q']))->orWhere('title', 'like', $like($filters['q']))))
-            ->when($filters['status'] !== '', fn ($q) => match ($filters['status']) {
-                '2xx', '3xx', '4xx', '5xx' => $q->whereBetween('status_code', [(int) $filters['status'][0] * 100, (int) $filters['status'][0] * 100 + 99]),
-                'error' => $q->whereNull('status_code')->where('blocked_by_robots', false),
-                'blocked' => $q->where('blocked_by_robots', true),
-                default => $q,
-            })
-            ->when($filters['indexable'] !== '', fn ($q) => $q->where('is_indexable', $filters['indexable'] === 'yes'))
-            ->when(ctype_digit($filters['depth']), fn ($q) => $q->where('depth', (int) $filters['depth']))
-            ->when($filters['sitemap'] !== '', fn ($q) => $q->where('in_sitemap', $filters['sitemap'] === 'yes'))
-            ->when($filters['orphan'] !== '', fn ($q) => $q->where('is_orphan', $filters['orphan'] === 'yes'));
-
-        $pages = $query->orderBy($sort, $direction)->orderBy('id')->paginate(50)->withQueryString();
+        $pages = PageFilter::apply($query, $filters)->orderBy($sort, $direction)->orderBy('id')->paginate(50)->withQueryString();
 
         $statusCounts = $crawl->pages()->selectRaw("CASE WHEN blocked_by_robots = 1 THEN 'blocked' WHEN status_code IS NULL THEN 'error' ELSE CONCAT(FLOOR(status_code / 100), 'xx') END AS bucket, COUNT(*) AS total")
             ->groupBy('bucket')->pluck('total', 'bucket');
