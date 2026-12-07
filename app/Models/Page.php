@@ -51,6 +51,11 @@ use Illuminate\Support\Carbon;
  * @property int $outbound_external
  * @property bool $is_orphan
  * @property array<string, mixed>|null $page_metrics
+ * @property int|null $seo_score
+ * @property list<int>|null $shingle_signature
+ * @property int|null $readability
+ * @property string|null $target_keyword
+ * @property string|null $intro_text
  * @property Carbon|null $fetched_at
  */
 class Page extends Model
@@ -74,6 +79,7 @@ class Page extends Model
             'in_sitemap' => 'boolean',
             'is_orphan' => 'boolean',
             'page_metrics' => 'array',
+            'shingle_signature' => 'array',
             'fetched_at' => 'datetime',
         ];
     }

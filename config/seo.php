@@ -6,21 +6,43 @@ use App\Services\Audit\Rules\CanonicalMissingRule;
 use App\Services\Audit\Rules\CanonicalTargetBrokenRule;
 use App\Services\Audit\Rules\CanonicalToOtherUrlRule;
 use App\Services\Audit\Rules\DeepPageRule;
+use App\Services\Audit\Rules\DuplicateContentRule;
 use App\Services\Audit\Rules\DuplicateUrlParamsRule;
+use App\Services\Audit\Rules\H1MissingRule;
+use App\Services\Audit\Rules\H1MultipleRule;
+use App\Services\Audit\Rules\HeadingSkipRule;
 use App\Services\Audit\Rules\Http4xxRule;
 use App\Services\Audit\Rules\Http5xxRule;
 use App\Services\Audit\Rules\HttpsNotUsedRule;
+use App\Services\Audit\Rules\ImgAltMissingRule;
+use App\Services\Audit\Rules\ImgNoDimensionsRule;
 use App\Services\Audit\Rules\LargeHtmlRule;
+use App\Services\Audit\Rules\LowInternalLinksRule;
+use App\Services\Audit\Rules\LowReadabilityRule;
+use App\Services\Audit\Rules\MetaDuplicateRule;
+use App\Services\Audit\Rules\MetaMissingRule;
+use App\Services\Audit\Rules\MetaTooLongRule;
+use App\Services\Audit\Rules\MetaTooShortRule;
 use App\Services\Audit\Rules\MixedContentRule;
+use App\Services\Audit\Rules\NearDuplicateContentRule;
 use App\Services\Audit\Rules\NoindexUnexpectedRule;
 use App\Services\Audit\Rules\OrphanPageRule;
 use App\Services\Audit\Rules\RedirectChainRule;
 use App\Services\Audit\Rules\RedirectLoopRule;
 use App\Services\Audit\Rules\RobotsTxtMissingRule;
+use App\Services\Audit\Rules\SchemaMissingRule;
 use App\Services\Audit\Rules\SitemapMissingRule;
 use App\Services\Audit\Rules\SitemapUrlErrorRule;
 use App\Services\Audit\Rules\SlowResponseRule;
+use App\Services\Audit\Rules\TargetKeywordMissingInH1Rule;
+use App\Services\Audit\Rules\TargetKeywordMissingInTitleRule;
+use App\Services\Audit\Rules\ThinContentRule;
+use App\Services\Audit\Rules\TitleDuplicateRule;
+use App\Services\Audit\Rules\TitleMissingRule;
+use App\Services\Audit\Rules\TitleTooLongRule;
+use App\Services\Audit\Rules\TitleTooShortRule;
 use App\Services\Audit\Rules\TooManyResourcesRule;
+use App\Services\Audit\Rules\ViewportMissingRule;
 
 return [
 
@@ -62,6 +84,11 @@ return [
             'redirect_chain_min_hops' => 2,  // a chain starts at this many hops
             'noindex_linked_min' => 5,       // a noindex page with this many internal links is "heavily linked"
             'canonical_min_words' => 50,     // a page with at least this many words has "its own content"
+            // Module 4
+            'low_inbound_links' => 2,        // an indexable page with fewer internal links pointing to it (but at least one) is weakly linked
+            'near_duplicate_similarity' => 0.85, // shingle Jaccard similarity from which two pages count as near duplicates
+            'min_readability' => 30,         // Flesch Reading Ease below this is "very difficult" (English pages only)
+            'min_words_for_readability' => 100,
         ],
 
         // Thresholds a project owner / SEO manager may override in the audit settings: key => [min, max, label, hint].
@@ -99,6 +126,29 @@ return [
             SlowResponseRule::class,
             LargeHtmlRule::class,
             TooManyResourcesRule::class,
+            // Module 4: on-page and content
+            TitleMissingRule::class,
+            TitleDuplicateRule::class,
+            TitleTooShortRule::class,
+            TitleTooLongRule::class,
+            MetaMissingRule::class,
+            MetaDuplicateRule::class,
+            MetaTooShortRule::class,
+            MetaTooLongRule::class,
+            H1MissingRule::class,
+            H1MultipleRule::class,
+            HeadingSkipRule::class,
+            ImgAltMissingRule::class,
+            ImgNoDimensionsRule::class,
+            SchemaMissingRule::class,
+            ViewportMissingRule::class,
+            LowInternalLinksRule::class,
+            TargetKeywordMissingInTitleRule::class,
+            TargetKeywordMissingInH1Rule::class,
+            ThinContentRule::class,
+            DuplicateContentRule::class,
+            NearDuplicateContentRule::class,
+            LowReadabilityRule::class,
         ],
 
         // code => group, severity, weight, scope (page | site). Weight = fraction of the group score lost when
@@ -125,6 +175,75 @@ return [
             'SLOW_RESPONSE' => ['group' => 'performance', 'severity' => 'medium', 'weight' => 0.30, 'scope' => 'page'],
             'LARGE_HTML' => ['group' => 'performance', 'severity' => 'low', 'weight' => 0.10, 'scope' => 'page'],
             'TOO_MANY_RESOURCES' => ['group' => 'performance', 'severity' => 'low', 'weight' => 0.10, 'scope' => 'page'],
+            // Module 4: on-page and content
+            'TITLE_MISSING' => ['group' => 'on_page', 'severity' => 'high', 'weight' => 0.35, 'scope' => 'page'],
+            'TITLE_DUPLICATE' => ['group' => 'on_page', 'severity' => 'medium', 'weight' => 0.20, 'scope' => 'page'],
+            'TITLE_TOO_SHORT' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.08, 'scope' => 'page'],
+            'TITLE_TOO_LONG' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.08, 'scope' => 'page'],
+            'META_MISSING' => ['group' => 'on_page', 'severity' => 'medium', 'weight' => 0.15, 'scope' => 'page'],
+            'META_DUPLICATE' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.10, 'scope' => 'page'],
+            'META_TOO_SHORT' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.05, 'scope' => 'page'],
+            'META_TOO_LONG' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.05, 'scope' => 'page'],
+            'H1_MISSING' => ['group' => 'on_page', 'severity' => 'medium', 'weight' => 0.20, 'scope' => 'page'],
+            'H1_MULTIPLE' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.08, 'scope' => 'page'],
+            'HEADING_SKIP' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.06, 'scope' => 'page'],
+            'IMG_ALT_MISSING' => ['group' => 'on_page', 'severity' => 'medium', 'weight' => 0.15, 'scope' => 'page'],
+            'IMG_NO_DIMENSIONS' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.04, 'scope' => 'page'],
+            'SCHEMA_MISSING' => ['group' => 'on_page', 'severity' => 'info', 'weight' => 0.00, 'scope' => 'page'],
+            'VIEWPORT_MISSING' => ['group' => 'on_page', 'severity' => 'medium', 'weight' => 0.20, 'scope' => 'page'],
+            'LOW_INTERNAL_LINKS' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.08, 'scope' => 'page'],
+            'TARGET_KEYWORD_MISSING_IN_TITLE' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.06, 'scope' => 'page'],
+            'TARGET_KEYWORD_MISSING_IN_H1' => ['group' => 'on_page', 'severity' => 'low', 'weight' => 0.05, 'scope' => 'page'],
+            'THIN_CONTENT' => ['group' => 'content', 'severity' => 'medium', 'weight' => 0.25, 'scope' => 'page'],
+            'DUPLICATE_CONTENT' => ['group' => 'content', 'severity' => 'medium', 'weight' => 0.30, 'scope' => 'page'],
+            'NEAR_DUPLICATE_CONTENT' => ['group' => 'content', 'severity' => 'low', 'weight' => 0.15, 'scope' => 'page'],
+            'LOW_READABILITY' => ['group' => 'content', 'severity' => 'low', 'weight' => 0.08, 'scope' => 'page'],
+        ],
+    ],
+
+    // Module 4: the page checklist (PageAnalyzer). A page's SEO score is the weighted share of its applicable checks:
+    // pass = full weight, warn = half, fail = none; checks that do not apply to a page (e.g. no target keyword) are left out.
+    'onpage' => [
+        'check_weights' => [
+            'title_length' => 10, 'title_unique' => 8, 'meta_length' => 8, 'meta_unique' => 5, 'h1' => 10, 'heading_outline' => 4,
+            'keyword_title' => 6, 'keyword_h1' => 4, 'keyword_intro' => 4, 'keyword_url' => 3, 'content_depth' => 9,
+            'duplicate_content' => 8, 'internal_links' => 6, 'external_links' => 2, 'image_alt' => 7, 'schema' => 3,
+            'canonical' => 5, 'indexable' => 5, 'viewport' => 5, 'readability' => 3, 'search_intent' => 2,
+        ],
+        'warn_credit' => 0.5,
+        'score_bands' => ['poor' => 50, 'fair' => 80],       // below 50 poor, 50-79 fair, 80 and above good
+        'median_word_share' => 0.5,                          // content depth warns below this share of the site's median word count
+        // Schema markup is expected on the home page and on pages under these first path segments.
+        'schema_paths' => ['blog', 'news', 'article', 'articles', 'product', 'products', 'shop', 'service', 'services', 'faq', 'recipe', 'event', 'events'],
+        'max_keywords' => 50,
+        'max_page_keywords' => 500,
+        'near_duplicate_bucket_cap' => 200,                  // LSH buckets larger than this are boilerplate collisions and skipped
+    ],
+
+    // Module 4: rule-based search intent. Whole-word phrases with a weight; the highest total wins, a tie or no match = unclear.
+    'intent' => [
+        'phrases' => [
+            'informational' => [
+                'how to' => 3, 'what is' => 3, 'what are' => 3, 'why' => 2, 'guide' => 2, 'tutorial' => 2, 'tips' => 2, 'learn' => 2,
+                'meaning' => 2, 'definition' => 2, 'examples' => 1, 'example' => 1, 'ideas' => 1, 'checklist' => 1, 'ways to' => 2,
+                'difference between' => 3, 'explained' => 2, 'how' => 1, 'what' => 1, 'when' => 1, 'who' => 1, 'does' => 1,
+            ],
+            'commercial' => [
+                'best' => 2, 'top' => 1, 'review' => 2, 'reviews' => 2, 'vs' => 3, 'versus' => 3, 'compare' => 3, 'comparison' => 3,
+                'alternative' => 2, 'alternatives' => 2, 'worth it' => 2, 'pricing' => 2, 'price' => 1, 'cost' => 1, 'recommended' => 1,
+            ],
+            'transactional' => [
+                'buy' => 3, 'order' => 3, 'purchase' => 3, 'coupon' => 3, 'discount' => 3, 'deal' => 2, 'deals' => 2, 'for sale' => 3,
+                'free shipping' => 3, 'download' => 2, 'subscribe' => 2, 'sign up' => 2, 'get a quote' => 3, 'quote' => 1, 'book' => 2,
+                'hire' => 2, 'cheap' => 2, 'shop' => 1, 'add to cart' => 3,
+            ],
+            'navigational' => [
+                'login' => 3, 'log in' => 3, 'sign in' => 3, 'official site' => 3, 'official website' => 3, 'contact us' => 3,
+                'customer service' => 2, 'my account' => 3, 'homepage' => 2, 'careers' => 2, 'about us' => 2,
+            ],
+            'local' => [
+                'near me' => 4, 'nearby' => 3, 'open now' => 3, 'closest' => 3, 'in my area' => 3, 'local' => 1, 'directions to' => 3,
+            ],
         ],
     ],
 

@@ -138,7 +138,7 @@ class AuditUiTest extends TestCase
         $gone = $crawl->pages()->where('url', 'like', '%/gone')->first();
 
         $this->actingAs($project->owner)->get("/projects/{$project->id}/crawls/{$crawl->id}/pages/{$gone->id}")->assertOk()
-            ->assertSee('Problems the technical audit found on this page.')->assertSee('Broken page (4xx)');
+            ->assertSee('Problems the audit found on this page (technical, on-page and content).')->assertSee('Broken page (4xx)');
         $this->actingAs($project->owner)->get("/projects/{$project->id}/crawls/{$crawl->id}")->assertOk()->assertSee('Technical Audit')->assertSee('View audit');
         $this->actingAs($project->owner)->get("/projects/{$project->id}/crawls")->assertOk()->assertSee('Audit Overview');
     }

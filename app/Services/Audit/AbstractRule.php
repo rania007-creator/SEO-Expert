@@ -47,6 +47,16 @@ abstract class AbstractRule implements Rule
         return 'manual';
     }
 
+    public function fallback(): array
+    {
+        return [
+            'problem' => $this->explanation(),
+            'why' => $this->whyItMatters(),
+            'steps' => $this->howToFix(),
+            'template' => Recommendations::template($this->code(), $this->title()),
+        ];
+    }
+
     /**
      * Issue for one page. $evidence gets the page URL added when missing.
      *

@@ -266,4 +266,63 @@ class PageParserTest extends TestCase
 
         $this->assertCount(50, $this->parse($this->page('', $links))->links);
     }
+
+    // ----- Module 4: fingerprint, intro text and readability -----
+
+    private function longEnglish(int $sentences = 20): string
+    {
+        return '<p>'.str_repeat('The cat sat on the mat. We like to play in the sun. ', $sentences).'</p>';
+    }
+
+    public function test_the_parser_adds_a_shingle_signature_intro_text_and_readability(): void
+    {
+        $p = $this->parse($this->page('<title>T</title>', '<h1>Hi</h1>'.$this->longEnglish()));
+
+        $this->assertCount(64, $p->shingleSignature);
+        $this->assertNotNull($p->readability);
+        $this->assertGreaterThan(60, $p->readability, 'short words and sentences are easy to read');
+        $this->assertLessThanOrEqual(1000, mb_strlen($p->introText));
+        $this->assertSame(100, count(preg_split('/\s+/', $p->introText)), 'the first 100 words');
+        $this->assertStringStartsWith('Hi The cat sat', $p->introText);
+    }
+
+    public function test_readability_is_skipped_for_short_texts_and_other_languages(): void
+    {
+        $short = $this->parse($this->page('', '<p>The cat sat on the mat.</p>'));
+        $urdu = $this->parse('<!DOCTYPE html><html lang="ur"><head></head><body><p>'.str_repeat('یہ ایک آزمائشی جملہ ہے۔ ', 40).'</p></body></html>');
+
+        $this->assertNull($short->readability);
+        $this->assertNull($urdu->readability);
+        $this->assertCount(64, $urdu->shingleSignature);
+        $this->assertGreaterThan(100, $urdu->wordCount);
+    }
+
+    public function test_an_empty_page_has_no_signature_or_intro(): void
+    {
+        $p = $this->parse('<html><head><title>Only a title</title></head><body></body></html>');
+
+        $this->assertNull($p->shingleSignature);
+        $this->assertNull($p->introText);
+        $this->assertNull($p->readability);
+    }
+
+    public function test_pages_without_a_head_and_with_only_images_are_handled(): void
+    {
+        $noHead = $this->parse('<body><h1>Only a body</h1><p>Some text.</p></body>');
+        $images = $this->parse('<html><body><img src="/a.jpg"><img src="/b.jpg" alt=""></body></html>');
+
+        $this->assertNull($noHead->title);
+        $this->assertSame(['Only a body'], $noHead->h1);
+        $this->assertSame(0, $images->wordCount);
+        $this->assertNull($images->shingleSignature);
+        $this->assertCount(2, $images->images);
+    }
+
+    public function test_identical_text_gives_identical_signatures_regardless_of_markup(): void
+    {
+        $a = $this->parse($this->page('', '<p>One two three four five six seven eight nine ten.</p>'));
+        $b = $this->parse($this->page('<title>Different</title>', '<div><b>One two three</b> four five six <i>seven eight nine ten.</i></div>'));
+
+        $this->assertSame($a->shingleSignature, $b->shingleSignature);
+    }
 }

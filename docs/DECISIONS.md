@@ -38,3 +38,9 @@
 | 2026-12-06 | `had_tracking_params` is recorded on `page_links` by the crawler | The URL is normalised before storing, so the audit could not see the original parameters later. |
 | 2026-12-06 | Overall score is renormalised over groups that have rules; On-Page, Content and Authority show 'not available yet' | Honest partial score until Modules 4 and 7 add their rules. |
 | 2026-12-06 | Audit exports reuse the formula-safe CSV rule of the crawl export and add JSON | Crawled text is untrusted; same protection everywhere. |
+| 2026-12-08 | Decorative images (`alt=""`) are not reported; only a missing alt attribute is. The fixture's `images_without_alt` count is 1, not 2 | Guide M4.2. The fixture's second image is a decorative `alt=""`. |
+| 2026-12-08 | Page keywords are stored per project by URL hash (`settings.page_keywords`) and copied onto `pages.target_keyword` by every audit run | Pages are per-crawl rows; the keyword must survive the next crawl. |
+| 2026-12-08 | A project keyword applies to a page whose address contains all its words; a page keyword always wins | The guide gives no page mapping for project keywords; this avoids guessing which page targets which keyword. |
+| 2026-12-08 | Page score = weighted share of applicable checks, warning = half credit, not-applicable checks left out | Guide says "weighted share of passed checks"; half credit for warnings keeps near-misses distinguishable. |
+| 2026-12-08 | Near duplicates use 64-value MinHash of 5-word shingles with 16x4 LSH banding; oversized buckets (>200) are skipped | Scales without comparing every pair; identical text stays DUPLICATE_CONTENT. |
+| 2026-12-08 | Info-level rules (SCHEMA_MISSING) have weight 0 | Info notes never lower the score (Module 3 rule). |

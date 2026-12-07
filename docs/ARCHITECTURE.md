@@ -50,3 +50,11 @@ See CLAUDE_CODE_IMPLEMENTATION_GUIDE.md §4.7 for the folder layout.
 4. Write a test next to `tests/Feature/Audit/TechnicalRulesTest.php` using `BuildsAuditData` (a positive and a negative case).
 5. Run `tools/test.ps1`: `ScoreCalculatorTest` checks the catalog and registry agree. Nothing else needs to change; the issue list, filters, exports and score pick the rule up.
 
+
+## On-page and content analysis (Module 4)
+- **Crawl side:** `PageParser` now also stores a MinHash `shingle_signature`, the first ~100 words (`intro_text`) and a Flesch `readability` (English pages with enough text only) on `pages`.
+- **Rules:** 22 more classes in `app/Services/Audit/Rules` registered in `config('seo.rules.registry')` / `catalog` (groups `on_page` and `content`). `ScoreCalculator` needed no change: it reads groups from the registry. Duplicate-value rules share `DuplicateValueRule`.
+- **Page level:** `app/Services/OnPage` — `SiteContext` (median words, shared titles/descriptions/texts), `PageAnalyzer` (21-check checklist, weights in `seo.onpage.check_weights`), `OnPageRunner` (copies keywords onto pages, scores pages, stores the summary in `crawls.site_facts.onpage`), `OnPageFilter`. `AuditRunner` calls the runner before and after the rules.
+- **Content helpers:** `app/Services/Content` — `TextMetrics`, `MinHash`, `Keywords`, `IntentClassifier` (phrase lists in `seo.intent`).
+- **Recommendations:** every `Rule` has `fallback()` (problem, why, steps, template) from `Recommendations::TEMPLATES`; shown on issue pages and the page checklist.
+- **UI/routes:** `onpage.index|export|show|keyword`, `audit.keywords.update` (target keywords in Audit Settings). Page keyword: owner/manager/editor; project keywords: owner/manager.

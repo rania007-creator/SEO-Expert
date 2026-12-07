@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 27%** (57 / 204 tasks) [#####...............]
+**Overall progress: 33%** (68 / 204 tasks) [######..............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | Module 1 — User, Role and Project Management | DONE | 100% [####################] | 15/15 |
 | Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
-| Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
+| Module 4 — On-Page SEO and Content Analysis | In progress | 84% [################....] | 11/13 |
 | Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
@@ -24,7 +24,7 @@
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-07 18:21 UTC_
+_Last recalculated: 2026-12-07 19:03 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -97,18 +97,18 @@ _Last recalculated: 2026-12-07 18:21 UTC_
 - [x] M3.G composer check green; committed; merged to main; tag pushed
 
 ## Module 4 — On-Page SEO and Content Analysis
-- [ ] M4.1 Migrations
-- [ ] M4.2 On-page rules (register in config)
-- [ ] M4.3 Content rules
-- [ ] M4.4 Search intent classifier (rule-based first)
-- [ ] M4.5 Page-level analysis service `PageAnalyzer`
-- [ ] M4.6 Score integration
-- [ ] M4.7 Rule-based recommendation text
-- [ ] M4.8 UI
-- [ ] M4.9 Exports and events
-- [ ] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M4.1 Migrations
+- [x] M4.2 On-page rules (register in config)
+- [x] M4.3 Content rules
+- [x] M4.4 Search intent classifier (rule-based first)
+- [x] M4.5 Page-level analysis service `PageAnalyzer`
+- [x] M4.6 Score integration
+- [x] M4.7 Rule-based recommendation text
+- [x] M4.8 UI
+- [x] M4.9 Exports and events
+- [x] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M4.Q Manual QA checklist executed and defects fixed
-- [ ] M4.D Docs updated (docs/module-reports/module-04.md, README)
+- [x] M4.D Docs updated (docs/module-reports/module-04.md, README)
 - [ ] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration

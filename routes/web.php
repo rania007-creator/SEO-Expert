@@ -5,6 +5,8 @@ use App\Http\Controllers\Audit\AuditController;
 use App\Http\Controllers\Audit\AuditExportController;
 use App\Http\Controllers\Audit\AuditSettingsController;
 use App\Http\Controllers\Audit\IssueController;
+use App\Http\Controllers\Audit\OnPageController;
+use App\Http\Controllers\Audit\OnPageExportController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
@@ -72,6 +74,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('/issues/{issue}/reopen', [IssueController::class, 'reopen'])->name('audit.issues.reopen');
                 Route::get('/settings', [AuditSettingsController::class, 'edit'])->name('audit.settings');
                 Route::patch('/settings', [AuditSettingsController::class, 'update'])->name('audit.settings.update');
+                // Module 4: on-page and content analysis. Read: every member; target keyword of a page: owner, SEO manager, editor.
+                Route::get('/onpage', [OnPageController::class, 'index'])->name('onpage.index');
+                Route::get('/onpage/export', OnPageExportController::class)->name('onpage.export');
+                Route::get('/crawls/{crawl}/onpage/{page}', [OnPageController::class, 'show'])->name('onpage.show');
+                Route::patch('/crawls/{crawl}/onpage/{page}/keyword', [OnPageController::class, 'keyword'])->name('onpage.keyword');
+                Route::patch('/keywords', [AuditSettingsController::class, 'keywords'])->name('audit.keywords.update');
                 Route::post('/notifications/dismiss', [AuditController::class, 'dismissNotifications'])->name('audit.notifications.dismiss');
                 Route::post('/crawls/{crawl}/analyze', [AuditController::class, 'analyze'])->name('audit.analyze');
                 Route::get('/crawls/{crawl}/status', [AuditController::class, 'status'])->name('audit.status');
