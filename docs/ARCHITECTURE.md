@@ -34,3 +34,19 @@ See CLAUDE_CODE_IMPLEMENTATION_GUIDE.md §4.7 for the folder layout.
 - **Verification:** `WebsiteVerifier` (meta tag `seo-expert-verification` or `/seo-expert-verification-{token}.txt`), unique `projects.verified_domain`, monthly `verification:recheck`.
 - **Scheduling:** `crawl:scheduled` (weekly/monthly per project), `crawl:prune` (raw page rows of old crawls), `verification:recheck`.
 - **Routes:** `projects/{project}/verify`, `projects/{project}/crawls[...]` (see `routes/web.php`; every one has a row in `CrawlAuthorizationMatrixTest`).
+
+## Technical audit (Module 3)
+- **Flow:** `CrawlCompleted` -> `QueueCrawlAnalysis` listener -> `AnalyzeCrawlJob` (queue `crawl`, unique per crawl, 3 tries) -> `AuditRunner` -> `RuleEngine` (one failing rule never stops the others; failures are listed in `crawls.rule_errors`) -> `issues` + `crawl_scores`. Manual run: `php artisan audit:run {crawl} [--queue]`.
+- **Rules registry:** `config('seo.rules.registry')` lists the rule classes; `config('seo.rules.catalog')` holds group, severity, weight and scope of every rule code; `config('seo.rules.thresholds')` the limits (a whitelist, `seo.rules.overridable`, can be overridden per project in Audit Settings). `RuleRegistry` is a singleton built from the registry.
+- **Issues:** fingerprint = `sha1(rule_code|page_url_hash|discriminator)`; unique per crawl. Lifecycle across crawls: new = open, disappeared (page seen again) = previous row `fixed`, reappearing = open + `is_regression`, ignored decisions are carried over. The run is idempotent (delete and re-insert in one transaction).
+- **Score:** group score = 100 x (1 - sum(weight x affected share)), clamped to 0..100; overall = weighted average of the groups that have rules (technical 0.30, performance 0.15 at this stage). Ignored and info issues do not count. A crawl without crawled pages has no score.
+- **PageSpeed (optional):** contract `PageSpeedClient` (Null / Http / Fake). Without `PAGESPEED_API_KEY` nothing is requested.
+- **Routes:** `projects/{project}/audit[...]` (every one has a row in `AuditAuthorizationMatrixTest`).
+
+### How to add a rule in 5 steps
+1. Create `app/Services/Audit/Rules/YourRule.php` extending `AbstractRule` (implement `code()`, `title()`, `explanation()`, `whyItMatters()`, `howToFix()` and `evaluate(CrawlContext $ctx)`, which yields `$this->forPage($page, [...evidence])` or `$this->forSite([...])`).
+2. Add its code to `config/seo.php` -> `rules.catalog` (group, severity, weight 0-1, scope `page` or `site`).
+3. Add the class to `rules.registry`. Add a new threshold to `rules.thresholds` (and `overridable`) if it needs one.
+4. Write a test next to `tests/Feature/Audit/TechnicalRulesTest.php` using `BuildsAuditData` (a positive and a negative case).
+5. Run `tools/test.ps1`: `ScoreCalculatorTest` checks the catalog and registry agree. Nothing else needs to change; the issue list, filters, exports and score pick the rule up.
+

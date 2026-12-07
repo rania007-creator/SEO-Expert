@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesProjects;
+use Tests\Feature\Audit\AuditAuthorizationMatrixTest;
 use Tests\Feature\Crawler\CrawlAuthorizationMatrixTest;
 use Tests\TestCase;
 
@@ -104,6 +105,8 @@ class AuthorizationMatrixTest extends TestCase
             'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave'];
         // Module 2 routes are covered by tests/Feature/Crawler/CrawlAuthorizationMatrixTest.php.
         $covered = array_merge($covered, CrawlAuthorizationMatrixTest::ROUTE_NAMES);
+        // Module 3 routes are covered by tests/Feature/Audit/AuditAuthorizationMatrixTest.php.
+        $covered = array_merge($covered, AuditAuthorizationMatrixTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))

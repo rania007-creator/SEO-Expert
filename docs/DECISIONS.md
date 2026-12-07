@@ -29,3 +29,12 @@
 | 2026-12-03 | The crawl results are viewable while a project is unverified; only starting a crawl needs verification | Old results stay readable after a lost verification. |
 | 2026-12-03 | CSV export prefixes cells starting with `= + - @` with an apostrophe | Crawled text is untrusted; prevents spreadsheet formula injection. |
 | 2026-12-03 | Module 3 `issues.page_id` must be `nullOnDelete` | `crawl:prune` deletes page rows of old crawls but keeps issue summaries. |
+| 2026-12-06 | Audit charts (gauge, trend) are inline SVG Blade components, not Chart.js | No new dependency or Vite entry; works with the build limits of this machine and in both themes. |
+| 2026-12-06 | A crawl with zero crawled pages has no score (null), not 0 or 100 | There is nothing to judge; the UI says so instead of showing a misleading number. |
+| 2026-12-06 | Ignored and info issues are excluded from the score; ignoring is per issue and carried to later crawls | The team decided to accept them; they stay visible under the Ignored filter and can be reopened. |
+| 2026-12-06 | Crawl-level facts (robots.txt state, sitemap checked and size) are stored in `crawls.site_facts` | Site-wide rules (ROBOTS_TXT_MISSING, SITEMAP_MISSING) need them and the crawler is the only one that sees them. |
+| 2026-12-06 | Canonical targets that were not crawled are probed with a capped number of requests (`audit.max_canonical_probes`) | Detects a canonical that points to a dead page without turning the audit into a second crawl. |
+| 2026-12-06 | A previous issue becomes `fixed` only if its page was crawled again | A shorter crawl must not report issues as fixed just because the page was not visited. |
+| 2026-12-06 | `had_tracking_params` is recorded on `page_links` by the crawler | The URL is normalised before storing, so the audit could not see the original parameters later. |
+| 2026-12-06 | Overall score is renormalised over groups that have rules; On-Page, Content and Authority show 'not available yet' | Honest partial score until Modules 4 and 7 add their rules. |
+| 2026-12-06 | Audit exports reuse the formula-safe CSV rule of the crawl export and add JSON | Crawled text is untrusted; same protection everywhere. |

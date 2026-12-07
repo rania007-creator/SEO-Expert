@@ -2,6 +2,8 @@
     <x-slot name="header"><x-page-header :title="__('Crawl & Audit')" :subtitle="$project->domain" icon="search" /></x-slot>
 
     <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-audit.tabs :project="$project" />
+
         @if ($active)
             <x-crawls.progress :project="$project" :crawl="$active" />
         @else

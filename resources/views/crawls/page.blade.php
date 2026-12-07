@@ -1,9 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         @php
-            $crawlUrl = route('crawls.show', [$project, $crawl]);
-            $previous = url()->previous();
-            $backUrl = str_starts_with($previous, $crawlUrl) ? $previous : $crawlUrl;
+            $backUrl = \App\Support\BackLink::resolve(request(), $project, route('crawls.show', [$project, $crawl]));
         @endphp
         <div class="flex items-center gap-4">
             <x-crawls.back-link :href="$backUrl" />
@@ -74,6 +72,35 @@
             @endforeach
         </div>
 
+        <div class="card overflow-hidden">
+            <x-crawls.section-head :title="__('Issues').' ('.$issues->count().')'" :subtitle="__('Problems the technical audit found on this page.')" />
+            <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
+                @forelse ($issues as $issue)
+                    <li class="space-y-2 px-5 py-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-badge :color="$issue->severity->color()">{{ $issue->severity->label() }}</x-badge>
+                            <x-badge :color="$issue->status->color()">{{ $issue->status->label() }}</x-badge>
+                            <a class="link font-medium" href="{{ route('audit.rule', [$project, $issue->rule_code, 'crawl' => $crawl->id, 'back' => \App\Support\BackLink::current()]) }}">{{ $registry->has($issue->rule_code) ? $registry->get($issue->rule_code)->title() : $issue->rule_code }}</a>
+                        </div>
+                        @include('audit._evidence', ['issue' => $issue])
+                    </li>
+                @empty
+                    <li class="px-5 py-6 text-center text-muted">{{ $crawl->analysis_status === \App\Enums\AnalysisStatus::Completed ? __('No issues were found on this page.') : __('This crawl has not been audited yet.') }}</li>
+                @endforelse
+            </ul>
+        </div>
+
+        @if ($page->page_metrics)
+            @php($m = (array) $page->page_metrics)
+            <x-crawls.panel tone="info" icon="chart" :title="__('Core Web Vitals')" :subtitle="__('Speed signals from Google PageSpeed Insights (:s).', ['s' => $m['strategy'] ?? 'mobile'])">
+                <dl class="grid gap-4 sm:grid-cols-5">
+                    @foreach ([__('Score') => $m['performance_score'] ?? null, 'LCP' => isset($m['lcp_ms']) ? number_format($m['lcp_ms'] / 1000, 1).' s' : null, 'CLS' => $m['cls'] ?? null, 'FCP' => isset($m['fcp_ms']) ? number_format($m['fcp_ms'] / 1000, 1).' s' : null, 'TBT' => isset($m['tbt_ms']) ? $m['tbt_ms'].' ms' : null] as $label => $value)
+                        <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ $label }}</dt><dd class="mt-1 text-lg font-bold text-ink">{{ $value ?? '—' }}</dd></div>
+                    @endforeach
+                </dl>
+            </x-crawls.panel>
+        @endif
+
         @if ($page->redirect_path)
             <x-crawls.panel tone="info" icon="arrow-right" :title="__('Redirect path')" :subtitle="__('The hops followed before the final address was reached.')">
                 <ol class="list-decimal space-y-2 ps-5 text-ink">
@@ -84,7 +111,7 @@
         @endif
 
         @if ($page->headings)
-            <x-crawls.panel tone="neutral" icon="menu" :title="__('Headings outline')" :subtitle="__('The structure of headings on the page.')">
+            <x-crawls.panel tone="info" icon="menu" :title="__('Headings outline')" :subtitle="__('The structure of headings on the page.')">
                 <ul class="space-y-1.5">
                     @foreach ($page->headings as $h)
                         <li style="padding-left: {{ ($h['level'] - 1) * 1.25 }}rem" class="text-ink"><span class="me-2 rounded bg-canvas px-1.5 py-0.5 text-xs font-semibold text-muted">H{{ $h['level'] }}</span>{{ $h['text'] !== '' ? $h['text'] : __('(empty heading)') }}</li>
@@ -95,10 +122,10 @@
 
         <div class="grid gap-6 lg:grid-cols-2" data-keep-scroll>
             <div class="card overflow-hidden">
-                <x-crawls.section-head :title="__('Pages linking here').' ('.$inbound->total().')'" :subtitle="__('Internal pages that point to this page.')" />
-                <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
+                <x-crawls.tone-head tone="success" icon="arrow-left" :title="__('Pages linking here').' ('.$inbound->total().')'" :subtitle="__('Internal pages that point to this page.')" />
+                <ul class="divide-y divide-line text-sm">
                     @forelse ($inbound as $l)
-                        <li class="px-5 py-3"><a class="link break-all" href="{{ route('crawls.pages.show', [$project, $crawl, $l->page_id]) }}">{{ $l->url }}</a>
+                        <li class="px-5 py-3"><a class="link break-all" href="{{ route('crawls.pages.show', [$project, $crawl, $l->page_id, 'back' => \App\Support\BackLink::current()]) }}">{{ $l->url }}</a>
                             <div class="mt-0.5 text-xs text-muted">{{ __('Anchor') }}: {{ $l->anchor_text ?? '—' }}@if ($l->is_nofollow) · nofollow @endif</div></li>
                     @empty
                         <li class="px-5 py-6 text-center text-muted">{{ __('No internal links point to this page.') }}</li>
@@ -107,8 +134,8 @@
                 @if ($inbound->hasPages())<div class="border-t border-line px-5 py-3">{{ $inbound->links() }}</div>@endif
             </div>
             <div class="card overflow-hidden">
-                <x-crawls.section-head :title="__('Links on this page').' ('.$outbound->total().')'" :subtitle="__('Every link found on the page.')" />
-                <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
+                <x-crawls.tone-head tone="warning" icon="link" :title="__('Links on this page').' ('.$outbound->total().')'" :subtitle="__('Every link found on the page.')" />
+                <ul class="divide-y divide-line text-sm">
                     @forelse ($outbound as $l)
                         <li class="px-5 py-3"><span class="break-all text-ink">{{ $l->to_url }}</span>
                             <div class="mt-0.5 text-xs text-muted">{{ $l->is_internal ? __('Internal') : __('External') }}
@@ -123,8 +150,8 @@
         </div>
 
         <div class="card overflow-hidden">
-            <x-crawls.section-head :title="__('Images').' ('.$imagesTotal.')'" :subtitle="__('Images found on the page and whether they have alt text.')" />
-            <div class="table-scroll mt-4 border-t border-line">
+            <x-crawls.tone-head tone="neutral" icon="document" :title="__('Images').' ('.$imagesTotal.')'" :subtitle="__('Images found on the page and whether they have alt text.')" />
+            <div class="table-scroll">
                 <table class="w-full min-w-[40rem] text-sm">
                     <thead class="table-head"><tr><th scope="col" class="px-5 py-3.5 text-left">{{ __('Image') }}</th><th scope="col" class="px-5 py-3.5 text-left">{{ __('Alt text') }}</th><th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left">{{ __('Size') }}</th></tr></thead>
                     <tbody>

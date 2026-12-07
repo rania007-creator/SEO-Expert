@@ -29,6 +29,7 @@ composer check      # Pint + PHPStan (Larastan) + PHPUnit (Unit, Feature, Securi
 | 0 Setup | done |
 | 1 Users, roles, projects: registration/login with rate limits, four project roles, project CRUD, invitations, last-owner protection, project isolation, Super Admin user list, audit events | done |
 | 2 Website verification and crawler: ownership proof (meta tag or file), polite robots-aware crawler with SSRF protection, sitemap comparison, link graph and orphan pages, progress UI, CSV export, scheduled re-crawls | done |
+| 3 Technical SEO audit: rules engine with 21 technical and performance rules, severity and fix guidance, health score, issue lifecycle (new / fixed / regressed / ignored), filterable issue list, CSV and JSON export, per-project thresholds, optional PageSpeed | done |
 | 3–13 | see `PROGRESS.md` |
 
 ## Demo data (local only)

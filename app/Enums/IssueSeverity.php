@@ -17,6 +17,23 @@ enum IssueSeverity: string
         return ucwords(str_replace('_', ' ', $this->value));
     }
 
+    /** Badge colour used by the UI. */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Critical, self::High => 'danger',
+            self::Medium => 'warning',
+            self::Low => 'info',
+            self::Info => 'neutral',
+        };
+    }
+
+    /** Sort rank: 0 is the most severe. */
+    public function rank(): int
+    {
+        return array_search($this, self::cases(), true);
+    }
+
     /** @return list<string> */
     public static function values(): array
     {

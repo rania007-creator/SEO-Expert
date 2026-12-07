@@ -50,6 +50,7 @@ use Illuminate\Support\Carbon;
  * @property int $outbound_internal
  * @property int $outbound_external
  * @property bool $is_orphan
+ * @property array<string, mixed>|null $page_metrics
  * @property Carbon|null $fetched_at
  */
 class Page extends Model
@@ -72,6 +73,7 @@ class Page extends Model
             'has_open_graph' => 'boolean',
             'in_sitemap' => 'boolean',
             'is_orphan' => 'boolean',
+            'page_metrics' => 'array',
             'fetched_at' => 'datetime',
         ];
     }
@@ -98,6 +100,12 @@ class Page extends Model
     public function images(): HasMany
     {
         return $this->hasMany(PageImage::class);
+    }
+
+    /** @return HasMany<Issue, $this> */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
     }
 
     public function statusClass(): string

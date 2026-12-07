@@ -128,6 +128,8 @@ class CrawlerService
     private function loadRobots(Crawl $crawl, Project $project, CrawlState $state): RobotsTxt
     {
         if (! config('seo.crawler.respect_robots')) {
+            $this->recordFacts($crawl, ['robots' => 'skipped']);
+
             return RobotsTxt::allowAll();
         }
 
@@ -138,13 +140,17 @@ class CrawlerService
         if ($result->failed() || ($result->status !== null && $result->status >= 500)) {
             $crawl->addWarning('robots.txt could not be read (server error); crawling continues carefully with a longer delay.');
             $crawl->save();
+            $this->recordFacts($crawl, ['robots' => 'unreachable']);
             $state->delayMs = max($state->delayMs * 2, 1000);
 
             return RobotsTxt::allowAll('robots.txt unreachable');
         }
         if ($result->status !== 200) {
+            $this->recordFacts($crawl, ['robots' => 'missing']);
+
             return RobotsTxt::allowAll();
         }
+        $this->recordFacts($crawl, ['robots' => 'found']);
 
         $robots = RobotsTxt::parse($result->body, (string) config('seo.crawler.user_agent'));
         if ($robots->crawlDelay() !== null) {
@@ -159,6 +165,8 @@ class CrawlerService
     private function loadSitemap(Crawl $crawl, Project $project, RobotsTxt $robots, bool $include): array
     {
         if (! $include) {
+            $this->recordFacts($crawl, ['sitemap_checked' => false, 'sitemap_urls' => 0]);
+
             return [];
         }
 
@@ -180,8 +188,16 @@ class CrawlerService
             $crawl->addWarning($warning);
         }
         $crawl->save();
+        $this->recordFacts($crawl, ['sitemap_checked' => true, 'sitemap_urls' => count($result->entries)]);
 
         return array_column($result->entries, 'url');
+    }
+
+    /** Site-wide facts for the audit (Module 3): robots.txt state, whether a sitemap was looked for and found. */
+    private function recordFacts(Crawl $crawl, array $facts): void
+    {
+        $crawl->site_facts = array_merge($crawl->site_facts ?? [], $facts);
+        Crawl::whereKey($crawl->id)->update(['site_facts' => json_encode($crawl->site_facts)]);
     }
 
     // ---------------------------------------------------------------- frontier
@@ -435,6 +451,7 @@ class CrawlerService
                     'crawl_id' => $page->crawl_id, 'from_page_id' => $page->id, 'to_url' => $l['to_url'],
                     'to_url_hash' => UrlNormalizer::hash($l['to_url']), 'is_internal' => $l['is_internal'],
                     'anchor_text' => $l['anchor_text'], 'rel' => $l['rel'], 'is_nofollow' => $l['is_nofollow'],
+                    'had_tracking_params' => $l['had_tracking_params'],
                 ], $chunk));
             }
             foreach (array_chunk($parsed->images, 500) as $chunk) {
