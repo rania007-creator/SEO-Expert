@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Audit\AuditController;
+use App\Http\Controllers\Audit\AuditExportController;
+use App\Http\Controllers\Audit\AuditSettingsController;
+use App\Http\Controllers\Audit\IssueController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
@@ -56,6 +60,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/crawls/{crawl}/export', CrawlExportController::class)->middleware('project.verified')->name('crawls.export');
             Route::get('/crawls/{crawl}/export/pdf', CrawlPdfExportController::class)->middleware('project.verified')->name('crawls.export.pdf');
             Route::get('/crawls/{crawl}/pages/{page}', [PageController::class, 'show'])->middleware('project.verified')->name('crawls.pages.show');
+
+            // Module 3: technical audit. Read: every member; ignore/reopen/re-run/settings: owner + SEO manager.
+            Route::middleware('project.verified')->prefix('/audit')->group(function () {
+                Route::get('/', [AuditController::class, 'overview'])->name('audit.overview');
+                Route::get('/issues', [IssueController::class, 'index'])->name('audit.issues');
+                Route::get('/issues/export', AuditExportController::class)->name('audit.export');
+                Route::get('/issues/type/{rule}', [IssueController::class, 'rule'])->where('rule', '[A-Z0-9_]+')->name('audit.rule');
+                Route::post('/issues/type/{rule}/bulk', [IssueController::class, 'bulk'])->where('rule', '[A-Z0-9_]+')->name('audit.rule.bulk');
+                Route::post('/issues/{issue}/ignore', [IssueController::class, 'ignore'])->name('audit.issues.ignore');
+                Route::post('/issues/{issue}/reopen', [IssueController::class, 'reopen'])->name('audit.issues.reopen');
+                Route::get('/settings', [AuditSettingsController::class, 'edit'])->name('audit.settings');
+                Route::patch('/settings', [AuditSettingsController::class, 'update'])->name('audit.settings.update');
+                Route::post('/notifications/dismiss', [AuditController::class, 'dismissNotifications'])->name('audit.notifications.dismiss');
+                Route::post('/crawls/{crawl}/analyze', [AuditController::class, 'analyze'])->name('audit.analyze');
+                Route::get('/crawls/{crawl}/status', [AuditController::class, 'status'])->name('audit.status');
+            });
         });
     });
 

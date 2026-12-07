@@ -515,11 +515,15 @@ class CrawlUiTest extends TestCase
         $page = $crawl->pages()->first();
         $filtered = route('crawls.show', [$project, $crawl]).'?status=2xx&page=1';
 
+        // The links of the entries table carry the address of the filtered view as `back`; Page Details returns exactly there.
+        $html = $this->actingAs($project->owner)->get($filtered)->getContent();
+        $this->assertStringContainsString('back='.rawurlencode(parse_url($filtered, PHP_URL_PATH).'?status=2xx&page=1'), $html);
+        $this->actingAs($project->owner)->get(route('crawls.pages.show', [$project, $crawl, $page, 'back' => parse_url($filtered, PHP_URL_PATH).'?status=2xx&page=1']))
+            ->assertSee('href="'.e(parse_url($filtered, PHP_URL_PATH).'?status=2xx&page=1').'" aria-label="Back"', false);
+        // the Referer is no longer used, and an outside address is never accepted as a back target
         $this->actingAs($project->owner)->withHeader('Referer', $filtered)->get(route('crawls.pages.show', [$project, $crawl, $page]))
-            ->assertSee('href="'.e($filtered).'" aria-label="Back"', false);
-        // an outside referer is never used as a redirect target
-        $this->actingAs($project->owner)->withHeader('Referer', 'https://evil.example/')->get(route('crawls.pages.show', [$project, $crawl, $page]))
-            ->assertDontSee('evil.example');
+            ->assertSee('href="'.route('crawls.show', [$project, $crawl]).'" aria-label="Back"', false);
+        $this->actingAs($project->owner)->get(route('crawls.pages.show', [$project, $crawl, $page, 'back' => 'https://evil.example/']))->assertDontSee('evil.example');
     }
 
     public function test_filter_dropdowns_use_context_specific_default_labels(): void

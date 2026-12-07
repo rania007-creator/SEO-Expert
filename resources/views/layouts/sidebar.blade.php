@@ -17,7 +17,7 @@
             ];
             // Always listed (like Team): the link opens the crawls of the project being worked on, the only project, or a project picker.
             // Access is still enforced per project by the policies and middleware on every crawl route.
-            $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.overview', 'active' => 'crawls.*'];
+            $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.overview', 'active' => ['crawls.*', 'audit.*']];
             if (auth()->user()->is_super_admin) {
                 $items[] = ['label' => 'Platform users', 'icon' => 'users', 'route' => 'admin.users', 'active' => 'admin.*'];
             }

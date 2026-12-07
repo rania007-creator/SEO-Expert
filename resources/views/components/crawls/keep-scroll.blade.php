@@ -1,4 +1,5 @@
-{{-- Keeps the scroll position when a filter, sort or pagination link inside a [data-keep-scroll] area reloads the same page. --}}
+{{-- Keeps the scroll position when a filter, sort or pagination link inside a [data-keep-scroll] area reloads the same page,
+     and when a link that carries `back` opens a detail page, so that Back lands where the user left. --}}
 <script>
     (() => {
         const KEY = 'crawls-scroll';
@@ -18,7 +19,8 @@
         document.addEventListener('click', (e) => {
             const a = e.target.closest && e.target.closest('a[href]');
             if (! a || ! a.closest('[data-keep-scroll]') || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
-            if (new URL(a.href, location.href).pathname === location.pathname) remember();
+            const target = new URL(a.href, location.href);
+            if (target.pathname === location.pathname || target.searchParams.has('back')) remember();
         });
     })();
 </script>

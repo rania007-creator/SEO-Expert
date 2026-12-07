@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AnalysisStatus;
 use App\Enums\CrawlStatus;
 use App\Enums\CrawlTrigger;
 use Database\Factories\CrawlFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -31,6 +33,11 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $config_snapshot
  * @property list<string>|null $warnings
  * @property string|null $error_message
+ * @property array<string, mixed>|null $site_facts
+ * @property AnalysisStatus|null $analysis_status
+ * @property string|null $analysis_error
+ * @property Carbon|null $analyzed_at
+ * @property list<array{rule: string, error: string}>|null $rule_errors
  */
 class Crawl extends Model
 {
@@ -50,6 +57,10 @@ class Crawl extends Model
             'archived_at' => 'datetime',
             'config_snapshot' => 'array',
             'warnings' => 'array',
+            'site_facts' => 'array',
+            'analysis_status' => AnalysisStatus::class,
+            'analyzed_at' => 'datetime',
+            'rule_errors' => 'array',
         ];
     }
 
@@ -75,6 +86,23 @@ class Crawl extends Model
     public function sitemapEntries(): HasMany
     {
         return $this->hasMany(SitemapEntry::class);
+    }
+
+    /** @return HasMany<Issue, $this> */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
+    }
+
+    /** @return HasOne<CrawlScore, $this> */
+    public function score(): HasOne
+    {
+        return $this->hasOne(CrawlScore::class);
+    }
+
+    public function siteFact(string $key, mixed $default = null): mixed
+    {
+        return ($this->site_facts ?? [])[$key] ?? $default;
     }
 
     public function config(string $key, mixed $default = null): mixed

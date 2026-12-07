@@ -74,6 +74,18 @@ class Project extends Model
         return $this->hasMany(Crawl::class);
     }
 
+    /** @return HasMany<Issue, $this> */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
+    }
+
+    /** Audit thresholds this project overrides (guide M3.9); the rest comes from config('seo.rules.thresholds'). */
+    public function auditThresholds(): array
+    {
+        return (array) ($this->settings['audit_thresholds'] ?? []);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function owner(): BelongsTo
     {

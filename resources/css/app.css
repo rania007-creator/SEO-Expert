@@ -66,6 +66,8 @@
         @apply disabled:cursor-not-allowed disabled:opacity-60;
     }
     .input:focus, .checkbox:focus { --tw-ring-color: color-mix(in srgb, var(--color-action) 35%, transparent); }
+    .input[aria-invalid="true"], .input[aria-invalid="true"]:focus { @apply border-danger; }
+    .input[aria-invalid="true"]:focus { --tw-ring-color: color-mix(in srgb, var(--color-danger) 35%, transparent); }
     select.input { @apply pr-10; }
     .input-with-icon { @apply pl-11; }
     .checkbox {

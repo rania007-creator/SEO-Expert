@@ -14,7 +14,7 @@ enum IssueGroup: string
 
     public function label(): string
     {
-        return ucwords(str_replace('_', ' ', $this->value));
+        return $this === self::OnPage ? 'On-Page' : ucfirst($this->value);
     }
 
     /** @return list<string> */

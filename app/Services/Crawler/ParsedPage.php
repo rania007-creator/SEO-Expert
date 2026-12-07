@@ -11,7 +11,7 @@ final class ParsedPage
      * @param  list<string>  $h1
      * @param  list<array{level: int, text: string}>  $headings
      * @param  list<string>  $schemaTypes
-     * @param  list<array{to_url: string, is_internal: bool, anchor_text: string|null, rel: string|null, is_nofollow: bool}>  $links
+     * @param  list<array{to_url: string, is_internal: bool, anchor_text: string|null, rel: string|null, is_nofollow: bool, had_tracking_params: bool}>  $links
      * @param  list<array{src: string, alt: string|null, has_alt: bool, width: int|null, height: int|null}>  $images
      */
     public function __construct(

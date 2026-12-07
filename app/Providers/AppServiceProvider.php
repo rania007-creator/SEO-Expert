@@ -3,8 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\HttpFetcher;
+use App\Contracts\PageSpeedClient;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Audit\PageSpeed\FakePageSpeedClient;
+use App\Services\Audit\PageSpeed\HttpPageSpeedClient;
+use App\Services\Audit\PageSpeed\NullPageSpeedClient;
+use App\Services\Audit\RuleRegistry;
 use App\Services\Crawler\FakeHttpFetcher;
 use App\Services\Crawler\HttpClientFetcher;
 use App\Services\Crawler\SsrfGuard;
@@ -31,6 +36,22 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(AuditLogger::class);
         $this->registerCrawler();
+        $this->registerAudit();
+    }
+
+    /** The rule registry is built once from config('seo.rules.registry'); PageSpeed is off unless a key is configured. */
+    private function registerAudit(): void
+    {
+        $this->app->singleton(RuleRegistry::class);
+
+        if ($this->app->environment('testing')) {
+            $this->app->singleton(PageSpeedClient::class, fn () => new FakePageSpeedClient);
+            $this->app->singleton(FakePageSpeedClient::class, fn ($app) => $app->make(PageSpeedClient::class));
+
+            return;
+        }
+
+        $this->app->singleton(PageSpeedClient::class, fn () => (string) config('seo.audit.pagespeed.key') !== '' ? new HttpPageSpeedClient : new NullPageSpeedClient);
     }
 
     /**

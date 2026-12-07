@@ -15,13 +15,13 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | FR-09 | Record URL, status, title, meta, headings, canonical, robots, links, images/alt | 2 | H | Unit\Crawler\PageParserTest; Crawler\FixtureCrawlTest (ground truth in tests/Fixtures/expected-issues.json) |
 | [x] | FR-10 | Crawls as background jobs with progress | 2 | M | Crawler\CrawlHttpTest (queue, progress, cancel, job failure); Crawler\CrawlerServiceTest (cancel, resume) |
 | [x] | FR-11 | Read XML sitemaps, compare with crawl | 2, 3 | M | Unit\Crawler\SitemapReaderTest; Crawler\LinkGraphTest; Crawler\FixtureCrawlTest |
-| [ ] | FR-12 | Detect broken links, redirect chains, server errors, missing/blocked pages | 3 | H | |
+| [x] | FR-12 | Detect broken links, redirect chains, server errors, missing/blocked pages | 3 | H | Audit\TechnicalRulesTest; Audit\AuditLifecycleTest; Audit\AuditGroundTruthTest (TC-09, TC-10) |
 | [ ] | FR-13 | Missing/duplicate/short/long titles and meta descriptions | 4 | H | |
 | [ ] | FR-14 | Missing/multiple H1, poor heading structure | 4 | M | |
 | [ ] | FR-15 | Images without alt text | 4 | M | |
-| [ ] | FR-16 | Canonical, noindex, robots problems | 3 (page view in 4) | H | |
-| [ ] | FR-17 | Severity + health score (technical, on-page, content) | 3, 4 | H | |
-| [ ] | FR-18 | Filterable, searchable audit results | 3, 4 | M | |
+| [x] | FR-16 | Canonical, noindex, robots problems | 3 (page view in 4) | H | Audit\TechnicalRulesTest (noindex, canonical, robots rules); Audit\AuditGroundTruthTest |
+| [ ] | FR-17 | Severity + health score (technical, on-page, content) | 3, 4 | H | Technical + performance part done: Unit\Audit\ScoreCalculatorTest; Audit\AuditLifecycleTest. On-page and content part: Module 4 |
+| [ ] | FR-18 | Filterable, searchable audit results | 3, 4 | M | Technical part done: Audit\AuditUiTest (filters, search, sort, pagination, export); Audit\AuditSecurityTest. On-page part: Module 4 |
 | [ ] | FR-19 | GSC via OAuth 2.0; import queries, pages, clicks, impressions, CTR, position | 5 | H | |
 | [ ] | FR-20 | Google Analytics: users, sessions, engagement, conversions | 5 | M | |
 | [ ] | FR-21 | Encrypted tokens, refresh when needed | 5 | H | |

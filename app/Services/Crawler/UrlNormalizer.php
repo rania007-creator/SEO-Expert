@@ -59,6 +59,24 @@ final class UrlNormalizer
         return $scheme.'://'.$host.$port.$path.($query !== '' ? '?'.$query : '');
     }
 
+    /** True when the link as written carries a tracking parameter (utm_*, gclid, ...) that normalize() removes. */
+    public static function hasTrackingParams(string $href): bool
+    {
+        $query = parse_url(trim($href), PHP_URL_QUERY);
+        if (! is_string($query) || $query === '') {
+            return false;
+        }
+        $exact = array_map('strtolower', (array) config('seo.crawler.tracking_params'));
+        foreach (explode('&', $query) as $pair) {
+            $name = strtolower(urldecode(explode('=', $pair, 2)[0]));
+            if ($name !== '' && (str_starts_with($name, 'utm_') || in_array($name, $exact, true))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function hash(string $normalizedUrl): string
     {
         return sha1($normalizedUrl);

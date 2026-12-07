@@ -134,6 +134,7 @@ final class PageParser
                 'anchor_text' => $anchor !== null && $anchor !== '' ? mb_substr($anchor, 0, 500) : null,
                 'rel' => $rel !== '' ? mb_substr($rel, 0, 191) : null,
                 'is_nofollow' => in_array('nofollow', preg_split('/\s+/', $rel) ?: [], true),
+                'had_tracking_params' => UrlNormalizer::hasTrackingParams($href),
             ];
         }
     }
