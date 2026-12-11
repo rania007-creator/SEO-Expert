@@ -28,7 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // A Super Admin lands in the platform administration area, everyone else on the project list.
+        $home = $request->user()->is_super_admin ? route('admin.home', absolute: false) : route('dashboard', absolute: false);
+
+        return redirect()->intended($home);
     }
 
     /**

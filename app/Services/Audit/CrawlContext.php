@@ -26,7 +26,8 @@ class CrawlContext
         'id', 'crawl_id', 'url', 'url_hash', 'status_code', 'fetch_error', 'blocked_by_robots', 'content_type', 'response_time_ms',
         'size_bytes', 'depth', 'redirect_path', 'final_url', 'canonical_url', 'robots_meta', 'x_robots_tag', 'is_indexable',
         'word_count', 'in_sitemap', 'inbound_links', 'is_orphan', 'scripts_count', 'stylesheets_count', 'images_count',
-        'mixed_content_count', 'has_viewport', 'title', 'meta_description', 'h1_count', 'content_hash',
+        'mixed_content_count', 'has_viewport', 'title', 'meta_description', 'h1_count', 'content_hash', 'schema_types', 'target_keyword',
+        'readability', 'lang',
     ];
 
     /** @var array<string, int|null> */
@@ -89,6 +90,17 @@ class CrawlContext
     public function htmlPages(): Builder
     {
         return $this->crawledPages()->whereBetween('status_code', [200, 299])->where('content_type', 'like', '%html%');
+    }
+
+    /**
+     * Requested HTML pages that search engines may index (not noindex, not canonical to another address). The on-page and
+     * content rules judge these pages only.
+     *
+     * @return Builder<Page>
+     */
+    public function indexablePages(): Builder
+    {
+        return $this->htmlPages()->where('is_indexable', true);
     }
 
     /** Number of pages the share of affected pages is measured against. */

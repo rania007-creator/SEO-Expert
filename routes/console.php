@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 Schedule::command('crawl:scheduled')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('verification:recheck')->monthlyOn(1, '03:00')->withoutOverlapping();
 Schedule::command('crawl:prune')->weeklyOn(0, '04:00')->withoutOverlapping();
+
+// Module A1: scheduled subscription plan changes.
+Schedule::command('subscriptions:apply-pending')->dailyAt('00:30')->withoutOverlapping()->onOneServer();

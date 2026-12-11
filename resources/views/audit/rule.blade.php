@@ -20,6 +20,11 @@
             </x-crawls.panel>
         </div>
 
+        {{-- Rule-based recommendation (guide M4.7): shown whether or not the AI assistant is available. --}}
+        <x-crawls.panel tone="neutral" icon="pencil" :title="__('Suggested fix')" :subtitle="__('A template to adapt for each affected page. Replace the parts in angle brackets.')">
+            <p class="rounded-xl border border-line bg-canvas p-3 text-ink">{{ $rule->fallback()['template'] }}</p>
+        </x-crawls.panel>
+
         <dl class="grid gap-4 sm:grid-cols-3">
             <x-info-card :label="__('Open')" icon="exclamation" :tone="$counts['open'] > 0 ? 'warning' : 'success'" :hint="__('Still to fix')">{{ $counts['open'] }}</x-info-card>
             <x-info-card :label="__('Ignored')" icon="eye-off" tone="neutral" :hint="__('Accepted by your team')">{{ $counts['ignored'] }}</x-info-card>

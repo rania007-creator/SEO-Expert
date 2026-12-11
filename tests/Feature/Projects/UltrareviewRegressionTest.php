@@ -246,7 +246,7 @@ class UltrareviewRegressionTest extends TestCase
 
         $this->post('/register', [
             'name' => 'New', 'email' => 'new@example.com', 'password' => 'Str0ngPassword1', 'password_confirmation' => 'Str0ngPassword1',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/login');
         $this->assertDatabaseHas('users', ['email' => 'new@example.com']);
     }
 

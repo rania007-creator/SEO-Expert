@@ -1,14 +1,27 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAlertController;
+use App\Http\Controllers\Admin\AdminAuditController;
+use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\AdminNotificationController;
+use App\Http\Controllers\Admin\AdminProblemController;
+use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\AdminProjectController;
+use App\Http\Controllers\Admin\AdminSettingsController;
+use App\Http\Controllers\Admin\AdminSetupController;
+use App\Http\Controllers\Admin\AdminSubscriptionController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Audit\AuditController;
 use App\Http\Controllers\Audit\AuditExportController;
 use App\Http\Controllers\Audit\AuditSettingsController;
 use App\Http\Controllers\Audit\IssueController;
+use App\Http\Controllers\Audit\OnPageController;
+use App\Http\Controllers\Audit\OnPageExportController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -22,7 +35,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // The dashboard is the project list until Module 12 adds the real dashboard.
-    Route::get('/dashboard', [ProjectController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
@@ -72,6 +85,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('/issues/{issue}/reopen', [IssueController::class, 'reopen'])->name('audit.issues.reopen');
                 Route::get('/settings', [AuditSettingsController::class, 'edit'])->name('audit.settings');
                 Route::patch('/settings', [AuditSettingsController::class, 'update'])->name('audit.settings.update');
+                // Module 4: on-page and content analysis. Read: every member; target keyword of a page: owner, SEO manager, editor.
+                Route::get('/onpage', [OnPageController::class, 'index'])->name('onpage.index');
+                Route::get('/onpage/export', OnPageExportController::class)->name('onpage.export');
+                Route::get('/crawls/{crawl}/onpage/{page}', [OnPageController::class, 'show'])->name('onpage.show');
+                Route::patch('/crawls/{crawl}/onpage/{page}/keyword', [OnPageController::class, 'keyword'])->name('onpage.keyword');
+                Route::patch('/keywords', [AuditSettingsController::class, 'keywords'])->name('audit.keywords.update');
                 Route::post('/notifications/dismiss', [AuditController::class, 'dismissNotifications'])->name('audit.notifications.dismiss');
                 Route::post('/crawls/{crawl}/analyze', [AuditController::class, 'analyze'])->name('audit.analyze');
                 Route::get('/crawls/{crawl}/status', [AuditController::class, 'status'])->name('audit.status');
@@ -83,8 +102,65 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 });
 
-Route::middleware(['auth', 'verified', 'super_admin'])->prefix('/admin')->group(function () {
+// Module A1: platform administration. Every route here needs a signed-in, verified Super Admin; it never opens /projects/{project}.
+// Only the project-summary and audit pages are reachable for projects, and neither has a write route.
+Route::middleware(['auth', 'verified', 'super_admin', 'throttle:admin'])->prefix('/admin')->group(function () {
+    Route::get('/', AdminHomeController::class)->name('admin.home');
+
     Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users');
+    Route::get('/users/inactive', [AdminUserController::class, 'inactive'])->name('admin.users.inactive');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('admin.users.show');
+    Route::get('/users/{user}/profile', [AdminUserController::class, 'profile'])->name('admin.users.profile');
+    Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->name('admin.users.approve');
+    Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->name('admin.users.reject');
+    Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->name('admin.users.deactivate');
+    Route::post('/users/{user}/activate', [AdminUserController::class, 'activate'])->name('admin.users.activate');
+    Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->name('admin.users.unlock');
+    Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+    Route::patch('/users/{user}/memberships/{membership}', [AdminUserController::class, 'changeRole'])->name('admin.users.role');
+
+    Route::get('/settings', [AdminSettingsController::class, 'index'])->name('admin.settings');
+    Route::patch('/settings', [AdminSettingsController::class, 'updateGroup'])->name('admin.settings.group');
+    Route::delete('/settings', [AdminSettingsController::class, 'resetGroup'])->name('admin.settings.group.reset');
+    Route::patch('/settings/{key}', [AdminSettingsController::class, 'update'])->name('admin.settings.update');
+    Route::delete('/settings/{key}', [AdminSettingsController::class, 'reset'])->name('admin.settings.reset');
+
+    Route::get('/subscriptions', [AdminSubscriptionController::class, 'index'])->name('admin.subscriptions');
+    Route::post('/subscriptions/plans', [AdminSubscriptionController::class, 'storePlan'])->name('admin.subscriptions.plans.store');
+    Route::patch('/subscriptions/plans/{plan}', [AdminSubscriptionController::class, 'updatePlan'])->name('admin.subscriptions.plans.update');
+    Route::post('/subscriptions/plans/{plan}/deactivate', [AdminSubscriptionController::class, 'deactivatePlan'])->name('admin.subscriptions.plans.deactivate');
+    Route::post('/subscriptions/assign', [AdminSubscriptionController::class, 'assign'])->name('admin.subscriptions.assign');
+
+    // Read-only: GET only (asserted by a test).
+    Route::get('/projects', [AdminProjectController::class, 'index'])->name('admin.projects');
+    // {target}, not {project}: this is not a project-scoped route and must never be bound through membership.
+    Route::get('/projects/{target}/summary', [AdminProjectController::class, 'summary'])->whereNumber('target')->name('admin.projects.summary');
+    Route::post('/projects/{target}/status/{state}', [AdminProjectController::class, 'setStatus'])->whereNumber('target')->name('admin.projects.status');
+    Route::get('/projects/{target}', [AdminProjectController::class, 'show'])->whereNumber('target')->name('admin.projects.show');
+    Route::get('/audit', [AdminAuditController::class, 'index'])->name('admin.audit');
+    Route::get('/audit/export', [AdminAuditController::class, 'export'])->middleware('throttle:admin-export')->name('admin.audit.export');
+    Route::get('/audit/{log}', [AdminAuditController::class, 'show'])->whereNumber('log')->name('admin.audit.show');
+
+    Route::get('/problems', [AdminProblemController::class, 'index'])->name('admin.problems');
+    Route::get('/problems/{problem}', [AdminProblemController::class, 'show'])->name('admin.problems.show');
+    Route::post('/problems/{problem}/action', [AdminProblemController::class, 'action'])->name('admin.problems.action');
+
+    Route::get('/alerts', [AdminAlertController::class, 'index'])->name('admin.alerts');
+    Route::get('/alert-settings', [AdminAlertController::class, 'settings'])->name('admin.alert-settings');
+    Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications');
+    Route::post('/notifications/read-all', [AdminNotificationController::class, 'readAll'])->name('admin.notifications.read-all');
+    Route::post('/notifications/{id}/read', [AdminNotificationController::class, 'read'])->name('admin.notifications.read');
+    Route::delete('/notifications/{id}', [AdminNotificationController::class, 'destroy'])->name('admin.notifications.destroy');
+    Route::get('/profile', AdminProfileController::class)->name('admin.profile');
+    Route::patch('/alerts/preferences', [AdminAlertController::class, 'preferences'])->name('admin.alerts.preferences');
+    Route::post('/alerts/{alert}/acknowledge', [AdminAlertController::class, 'acknowledge'])->name('admin.alerts.acknowledge');
+    Route::post('/alerts/{alert}/resolve', [AdminAlertController::class, 'resolve'])->name('admin.alerts.resolve');
+});
+
+// First-start Super Admin setup link: signed + expiring + single use. Deliberately NOT under /admin (that prefix is Super Admin only).
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/setup/admin/{token}', [AdminSetupController::class, 'show'])->middleware('signed')->name('admin.setup.show');
+    Route::post('/setup/admin/{token}', [AdminSetupController::class, 'store'])->name('admin.setup.store');
 });
 
 Route::middleware('auth')->group(function () {

@@ -50,11 +50,16 @@
             </dl>
         </x-crawls.panel>
 
-        <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl class="grid gap-4 sm:grid-cols-2 {{ $page->seo_score !== null ? 'lg:grid-cols-5' : 'lg:grid-cols-4' }}">
             <x-info-card :label="__('Status')" icon="check-circle" :tone="$statusTone" :hint="$page->blocked_by_robots ? __('Not requested (blocked by robots.txt)') : __('HTTP response of this page')"><x-badge :color="$statusTone">{{ $statusText }}</x-badge></x-info-card>
             <x-info-card :label="__('Response Time')" icon="chart" tone="warning" :hint="__('Time the server took to answer')">{{ $page->response_time_ms !== null ? $page->response_time_ms.' ms' : '—' }}</x-info-card>
             <x-info-card :label="__('Words')" icon="document" tone="info" :hint="__('Visible words on the page')">{{ number_format((int) $page->word_count) }}</x-info-card>
             <x-info-card :label="__('Inbound Links')" icon="link" tone="success" :hint="__('Pages that link here')">{{ $inbound->total() }}</x-info-card>
+            @if ($page->seo_score !== null)
+                <a href="{{ route('onpage.show', [$project, $crawl, $page, 'back' => \App\Support\BackLink::current()]) }}" class="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-action">
+                    <x-info-card :label="__('SEO Score')" icon="document" :tone="\App\Models\CrawlScore::tone($page->seo_score)" :hint="__('Open the SEO checklist')">{{ $page->seo_score }}<span class="text-sm font-medium text-muted"> / 100</span></x-info-card>
+                </a>
+            @endif
         </dl>
 
         <div class="grid gap-6 lg:grid-cols-3">
@@ -73,7 +78,7 @@
         </div>
 
         <div class="card overflow-hidden">
-            <x-crawls.section-head :title="__('Issues').' ('.$issues->count().')'" :subtitle="__('Problems the technical audit found on this page.')" />
+            <x-crawls.section-head :title="__('Issues').' ('.$issues->count().')'" :subtitle="__('Problems the audit found on this page (technical, on-page and content).')" />
             <ul class="mt-4 divide-y divide-line border-t border-line text-sm">
                 @forelse ($issues as $issue)
                     <li class="space-y-2 px-5 py-4">

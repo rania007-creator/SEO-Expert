@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Crawler;
 
+use App\Services\Content\MinHash;
+use App\Services\Content\TextMetrics;
 use DOMElement;
 use DOMNode;
 use DOMXPath;
@@ -100,6 +102,12 @@ final class PageParser
             $result->wordCount = (int) preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\x{2019}\'\-]*/u', $text);
             $result->contentHash = sha1(mb_strtolower($text));
             $result->textExcerpt = mb_substr($text, 0, 500);
+            // Module 4: fingerprint for near-duplicate detection, first ~100 words for keyword checks, readability (English only).
+            $result->shingleSignature = MinHash::signature($text);
+            $result->introText = mb_substr(implode(' ', array_slice(preg_split('/\s+/u', $text) ?: [], 0, 100)), 0, 1000);
+            if ($result->wordCount >= (int) config('seo.rules.thresholds.min_words_for_readability') && TextMetrics::isEnglish($result->lang, $text)) {
+                $result->readability = TextMetrics::fleschReadingEase($text);
+            }
         }
 
         return $result;

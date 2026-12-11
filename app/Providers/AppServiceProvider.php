@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Contracts\HttpFetcher;
 use App\Contracts\PageSpeedClient;
 use App\Models\User;
+use App\Services\Admin\PlatformProblemService;
+use App\Services\Admin\SettingsRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Audit\PageSpeed\FakePageSpeedClient;
 use App\Services\Audit\PageSpeed\HttpPageSpeedClient;
@@ -16,16 +18,20 @@ use App\Services\Crawler\SsrfGuard;
 use App\Support\Clock;
 use App\Support\FakeSleeper;
 use App\Support\Sleeper;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -35,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AuditLogger::class);
+        $this->app->singleton(SettingsRepository::class);
         $this->registerCrawler();
         $this->registerAudit();
     }
@@ -86,6 +93,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureRateLimiters();
         $this->registerAuditListeners();
+        $this->registerAdminListeners();
     }
 
     private function configureRateLimiters(): void
@@ -93,6 +101,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
+
+        // Module A1: every /admin route is limited per signed-in administrator.
+        RateLimiter::for('admin', fn (Request $request) => Limit::perMinute(120)->by((string) (Auth::id() ?? $request->ip())));
+        RateLimiter::for('admin-export', fn (Request $request) => Limit::perMinute(6)->by((string) (Auth::id() ?? $request->ip())));
 
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(20)->by((string) (Auth::id() ?? $request->ip())));
     }
@@ -110,7 +122,7 @@ class AppServiceProvider extends ServiceProvider
                     report($ex);
                 }
             }
-            app(AuditLogger::class)->logSafely('user.login', actor: $e->user);
+            app(AuditLogger::class)->logSafely('user.login', meta: $e->user instanceof User && $e->user->is_super_admin ? ['super_admin' => true] : [], actor: $e->user);
         });
 
         Event::listen(Logout::class, fn (Logout $e) => app(AuditLogger::class)
@@ -118,5 +130,34 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(PasswordReset::class, fn (PasswordReset $e) => app(AuditLogger::class)
             ->logSafely('user.password_changed', null, [], [], ['via' => 'reset'], actor: $e->user));
+    }
+
+    /**
+     * Module A1: platform settings are applied when a job or command starts (so a change reaches NEW jobs only),
+     * failed jobs and sign-in lockouts become platform problems for the Super Admin.
+     */
+    private function registerAdminListeners(): void
+    {
+        Queue::before(fn () => app(SettingsRepository::class)->applyToConfig());
+        Event::listen(CommandStarting::class, fn () => app(SettingsRepository::class)->applyToConfig());
+
+        Event::listen(JobFailed::class, function (JobFailed $e) {
+            try {
+                app(PlatformProblemService::class)->fromFailedJob($e);
+            } catch (\Throwable $ex) {
+                report($ex); // observing a failure must never cause another one
+            }
+        });
+
+        Event::listen(Lockout::class, function (Lockout $e) {
+            try {
+                $email = (string) $e->request->input('email', '');
+                if ($email !== '') {
+                    app(PlatformProblemService::class)->recordLockedAccount($email);
+                }
+            } catch (\Throwable $ex) {
+                report($ex);
+            }
+        });
     }
 }

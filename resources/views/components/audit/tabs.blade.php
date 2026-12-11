@@ -6,6 +6,7 @@
         ['label' => __('Crawls'), 'href' => route('crawls.index', $project), 'active' => request()->routeIs('crawls.*'), 'icon' => 'search'],
         ['label' => __('Audit Overview'), 'href' => route('audit.overview', [$project] + $query), 'active' => request()->routeIs('audit.overview'), 'icon' => 'shield-check'],
         ['label' => __('Issues'), 'href' => route('audit.issues', [$project] + $query), 'active' => request()->routeIs('audit.issues', 'audit.rule'), 'icon' => 'exclamation'],
+        ['label' => __('On-Page'), 'href' => route('onpage.index', [$project] + $query), 'active' => request()->routeIs('onpage.*'), 'icon' => 'document'],
     ];
     if (auth()->user()->can('manage', $project)) {
         $tabs[] = ['label' => __('Audit Settings'), 'href' => route('audit.settings', $project), 'active' => request()->routeIs('audit.settings'), 'icon' => 'cog'];

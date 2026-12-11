@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Audit;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Services\Audit\AuditLogger;
+use App\Services\Content\Keywords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,6 +26,8 @@ class AuditSettingsController extends Controller
             'fields' => (array) config('seo.rules.overridable'),
             'defaults' => (array) config('seo.rules.thresholds'),
             'overrides' => $project->auditThresholds(),
+            'keywords' => Keywords::projectKeywords($project->settings),
+            'maxKeywords' => (int) config('seo.onpage.max_keywords'),
         ]);
     }
 
@@ -84,5 +87,50 @@ class AuditSettingsController extends Controller
         $this->audit->log('audit.settings_updated', $project, $old, $new);
 
         return redirect()->route('audit.settings', $project)->with('success', 'Audit settings saved. Run the audit again to apply them to an existing crawl.');
+    }
+
+    /** The target keywords of the website, one per line (guide M4.1). They apply to pages whose address contains the keyword. */
+    public function keywords(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('manage', $project);
+
+        $max = (int) config('seo.onpage.max_keywords');
+        $data = $request->validate(['keywords' => ['nullable', 'string', 'max:10000', 'regex:/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F<>]*$/u']], [
+            'keywords.regex' => 'Keywords cannot contain control characters or the characters < and >.',
+            'keywords.max' => 'The list is too long.',
+        ]);
+
+        $list = [];
+        foreach (preg_split('/\R/u', (string) ($data['keywords'] ?? '')) ?: [] as $line) {
+            $keyword = Keywords::clean($line);
+            if ($keyword !== null) {
+                if (mb_strlen(trim((string) preg_replace('/\s+/u', ' ', $line))) > 120) {
+                    return back()->withErrors(['keywords' => 'Each keyword can have at most 120 characters.'])->withInput();
+                }
+                $list[] = $keyword;
+            }
+        }
+        $list = array_values(array_unique($list));
+        if (count($list) > $max) {
+            return back()->withErrors(['keywords' => "Use at most $max keywords."])->withInput();
+        }
+
+        $old = Keywords::projectKeywords($project->settings);
+        if ($old === $list) {
+            return back()->with('success', 'Nothing changed.');
+        }
+
+        $settings = (array) $project->settings;
+        if ($list === []) {
+            unset($settings['target_keywords']);
+        } else {
+            $settings['target_keywords'] = $list;
+        }
+        $project->settings = $settings === [] ? null : $settings;
+        $project->save();
+
+        $this->audit->log('audit.keywords_updated', $project, ['keywords' => $old], ['keywords' => $list]);
+
+        return redirect()->route('audit.settings', $project)->with('success', 'Target keywords saved. Run the audit again to apply them to an existing crawl.');
     }
 }

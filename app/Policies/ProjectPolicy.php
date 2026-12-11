@@ -19,7 +19,8 @@ class ProjectPolicy
      */
     public function create(User $user): bool
     {
-        return $this->limits->allows($user, 'projects');
+        // The Super Admin manages the platform; projects belong to their owners.
+        return ! $user->is_super_admin && $this->limits->allows($user, 'projects');
     }
 
     public function view(User $user, Project $project): bool

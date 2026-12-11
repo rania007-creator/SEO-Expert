@@ -9,6 +9,7 @@ use App\Models\Crawl;
 use App\Models\Page;
 use App\Models\Project;
 use App\Services\Crawler\PageFilter;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -56,8 +57,8 @@ class CrawlExportController extends Controller
 
         return response()->streamDownload(function () use ($crawl, $filters, $sort, $direction, $columns) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");   // UTF-8 BOM so Excel reads non-ASCII text correctly
-            $this->row($out, array_map(fn (array $c) => $c[0], self::COLUMNS));
+            Csv::bom($out);
+            Csv::row($out, array_values(array_map(fn (array $c) => $c[0], self::COLUMNS)));
 
             // chunkById needs the id order; the chosen sort is applied inside each chunk query via a fixed id order, so the
             // export is complete and stable. The sort of the screen is honoured by sorting the filtered ids first.
@@ -66,34 +67,10 @@ class CrawlExportController extends Controller
                 $pages = Page::query()->whereIn('id', $chunk)->select([...$columns, 'id'])->get()->keyBy('id');
                 foreach ($chunk as $id) {
                     $page = $pages[$id];
-                    $this->row($out, array_map(fn (string $column) => $this->cell($page->{$column}, self::COLUMNS[$column][1]), $columns));
+                    Csv::row($out, array_map(fn (string $column) => Csv::cell($page->{$column}, self::COLUMNS[$column][1]), $columns));
                 }
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /** @param resource $out */
-    private function row($out, array $cells): void
-    {
-        // Comma separated, every cell quoted when needed, CRLF line ends, no escape character (so a backslash is just text).
-        fputcsv($out, $cells, ',', '"', '', "\r\n");
-    }
-
-    /** Crawled text is untrusted: a leading = + - @ would run as a formula in Excel, so it is neutralised. */
-    private function cell(mixed $value, string $type): string
-    {
-        if ($type === 'bool') {
-            return $value ? 'Yes' : 'No';
-        }
-        if ($value === null || $value === '') {
-            return '';
-        }
-        $text = trim((string) preg_replace('/\s+/u', ' ', (string) $value));   // one line per row, never a broken row
-        if ($type === 'text' && preg_match('/^[=+\-@\t\r]/', $text)) {
-            return "'".$text;
-        }
-
-        return $text;
     }
 }

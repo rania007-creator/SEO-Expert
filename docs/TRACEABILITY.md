@@ -67,3 +67,14 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [ ] | UC-13 | Receive alerts | 11 | |
 | [ ] | UC-14 | View audit log | 13 | |
 | [ ] | UC-15 | AI content suggestions | 8 | |
+
+## Module A1 — Admin (added 2026-12-11)
+| Done | Requirement | Module | Test |
+|---|---|---|---|
+| [x] | FR-46 Super Admin separate from project roles | A1 | Admin\AdminAccessTest |
+| [x] | FR-47 manage users and roles (TC-32, TC-33) | A1 | Admin\AdminUsersTest, AdminAccessTest::test_every_non_super_admin_gets_403... |
+| [x] | FR-48 system settings (TC-33) | A1 | Admin\AdminSettingsTest, Unit\Admin\SettingsRepositoryTest |
+| [x] | FR-49 subscriptions and 3 enforced limits | A1 | Admin\AdminSubscriptionsTest, Unit\Admin\PlanLimitsTest |
+| [x] | FR-50 all projects read-only (TC-35) | A1 | Admin\AdminProjectsAndAuditTest |
+| [x] | FR-51 platform audit and problems | A1 | AdminProjectsAndAuditTest, AdminProblemsAndAlertsTest |
+| [~] | FR-52 platform alerts by email (TC-34) | A1 | AdminProblemsAndAlertsTest (project alerts are Module 11) |
