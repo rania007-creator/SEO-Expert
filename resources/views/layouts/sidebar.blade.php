@@ -19,7 +19,15 @@
             // Access is still enforced per project by the policies and middleware on every crawl route.
             $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.overview', 'active' => ['crawls.*', 'audit.*']];
             if (auth()->user()->is_super_admin) {
-                $items[] = ['label' => 'Platform users', 'icon' => 'users', 'route' => 'admin.users', 'active' => 'admin.*'];
+                // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
+                $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];
+                $items[] = ['label' => 'Platform users', 'icon' => 'users', 'route' => 'admin.users', 'active' => 'admin.users*'];
+                $items[] = ['label' => 'System settings', 'icon' => 'cog', 'route' => 'admin.settings', 'active' => 'admin.settings*'];
+                $items[] = ['label' => 'Subscriptions', 'icon' => 'table', 'route' => 'admin.subscriptions', 'active' => 'admin.subscriptions*'];
+                $items[] = ['label' => 'All projects', 'icon' => 'folder', 'route' => 'admin.projects', 'active' => 'admin.projects*'];
+                $items[] = ['label' => 'Platform audit', 'icon' => 'document', 'route' => 'admin.audit', 'active' => 'admin.audit*'];
+                $items[] = ['label' => 'Problems', 'icon' => 'exclamation', 'route' => 'admin.problems', 'active' => 'admin.problems*'];
+                $items[] = ['label' => 'Platform alerts', 'icon' => 'mail', 'route' => 'admin.alerts', 'active' => 'admin.alerts*'];
             }
             // Team is always listed; the page itself explains what to do when the user owns no project.
             $items[] = ['label' => 'Team', 'icon' => 'users', 'route' => 'team.index', 'active' => ['team.*', 'projects.team*']];

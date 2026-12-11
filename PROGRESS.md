@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 33%** (68 / 204 tasks) [######..............]
+**Overall progress: 37%** (85 / 224 tasks) [#######.............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -22,13 +22,15 @@
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
 | Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
+| Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 17/20 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-07 19:03 UTC_
+_Last recalculated: 2026-12-11 11:31 UTC_
 
 <!-- PROGRESS:END -->
 
 ## Current focus
+- Module A1 — Platform Administration (built early at the user's request) | Branch: module/A1-platform-administration | Started: 2026-12-11. Module 4 still has M4.Q and M4.G open.
 - Module: 2 — Website Verification and Crawler | Branch: module/02-verification-crawler | Started: 2026-12-03
 
 ## Module 0 — Setup
@@ -252,6 +254,29 @@ _Last recalculated: 2026-12-07 19:03 UTC_
 - [ ] M13.Q Manual QA checklist executed and defects fixed
 - [ ] M13.D Docs updated (docs/module-reports/module-13.md, README)
 - [ ] M13.G composer check green; committed; merged to main; tag pushed
+
+## Module A1 — Platform Administration (Admin Module)
+- [x] A1.1 Decision gate (D1–D4 answered by the user, recorded in docs/DECISIONS.md)
+- [x] A1.2 Migrations, enums, models, factories
+- [x] A1.3 Super Admin sign-in redirect and first-start setup link (`admin:create`)
+- [x] A1.4 Admin shell, authorization and platform home
+- [ ] A1.5 Super Admin profile: existing profile page is reused, but the required tests for a Super Admin account (current-password, duplicate email, weak password, cancel) are not written yet
+- [x] A1.6 User administration (Manage users and roles; FR-47)
+- [x] A1.7 System settings (FR-48; non-secret settings only, decision D3)
+- [x] A1.8 Subscription plans and account plans (FR-49)
+- [x] A1.9 Plan-limit enforcement (projects, pages per crawl, team members)
+- [x] A1.10 All-projects view (read-only, FR-50)
+- [x] A1.11 Platform audit log view (FR-51; integrity badge waits for Module 13)
+- [x] A1.12 Platform problems (FR-51; integration events wait for Modules 5/11)
+- [x] A1.13 Platform alerts (FR-52; `audit:verify-chain` alert waits for Module 13)
+- [x] A1.14 Audit events (plain event names; AuditEvents class waits for Module 13)
+- [x] A1.15 Views (feature-tested; not yet checked in a browser)
+- [x] A1.16 Seeders, factories and documentation (docs/ADMIN.md)
+- [x] A1.T Tests written and all passing (93 new tests; full suite 1259 passed)
+- [x] A1.U Super Admin portal UI round (2026-12-12): admin layout with collapsible grouped sidebar, notification bell and page, registration approval (pending/approve/reject, enforced at sign-in and per request), user Manage/Inactive dialogs, confirmation dialogs instead of browser confirms, plan cards + Create plan dialog, grouped settings dialogs with one Save and no secrets, All projects Active/Inactive switch + summary dialog, labelled auto-submit filters with Reset and audit date validation, readable audit details, Alert settings page, back links. Subdomains/portals NOT built (documented in docs/ADMIN.md). Suite 1278 passed; Pint and PHPStan clean. Browser visual QA NOT done.
+- [ ] A1.Q Manual QA checklist executed and defects fixed (not done: needs a browser run)
+- [x] A1.D Docs updated (docs/ADMIN.md, DECISIONS, TRACEABILITY, README; module report to be written at milestone)
+- [ ] A1.G composer check green; committed; merged to main; tag pushed (Pint and PHPStan clean, suite green; NOT committed yet)
 
 ## Module 14 — Final Integration and Release
 - [ ] M14.1 Full clean install from scratch on a fresh clone (README steps only)

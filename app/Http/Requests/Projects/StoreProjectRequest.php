@@ -6,9 +6,11 @@ namespace App\Http\Requests\Projects;
 
 use App\Enums\BusinessType;
 use App\Models\Project;
+use App\Services\Access\PlanLimits;
 use App\Support\DomainNormalizer;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -17,6 +19,17 @@ class StoreProjectRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()->can('create', Project::class);
+    }
+
+    /** A plan limit is explained instead of showing a bare 403 (Module A1). */
+    protected function failedAuthorization(): void
+    {
+        $message = app(PlanLimits::class)->denialMessage($this->user(), 'projects');
+        if ($message !== null) {
+            throw new HttpResponseException(redirect()->route('projects.index')->with('error', $message));
+        }
+
+        parent::failedAuthorization();
     }
 
     /** @return array<string, mixed> */

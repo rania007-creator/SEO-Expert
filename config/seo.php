@@ -286,6 +286,10 @@ return [
     ],
 
     'ai' => [
+        'driver' => env('LLM_DRIVER', 'fake'),
+        'model' => env('LLM_MODEL'),
+        'base_url' => env('LLM_BASE_URL'),
+        'daily_request_limit' => (int) env('LLM_DAILY_REQUEST_LIMIT', 1000),
         'max_retries' => (int) env('LLM_MAX_RETRIES', 2),
         'max_prompt_chars' => 12000,
         'temperature' => 0.2,
@@ -331,6 +335,35 @@ return [
     'admin' => [
         'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
+        // Module A1
+        'setup_link_hours' => 24,
+        'subscription_period_days' => 30,
+        'repeated_error_threshold' => 5,   // same failure this many times within an hour -> one "repeated error" problem
+        'alert_storm_cap_per_hour' => 20,  // more new alerts than this in an hour are folded into the latest one
+        // Failed jobs an administrator may restart. The execution queue is never listed (decision C8).
+        'retryable_queues' => ['crawl', 'sync', 'ai', 'reports', 'default'],
     ],
+
+    /*
+     * Module A1 settings registry (FR-48). Only keys listed here can be changed by the Super Admin.
+     * Never add: crawler.respect_robots, crawler.allow_private_hosts, SSRF settings, the action risk map,
+     * approval flags, audit settings or encryption keys. Secrets (LLM key, SMTP password) stay in .env (decision D3).
+     * 'config' = the configuration key the value overrides; the database override beats .env.
+     */
+    'admin_settings' => [
+        'crawler.max_pages' => ['group' => 'Crawler', 'label' => 'Maximum pages per crawl', 'type' => 'int', 'config' => 'seo.crawler.max_pages', 'min' => 10, 'max' => 5000, 'help' => 'Upper limit of pages one crawl may fetch (a plan can lower it further).'],
+        'crawler.max_depth' => ['group' => 'Crawler', 'label' => 'Maximum crawl depth', 'type' => 'int', 'config' => 'seo.crawler.max_depth', 'min' => 1, 'max' => 10, 'help' => 'How many link levels from the home page a crawl follows.'],
+        'crawler.delay_ms' => ['group' => 'Crawler', 'label' => 'Delay between requests (ms)', 'type' => 'int', 'config' => 'seo.crawler.delay_ms', 'min' => 100, 'max' => 10000, 'help' => 'Pause between two requests to the same website (politeness).'],
+        'alerts.email_enabled' => ['group' => 'Alerts and email', 'label' => 'Send alert emails', 'type' => 'bool', 'config' => 'seo.alerts.email_enabled', 'default' => true, 'help' => 'Master switch for alert emails. In-app alerts are always kept.'],
+        'alerts.grouping_window_minutes' => ['group' => 'Alerts and email', 'label' => 'Alert grouping window (minutes)', 'type' => 'int', 'config' => 'seo.alerts.grouping_window_minutes', 'min' => 5, 'max' => 1440, 'help' => 'The same alert inside this window is counted once instead of sent again.'],
+        'mail.from_name' => ['group' => 'Alerts and email', 'label' => 'Email sender name', 'type' => 'string', 'config' => 'mail.from.name', 'max_length' => 120, 'help' => 'Shown as the sender of platform emails.'],
+        'mail.from_address' => ['group' => 'Alerts and email', 'label' => 'Email sender address', 'type' => 'email', 'config' => 'mail.from.address', 'help' => 'Must be a valid email address.'],
+        'ai.driver' => ['group' => 'AI provider', 'label' => 'AI driver', 'type' => 'enum', 'config' => 'seo.ai.driver', 'options' => ['fake', 'openai', 'anthropic'], 'help' => 'Which AI adapter is used. The API key stays in .env.'],
+        'ai.model' => ['group' => 'AI provider', 'label' => 'AI model', 'type' => 'string', 'config' => 'seo.ai.model', 'max_length' => 120, 'help' => 'Model name sent to the provider.'],
+        'ai.base_url' => ['group' => 'AI provider', 'label' => 'AI base URL', 'type' => 'https_url', 'config' => 'seo.ai.base_url', 'help' => 'Must be an https URL. Leave unset for the provider default.'],
+        'ai.daily_request_limit' => ['group' => 'AI provider', 'label' => 'AI requests per day', 'type' => 'int', 'config' => 'seo.ai.daily_request_limit', 'min' => 0, 'max' => 100000, 'help' => '0 switches AI requests off.'],
+    ],
+    // Shown in the settings screen as "managed in .env" (decision D3).
+    'admin_secret_keys' => ['ai.api_key' => 'AI API key (LLM_API_KEY)', 'mail.smtp_password' => 'SMTP password (MAIL_PASSWORD)'],
 
 ];

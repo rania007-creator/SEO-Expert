@@ -34,8 +34,10 @@ class AuditEventsTest extends TestCase
         ]);
         $registered = $this->only('user.registered');
         $this->assertSame('jane@example.com', $registered->new_values['email']);
-        $this->assertSame(1, AuditLog::where('event', 'user.login')->count(), 'registration signs the user in');
+        $this->assertSame(0, AuditLog::where('event', 'user.login')->count(), 'a registration waits for approval and does not sign in');
+        User::where('email', 'jane@example.com')->update(['approval_status' => 'approved']);
 
+        $this->post('/login', ['email' => 'jane@example.com', 'password' => 'Str0ngPassword1']);
         $this->post('/logout');
         $this->only('user.logout');
 

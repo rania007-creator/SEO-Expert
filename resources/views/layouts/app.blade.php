@@ -17,6 +17,13 @@
                         <div class="min-w-0">@include('layouts.project-switcher')</div>
                     </div>
                     <div class="flex items-center gap-3">
+                        @if (Auth::user()->is_super_admin)
+                            @php($openPlatformAlerts = \App\Models\PlatformAlert::query()->where('status', 'open')->whereIn('type', app(\App\Services\Admin\PlatformAlertService::class)->visibleTypes(Auth::user()))->count())
+                            <a href="{{ route('admin.alerts', ['status' => 'open']) }}" class="relative rounded-lg p-2 text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="{{ __('Platform alerts: :n open', ['n' => $openPlatformAlerts]) }}">
+                                <x-icon name="bell" class="h-6 w-6" />
+                                @if ($openPlatformAlerts > 0)<span class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">{{ $openPlatformAlerts }}</span>@endif
+                            </a>
+                        @endif
                         <x-theme-toggle />
                         <x-dropdown align="right" width="56">
                             <x-slot name="trigger">

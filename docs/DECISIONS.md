@@ -44,3 +44,12 @@
 | 2026-12-08 | Page score = weighted share of applicable checks, warning = half credit, not-applicable checks left out | Guide says "weighted share of passed checks"; half credit for warnings keeps near-misses distinguishable. |
 | 2026-12-08 | Near duplicates use 64-value MinHash of 5-word shingles with 16x4 LSH banding; oversized buckets (>200) are skipped | Scales without comparing every pair; identical text stays DUPLICATE_CONTENT. |
 | 2026-12-08 | Info-level rules (SCHEMA_MISSING) have weight 0 | Info notes never lower the score (Module 3 rule). |
+| 2026-12-11 | Module A1 (Admin) built now, before Modules 5–13, on branch `module/A1-platform-administration`, at the user's explicit request | Guide order (R2) puts it after Module 13. Parts that depend on Modules 5/11/12/13 are listed in docs/ADMIN.md as not yet connected. |
+| 2026-12-11 | D1 accepted: read-only `/admin/projects` summary and platform audit; project routes stay closed to non-members | Guide default. |
+| 2026-12-11 | D2 accepted: role change = correction of one membership via MembershipService (`role.changed`, `meta.by_super_admin`); deletion blocked for the last Owner of any project | Guide default. No separate `admin.user_role_changed` row, so one change = one audit row (TC-33). |
+| 2026-12-11 | D3: secrets stay in `.env`; only non-secret settings are stored | Guide default. |
+| 2026-12-11 | D4 accepted: plans/subscriptions tables now; three limits enforced; no payments | Guide default. |
+| 2026-12-11 | Setup link route is `/setup/admin/{token}` and the project summary route uses `{target}` | Existing architecture tests require every `/admin` route to be Super Admin only and every `{project}` route to have `project.member`. |
+| 2026-12-11 | `users.suspended_at` is added by Module A1 (the guide expected Module 13 to add it) | Module 13 does not exist yet. |
+| 2026-12-11 | With no plan rows in the database nothing is limited; once PlanSeeder has run, accounts without a subscription use `free` | Keeps existing tests and unseeded databases unchanged. |
+| 2026-12-11 | Audit event names are plain strings; `AuditEvents` class is left to Module 13 | Not created early (R2). |
