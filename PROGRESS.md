@@ -49,11 +49,30 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Remaining UI work | Browser QA at desktop, tablet and mobile; place the page-detail and crawl-problem panels in the existing pages (needs approval) | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
 | **Not wired (needs backend)** | Connect, Reconnect, Sync now, Disconnect, Save properties, CSV export | Export CSV, Connect provider, Create recommendation |
 
-What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `ProjectEntryController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
+**Module 7 — Competitors & Gaps (frontend only, 2026-12-12, branch `module/M7-competitors-frontend`):**
+
+| Aspect | Module 7 — Competitors & Gaps |
+|---|---|
+| Route and sidebar link | Done: `/projects/{project}/competitors`, sidebar "Competitors & Gaps" |
+| Project-less entry page | Done: `/competitors` (access empty state, redirect or picker) |
+| Implemented UI | Overview (KPIs, 2 charts, comparison table), Competitors (add, switch on/off, remove, detail, suggestions), Keyword gaps, Content gaps (with detail dialog), Topic clusters |
+| Data | Mock (`mock.php`, labelled on the page) |
+| Frontend interactions | Done (browser only): tabs, search, filters, sort, paginate, plan/dismiss/reopen, add with validation and plan limit, preview states, roles, provider switch. Edits are lost on reload |
+| Responsive design | Checked in headless Chrome at 1366, 1100, 820 and 390 px (tables scroll inside their cards; one narrow-screen search box fix applied) |
+| Light and dark theme | Checked in headless Chrome (overview, keyword gaps, competitor drawer, gap dialog) |
+| Automated checks | Feature tests (render, roles, guests, entry page, sample-data shape), authorization-matrix row, script-logic checks run in Node |
+| Integration | Sidebar, project switcher and project policies reused |
+| UI round 2 (2026-12-12) | Done: three-dot row action menu on the Competitors, Keyword gaps and Content gaps tables (same actions as before), Reset filters buttons, tidier filter panel and table columns, sticky Actions column. Frontend files only |
+| UI round 3 (2026-12-12) | Done: Competitors page has search only (no filters, no Reset button); table wrappers no longer show an unwanted vertical scrollbar; explicit column widths, no column overlap or cell spill (measured at 1440, 1366, 1280, 1024 and 820 px); sticky Actions column removed. Frontend files only |
+| Browser QA | Partial: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
+| **Not wired (needs backend)** | Refresh crawl / Refresh all, Export CSV, Connect provider, Create recommendation |
+
+What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
 Last verified: full suite 1349 passed, Pint and PHPStan clean (2026-12-12).
 
 ## Current focus
+- Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
 - Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done (static); backend not started and not approved.
@@ -194,6 +213,8 @@ Last verified: full suite 1349 passed, Pint and PHPStan clean (2026-12-12).
 - [ ] M6.G composer check green; committed; merged to main; tag pushed
 
 ## Module 7 — Competitor and Content Gap Analysis
+> **Frontend status (static, sample data):** the Module 7 screens are built but **not connected to any backend**, reachable at `/projects/{project}/competitors` through one read-only preview route (`CompetitorsPreviewController`, no queries), opened from the sidebar link "Competitors & Gaps". Nothing below is ticked because every item needs backend work; M7.7 (UI) is only built as static UI. See `docs/MODULE7_FRONTEND.md`.
+
 - [ ] M7.1 Migrations/models
 - [ ] M7.2 Competitor management
 - [ ] M7.3 Polite competitor crawler (reuse Module 2 components)

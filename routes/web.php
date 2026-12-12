@@ -19,6 +19,7 @@ use App\Http\Controllers\Audit\IssueController;
 use App\Http\Controllers\Audit\OnPageController;
 use App\Http\Controllers\Audit\OnPageExportController;
 use App\Http\Controllers\Audit\OnPagePdfExportController;
+use App\Http\Controllers\Competitors\CompetitorsPreviewController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
@@ -51,6 +52,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Project-less entry pages of the Google Data and Keywords sidebar links: redirect, access empty state or project picker.
     Route::get('/google', [ProjectEntryController::class, 'google'])->name('google.overview');
     Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
+    Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -64,6 +66,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Module 6 (static frontend preview): renders sample data only, reads no data.
         Route::get('/keywords', KeywordsPreviewController::class)->middleware('project.verified')->name('keywords.index');
+
+        // Module 7 (static frontend preview): renders sample data only, reads no data.
+        Route::get('/competitors', CompetitorsPreviewController::class)->middleware('project.verified')->name('competitors.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
