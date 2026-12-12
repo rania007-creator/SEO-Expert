@@ -25,6 +25,7 @@ use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
+use App\Http\Controllers\Dashboard\SeoDashboardPreviewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Integrations\GooglePreviewController;
 use App\Http\Controllers\Integrations\ProjectEntryController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
 use App\Http\Controllers\Projects\VerificationController;
 use App\Http\Controllers\Recommendations\RecommendationsPreviewController;
+use App\Http\Controllers\Reports\ReportsPreviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -57,6 +59,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
     Route::get('/recommendations', [ProjectEntryController::class, 'recommendations'])->name('recommendations.overview');
     Route::get('/actions', [ProjectEntryController::class, 'actions'])->name('actions.overview');
+    Route::get('/seo-dashboard', [ProjectEntryController::class, 'seoDashboard'])->name('seo-dashboard.overview');
+    Route::get('/reports', [ProjectEntryController::class, 'reports'])->name('reports.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -79,6 +83,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Module 9 (static frontend preview): renders sample data only, reads no data, approves and executes nothing.
         Route::get('/actions', ActionCenterPreviewController::class)->middleware('project.verified')->name('actions.index');
+
+        // Module 12 (static frontend preview): SEO dashboard and reports with sample data only; reads no data, generates, shares and exports nothing.
+        Route::get('/seo-dashboard', SeoDashboardPreviewController::class)->middleware('project.verified')->name('seo-dashboard.index');
+        Route::get('/reports', ReportsPreviewController::class)->middleware('project.verified')->name('reports.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])

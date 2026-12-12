@@ -101,15 +101,36 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 
 Backend written for Module 9 itself: none. Module 9 checklist items (M9.1–M9.10) stay unticked; the summary table is unchanged. See `docs/MODULE9_FRONTEND.md`.
 
+**Module 12 — Dashboard and Report Generation (frontend only, 2026-12-13, branch `main` working tree, not committed):**
+
+| Aspect | Module 12 — SEO Dashboard and Reports |
+|---|---|
+| Routes and sidebar links | Done: `/projects/{project}/seo-dashboard` ("SEO Dashboard") and `/projects/{project}/reports` ("Reports"), SEO tools group. The existing `/dashboard` (project list) is unchanged |
+| Project-less entry pages | Done: `/seo-dashboard` and `/reports` (access empty state, redirect or picker) |
+| Implemented UI | Dashboard: date range and compare, summary tiles, health score with five groups, organic performance KPIs and trend chart with table view, priority issues, keyword overview, recent activity; loading, error and new-project states. Reports: builder, history table, schedules, branding with cover preview, layout preview, share and delete dialogs |
+| Data | Mock (`seo-dashboard/mock.php`, `reports/mock.php`, labelled on both pages). **Nothing is aggregated, generated, stored, shared, scheduled or emailed** |
+| Frontend interactions | Done (browser only): filters, validation, simulated generation (queued, generating, ready, failed), share link, schedules, branding, four preview roles. Edits are lost on reload |
+| Responsive design | Checked in headless Chrome at 1440, 820 and 390 px: no horizontal page overflow |
+| Light and dark theme | Checked in headless Chrome on both pages |
+| Automated checks | Feature tests (render, sidebar, guests and non-members, entry pages, read-only, sample-data shape), two authorization-matrix rows |
+| Integration | Sidebar, project switcher, policies and the Module 5 chart wrapper reused; no existing module changed |
+| Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (states, roles, validation, generation, share, schedule, branding; no console errors); no manual click-through |
+| **Not wired (needs backend)** | `DashboardService` and summaries, chart endpoints, `ReportBuilder`, PDF generation and download, share tokens, scheduler and email, logo upload, CSV exports |
+
+**Module 12 UI correction (frontend only, 2026-12-13, not committed):** the two Module 12 tables that have row actions (Reports history, Schedules) now show a visible **Actions** heading and one three-dot menu per row; the same actions (Download, Share, Regenerate, Delete; Pause/Resume, Remove) moved into a dropdown with the same role and status rules. The dropdown is fixed-position (not clipped by the table scroll area), flips upward near the bottom, and closes on outside click, Escape and scroll. The dashboard tables have no row actions and were left unchanged. Files: `reports/partials/_history`, `_schedule`, `_dialogs`, `_script`. Checked in headless Chrome (every action, viewer role, 1440, 820 and 390 px, light and dark, no console errors).
+
+Backend written for Module 12 itself: none. Module 12 checklist items (M12.1–M12.9) stay unticked; the summary table is unchanged. See `docs/MODULE12_FRONTEND.md`.
+
 **Sidebar consistency update (frontend only, 2026-12-13, not committed):** the shared sidebar (`layouts/sidebar.blade.php`, used by Project Owner, SEO Manager, Editor, Viewer and by the Super Admin on non-admin pages) now matches the Super Admin sidebar: same background, logo with "Workspace" subtitle, collapse/expand button (same behaviour and same saved choice), grouped section headings (Dashboard, Workspace, SEO tools, Administration for Super Admin only), item size and spacing, blue active item, hover, scrollbar, and a bottom profile card (avatar, name, role, link to the existing profile page). Items, routes, role visibility and active rules are unchanged; the decorative chart was removed to match. `layouts/app.blade.php` only switched its `x-data` to the new `appShell()`. The Super Admin layout was not touched. Checked in headless Chrome as Owner, SEO Manager, Editor, Viewer and Super Admin at 1440, 820 and 390 px (light and dark, collapse, short-height scroll, active item on several pages): no console errors besides the expected 403 on unverified projects. Full suite 1375 passed.
 
 Backend written for Module 8 itself: none. Module 8 checklist items (M8.1–M8.11 backend) stay unticked; the summary table is unchanged. See `docs/MODULE8_FRONTEND.md`.
 
 What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `RecommendationsPreviewController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
-Last verified: full suite 1375 passed (2026-12-13); Pint clean on the Module 8 PHP files.
+Last verified: full suite 1417 passed (2026-12-13).
 
 ## Current focus
+- Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
