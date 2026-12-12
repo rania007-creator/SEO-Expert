@@ -18,6 +18,12 @@
             // Always listed (like Team): the link opens the crawls of the project being worked on, the only project, or a project picker.
             // Access is still enforced per project by the policies and middleware on every crawl route.
             $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.overview', 'active' => ['crawls.*', 'audit.*']];
+            // Module 5 (Google Data): opens the current (or only) project's Google page; without one, the project list so a project can be picked.
+            $googleProjects = \App\Models\Project::query()->visibleTo(auth()->user())->get(['projects.id']);
+            $googleTarget = $googleProjects->firstWhere('id', session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY)) ?? ($googleProjects->count() === 1 ? $googleProjects->first() : null);
+            $items[] = $googleTarget
+                ? ['label' => 'Google Data', 'icon' => 'chart', 'route' => 'google.index', 'params' => ['project' => $googleTarget->id], 'active' => 'google.*']
+                : ['label' => 'Google Data', 'icon' => 'chart', 'route' => 'projects.index', 'active' => 'google.*'];
             if (auth()->user()->is_super_admin) {
                 // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
                 $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];

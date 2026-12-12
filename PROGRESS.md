@@ -116,7 +116,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [ ] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
-> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only, no sidebar link). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
+> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only), opened from the new sidebar link "Google Data". That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
 >
 > | Frontend piece | State |
 > |---|---|
