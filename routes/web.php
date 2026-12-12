@@ -13,15 +13,18 @@ use App\Http\Controllers\Admin\AdminSubscriptionController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Audit\AuditController;
 use App\Http\Controllers\Audit\AuditExportController;
+use App\Http\Controllers\Audit\AuditPdfExportController;
 use App\Http\Controllers\Audit\AuditSettingsController;
 use App\Http\Controllers\Audit\IssueController;
 use App\Http\Controllers\Audit\OnPageController;
 use App\Http\Controllers\Audit\OnPageExportController;
+use App\Http\Controllers\Audit\OnPagePdfExportController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Integrations\GooglePreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -51,6 +54,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/settings', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('/', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
+        // Module 5 (static frontend preview, owner-approved): renders sample data only, reads no data.
+        Route::get('/google', GooglePreviewController::class)->middleware('project.verified')->name('google.index');
+
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
             ->middleware('throttle:invitations')->name('projects.team.invite');
@@ -79,6 +85,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::get('/', [AuditController::class, 'overview'])->name('audit.overview');
                 Route::get('/issues', [IssueController::class, 'index'])->name('audit.issues');
                 Route::get('/issues/export', AuditExportController::class)->name('audit.export');
+                Route::get('/issues/export/pdf', AuditPdfExportController::class)->name('audit.export.pdf');
                 Route::get('/issues/type/{rule}', [IssueController::class, 'rule'])->where('rule', '[A-Z0-9_]+')->name('audit.rule');
                 Route::post('/issues/type/{rule}/bulk', [IssueController::class, 'bulk'])->where('rule', '[A-Z0-9_]+')->name('audit.rule.bulk');
                 Route::post('/issues/{issue}/ignore', [IssueController::class, 'ignore'])->name('audit.issues.ignore');
@@ -88,6 +95,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 // Module 4: on-page and content analysis. Read: every member; target keyword of a page: owner, SEO manager, editor.
                 Route::get('/onpage', [OnPageController::class, 'index'])->name('onpage.index');
                 Route::get('/onpage/export', OnPageExportController::class)->name('onpage.export');
+                Route::get('/onpage/export/pdf', OnPagePdfExportController::class)->name('onpage.export.pdf');
                 Route::get('/crawls/{crawl}/onpage/{page}', [OnPageController::class, 'show'])->name('onpage.show');
                 Route::patch('/crawls/{crawl}/onpage/{page}/keyword', [OnPageController::class, 'keyword'])->name('onpage.keyword');
                 Route::patch('/keywords', [AuditSettingsController::class, 'keywords'])->name('audit.keywords.update');

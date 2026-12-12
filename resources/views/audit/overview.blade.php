@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header :title="__('Technical Audit')" :subtitle="$project->domain" icon="shield-check">
             @if ($analysed)
-                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id])" :json="route('audit.export', [$project, 'crawl' => $crawl->id, 'format' => 'json'])" />
+                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id])" :pdf="route('audit.export.pdf', [$project, 'crawl' => $crawl->id])" />
             @endif
         </x-page-header>
     </x-slot>

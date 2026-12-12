@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header :title="__('On-Page SEO')" :subtitle="$project->domain" icon="document">
             @if ($crawl && $analysed)
-                <x-audit.export-menu :csv="route('onpage.export', [$project, 'crawl' => $crawl->id] + array_filter($filters) + ['sort' => $sort, 'dir' => $direction])" />
+                <x-audit.export-menu :csv="route('onpage.export', [$project, 'crawl' => $crawl->id] + array_filter($filters) + ['sort' => $sort, 'dir' => $direction])" :pdf="route('onpage.export.pdf', [$project, 'crawl' => $crawl->id] + array_filter($filters) + ['sort' => $sort, 'dir' => $direction])" />
             @endif
         </x-page-header>
     </x-slot>

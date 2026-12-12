@@ -30,6 +30,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 <!-- PROGRESS:END -->
 
 ## Current focus
+- Module 5 — **frontend only** (static screens with sample data), started 2026-12-12 at the user's instruction. The Module 5 backend is not started and not approved. See the Module 5 section and `docs/MODULE5_FRONTEND.md`.
 - Module A1 — Platform Administration (built early at the user's request) | Branch: module/A1-platform-administration | Started: 2026-12-11. Module 4 still has M4.Q and M4.G open.
 - Module: 2 — Website Verification and Crawler | Branch: module/02-verification-crawler | Started: 2026-12-03
 
@@ -84,6 +85,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [x] M2.G composer check green; committed; merged to main; tag pushed
 
 ## Module 3 — Technical SEO Audit
+> **Update 2026-12-12 (user request):** PDF export added next to CSV on Audit Overview, Issues and On-Page (JSON link removed from those three pages; the Rule-detail page still offers CSV + JSON). New: `AuditPdfExportController`, `OnPagePdfExportController`, routes `audit.export.pdf` / `onpage.export.pdf`, templates `audit/pdf.blade.php` and `audit/onpage/pdf.blade.php`. PDFs follow the on-screen filters and list at most 500 rows (the CSV has all). CSV/JSON code unchanged. Checked by hand over HTTP (valid PDFs, CSV unchanged); no automated tests were written for it yet and the PDF layout was not viewed on screen.
 - [x] M3.1 Migrations/models
 - [x] M3.2 Rules engine core
 - [x] M3.3 Technical rules (each = one class + unit tests)
@@ -114,6 +116,16 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [ ] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
+> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only, no sidebar link). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
+>
+> | Frontend piece | State |
+> |---|---|
+> | Search Console explorer (KPIs, chart, 5 tabs, ranges, compare) | Built, sample data |
+> | Analytics page | Built, sample data |
+> | Connection / property selection / sync history / disconnect dialog | Built, actions not wired |
+> | Page-detail search panel and "impressions + crawl problems" panel | Built as components, not placed in existing pages |
+> | Connect, Sync now, Disconnect, Save properties, CSV export | **Not wired** (backend pending, not approved) |
+
 - [ ] M5.1 Migrations/models
 - [ ] M5.2 OAuth flow (owner only, verified project required)
 - [ ] M5.3 Token lifecycle (FR-21)
@@ -296,3 +308,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 | 0 — Setup | 2026-12-02 | module-00-complete | 93adaaf | 36/36 | Redis not installed (database drivers); gd/intl/sodium disabled |
 | 1 — Users, roles, projects | 2026-12-03 | module-01-complete | 5d26148 | 297/297 | Invitation mail via log mailer by default (SMTP in .env for real delivery); UI redesign + Team entry decisions in DECISIONS.md |
 | 2 — Website verification and crawler | 2026-12-03 | module-02-complete | 0ce959e | 696/696 | Real-fetcher QA against the fixture server matched ground truth; decisions in DECISIONS.md |
+
+## Notes after milestones (2026-12-12)
+- **Plan limit (data change, no code):** the Free plan's project limit was set to unlimited in the local database so owners and managers see the "New project" button again (it was hidden because each already owned 1 project on the 1-project Free plan from Module A1). `migrate:fresh --seed` resets it; edit it in Admin → Subscriptions.
+- **Open items:** Module 4 M4.Q and M4.G, Module A1 open tasks, and the whole Module 5 backend remain as listed above. Task counts in the summary table were not recalculated by this update.
