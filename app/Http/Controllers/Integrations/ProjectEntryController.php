@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Project-less entry pages of the Google Data, Keywords and Competitors sidebar links (same idea as CrawlController::overview).
+ * Project-less entry pages of the Google Data, Keywords, Competitors and AI Recommendations sidebar links (same idea as CrawlController::overview).
  * Only projects the user is a member of are ever listed (Project::visibleTo: pending invitations are not memberships).
  * One project, or the current one: redirect to its page. None: an empty state on this page. Several, none selected: a picker.
  * It reads nothing else and changes nothing; access to the project pages is still enforced by their own policies and middleware.
@@ -32,6 +32,11 @@ class ProjectEntryController extends Controller
     public function competitors(Request $request): View|RedirectResponse
     {
         return $this->enter($request, 'competitors.index', __('Competitors & Gaps'), 'users');
+    }
+
+    public function recommendations(Request $request): View|RedirectResponse
+    {
+        return $this->enter($request, 'recommendations.index', __('AI Recommendations'), 'pencil');
     }
 
     private function enter(Request $request, string $route, string $title, string $icon): View|RedirectResponse
