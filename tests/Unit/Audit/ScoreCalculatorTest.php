@@ -21,8 +21,10 @@ class ScoreCalculatorTest extends TestCase
 
         $this->assertSame(94, $result['groups']['technical']);
         $this->assertSame(100, $result['groups']['performance']);
-        // overall = (0.30 x 94 + 0.15 x 100) / (0.30 + 0.15) = 96
-        $this->assertSame(96, $result['overall']);
+        $this->assertSame(100, $result['groups']['on_page']);
+        $this->assertSame(100, $result['groups']['content']);
+        // overall = (0.30 x 94 + 0.25 x 100 + 0.20 x 100 + 0.15 x 100) / (0.30 + 0.25 + 0.20 + 0.15) = 98 (authority has no rules yet)
+        $this->assertSame(98, $result['overall']);
     }
 
     public function test_no_issues_scores_100_for_every_group_that_has_rules(): void
@@ -30,7 +32,7 @@ class ScoreCalculatorTest extends TestCase
         $result = $this->calculator()->calculate(10, []);
 
         $this->assertSame(100, $result['overall']);
-        $this->assertSame(['technical' => 100, 'on_page' => null, 'content' => null, 'performance' => 100, 'authority' => null], $result['groups']);
+        $this->assertSame(['technical' => 100, 'on_page' => 100, 'content' => 100, 'performance' => 100, 'authority' => null], $result['groups']);
     }
 
     public function test_a_crawl_without_pages_has_no_score_at_all(): void
@@ -48,7 +50,7 @@ class ScoreCalculatorTest extends TestCase
 
         $this->assertSame(0, $result['groups']['technical']);
         $this->assertSame(100, $result['groups']['performance']);
-        $this->assertSame(33, $result['overall']);   // (0.30 x 0 + 0.15 x 100) / 0.45
+        $this->assertSame(67, $result['overall']);   // (0.30 x 0 + 0.25 x 100 + 0.20 x 100 + 0.15 x 100) / 0.90
     }
 
     public function test_a_site_wide_rule_always_counts_as_every_page(): void
@@ -87,11 +89,11 @@ class ScoreCalculatorTest extends TestCase
         $registry = app(RuleRegistry::class);
         foreach (config('seo.rules.catalog') as $code => $entry) {
             $this->assertTrue($registry->has($code), "$code is in the catalog but not registered");
-            $this->assertGreaterThan(0, $entry['weight']);
+            $this->assertGreaterThanOrEqual(0, $entry['weight']);   // info-level notes weigh nothing
             $this->assertLessThanOrEqual(1, $entry['weight']);
         }
         $this->assertEqualsCanonicalizing(array_keys(config('seo.rules.catalog')), array_keys($registry->all()));
-        $this->assertCount(21, $registry->all());
+        $this->assertCount(43, $registry->all());   // 21 technical + performance (Module 3), 22 on-page + content (Module 4)
     }
 
     public function test_the_weights_are_the_values_of_the_guide(): void

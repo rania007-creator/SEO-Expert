@@ -39,6 +39,15 @@ interface Rule
     /** Suggested kind of action (used by Modules 8-9), e.g. manual, redirect_create. */
     public function actionHint(): string;
 
+    /**
+     * Rule-based recommendation used when no AI assistant is available (and shown in the audit UI): the problem, why it
+     * matters, the steps to fix it and a template for the fix, e.g. "Write a unique 120-155 character description that
+     * summarizes <page topic>".
+     *
+     * @return array{problem: string, why: string, steps: list<string>, template: string}
+     */
+    public function fallback(): array;
+
     /** @return iterable<IssueData> */
     public function evaluate(CrawlContext $ctx): iterable;
 }

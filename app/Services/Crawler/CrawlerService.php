@@ -434,6 +434,7 @@ class CrawlerService
             'text_excerpt' => $p->textExcerpt, 'schema_types' => $p->schemaTypes, 'has_viewport' => $p->hasViewport, 'lang' => $p->lang,
             'has_open_graph' => $p->hasOpenGraph, 'scripts_count' => $p->scriptsCount, 'stylesheets_count' => $p->stylesheetsCount,
             'images_count' => $p->imagesCount, 'mixed_content_count' => $p->mixedContentCount, 'meta_refresh_url' => $p->metaRefreshUrl,
+            'shingle_signature' => $p->shingleSignature, 'readability' => $p->readability, 'intro_text' => $p->introText,
         ];
     }
 

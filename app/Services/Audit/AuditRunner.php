@@ -13,6 +13,7 @@ use App\Models\Crawl;
 use App\Models\CrawlScore;
 use App\Notifications\CrawlAnalyzed;
 use App\Services\Audit\PageSpeed\PageSpeedCollector;
+use App\Services\OnPage\OnPageRunner;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -30,6 +31,7 @@ class AuditRunner
         private AuditLogger $audit,
         private HttpFetcher $fetcher,
         private PageSpeedCollector $pageSpeed,
+        private OnPageRunner $onPage,
     ) {}
 
     public function previousAnalysed(Crawl $crawl): ?Crawl
@@ -47,6 +49,7 @@ class AuditRunner
         Crawl::whereKey($crawl->id)->update(['analysis_status' => AnalysisStatus::Running->value, 'analysis_error' => null]);
 
         $project = $crawl->project;
+        $this->onPage->applyKeywords($crawl);   // Module 4: the keywords chosen in the UI count for the keyword rules
         $ctx = new CrawlContext($crawl, $project, CrawlContext::thresholdsFor($project), $this->fetcher);
         $engine = new RuleEngine($this->registry);
         $previous = $this->previousAnalysed($crawl);
@@ -73,6 +76,13 @@ class AuditRunner
                 $stats['fixed'] = $this->markDisappearedFixed($previous, $crawl, $now);
             }
         });
+
+        // Module 4: page scores and the content-depth summary (a failure here must not lose the rule results).
+        try {
+            $this->onPage->scorePages($crawl);
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         $pagesCrawled = $ctx->crawledCount();
         $score = $this->scores->store($crawl, $pagesCrawled);

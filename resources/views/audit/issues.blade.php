@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header :title="__('Audit Issues')" :subtitle="$project->domain" icon="exclamation">
             @if ($crawl)
-                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id] + array_filter($filters))" :json="route('audit.export', [$project, 'crawl' => $crawl->id, 'format' => 'json'] + array_filter($filters))" />
+                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id] + array_filter($filters))" :pdf="route('audit.export.pdf', [$project, 'crawl' => $crawl->id] + array_filter($filters))" />
             @endif
         </x-page-header>
     </x-slot>

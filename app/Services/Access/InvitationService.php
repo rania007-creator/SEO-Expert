@@ -20,7 +20,7 @@ use Throwable;
 
 class InvitationService
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private PlanLimits $limits) {}
 
     public function invite(Project $project, string $email, Role $role, User $inviter): ProjectInvitation
     {
@@ -35,6 +35,10 @@ class InvitationService
         $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
         if ($existing && ProjectUser::where('project_id', $project->id)->where('user_id', $existing->id)->exists()) {
             throw new InvitationException('This person is already a member of the project.');
+        }
+
+        if (! $this->limits->allowsAnotherMember($project, $email)) {
+            throw new InvitationException($this->limits->teamDenialMessage($project));
         }
 
         [$invitation, $plain] = DB::transaction(function () use ($project, $email, $role, $inviter) {

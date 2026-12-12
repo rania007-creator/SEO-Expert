@@ -23,14 +23,15 @@ class AuthHardeningTest extends TestCase
         ], $override);
     }
 
-    public function test_tc01_register_with_valid_data_creates_user_and_logs_in(): void
+    public function test_tc01_register_with_valid_data_creates_a_pending_user_who_cannot_sign_in_yet(): void
     {
-        $this->post('/register', $this->registerPayload())->assertRedirect('/dashboard');
+        $this->post('/register', $this->registerPayload())->assertRedirect('/login');
 
-        $this->assertAuthenticated();
+        $this->assertGuest();
         $user = User::where('email', 'jane@example.com')->firstOrFail();
         $this->assertFalse($user->is_super_admin);
         $this->assertSame('UTC', $user->timezone);
+        $this->assertSame('pending', $user->approval_status);
     }
 
     public function test_tc02_duplicate_email_is_rejected(): void

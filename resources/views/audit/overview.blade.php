@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header :title="__('Technical Audit')" :subtitle="$project->domain" icon="shield-check">
             @if ($analysed)
-                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id])" :json="route('audit.export', [$project, 'crawl' => $crawl->id, 'format' => 'json'])" />
+                <x-audit.export-menu :csv="route('audit.export', [$project, 'crawl' => $crawl->id])" :pdf="route('audit.export.pdf', [$project, 'crawl' => $crawl->id])" />
             @endif
         </x-page-header>
     </x-slot>
@@ -66,9 +66,11 @@
                     $parts = [
                         ['technical', __('Technical'), 'cog', __('Crawling, indexing, redirects, links, canonical tags, sitemap and robots.txt.')],
                         ['performance', __('Performance'), 'chart', __('Server response time, page weight and number of files per page.')],
-                        ['on_page', __('On-Page'), 'document', __('Titles, descriptions, headings and images. Added with the on-page analysis.')],
-                        ['content', __('Content'), 'pencil', __('Thin and duplicate content. Added with the on-page analysis.')],
+                        ['on_page', __('On-Page'), 'document', __('Titles, descriptions, headings, images and internal links.')],
+                        ['content', __('Content'), 'pencil', __('Thin, duplicate and hard to read text.')],
+                        ['authority', __('Authority'), 'link', __('Backlinks and domain strength.')],
                     ];
+                    $onpage = $crawl->siteFact('onpage');
                 @endphp
 
                 <div class="grid gap-6 lg:grid-cols-5">
@@ -86,7 +88,7 @@
                             </div>
                         </div>
                     </x-crawls.panel>
-                    <dl class="grid gap-4 sm:grid-cols-2 lg:col-span-3">
+                    <dl class="grid gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-3">
                         @foreach ($parts as [$key, $label, $icon, $hint])
                             @php($value = $score?->{$key})
                             <x-info-card :label="$label" :icon="$icon" :tone="$value === null ? 'neutral' : \App\Models\CrawlScore::tone($value)" :hint="$value === null ? __('Not available yet') : $hint">
@@ -96,6 +98,20 @@
                     </dl>
                 </div>
                 <p class="-mt-2 text-xs text-muted">{{ __('Authority needs backlink data from a connected provider and is not part of the score yet.') }}</p>
+
+                @if ($onpage)
+                    <x-crawls.panel tone="info" icon="document" :title="__('On-Page Scores')" :subtitle="__('How well the individual pages are optimised.')">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <dl class="flex flex-wrap gap-x-8 gap-y-3">
+                                <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Average page score') }}</dt><dd class="mt-1 text-2xl font-bold text-ink">{{ $onpage['average'] ?? '—' }}</dd></div>
+                                @foreach ([['poor', __('Poor'), 'danger'], ['fair', __('Fair'), 'warning'], ['good', __('Good'), 'success']] as [$band, $label, $color])
+                                    <div><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ $label }}</dt><dd class="mt-1"><a href="{{ route('onpage.index', [$project, 'crawl' => $crawl->id, 'score' => $band]) }}"><x-badge :color="$color">{{ __(':n pages', ['n' => $onpage['bands'][$band]]) }}</x-badge></a></dd></div>
+                                @endforeach
+                            </dl>
+                            <a class="btn-secondary" href="{{ route('onpage.index', [$project, 'crawl' => $crawl->id]) }}"><x-icon name="document" class="h-4 w-4" />{{ __('Open On-Page analysis') }}</a>
+                        </div>
+                    </x-crawls.panel>
+                @endif
 
                 <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     @foreach (\App\Enums\IssueSeverity::cases() as $sev)

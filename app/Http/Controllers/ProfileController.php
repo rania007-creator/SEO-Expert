@@ -16,8 +16,12 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
+        if ($request->user()->is_super_admin) {
+            return Redirect::route('admin.profile');
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
@@ -44,6 +48,9 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // A Super Admin cannot delete their own administrative account (also for direct requests).
+        abort_if($request->user()->is_super_admin, 403);
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

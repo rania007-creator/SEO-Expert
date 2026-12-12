@@ -12,4 +12,16 @@
         <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Linking pages (:n)', ['n' => $e['linking_count'] ?? count($e['linking_pages'])]) }}</dt>
             <dd><ul class="space-y-1 text-ink">@foreach ($e['linking_pages'] as $l)<li class="break-all">{{ $l['url'] ?? '' }}@if (! empty($l['anchor']))<span class="text-muted"> · {{ __('anchor') }}: {{ $l['anchor'] }}</span>@endif</li>@endforeach</ul></dd></div>
     @endif
+    @if (! empty($e['partners']))
+        <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Same on these pages (:n)', ['n' => $e['partner_count'] ?? count($e['partners'])]) }}</dt>
+            <dd><ul class="space-y-1 text-ink">@foreach ($e['partners'] as $i => $u)<li class="break-all">{{ $u }}@if (isset($e['similar_pages'][$i]['similarity']))<span class="text-muted"> · {{ $e['similar_pages'][$i]['similarity'] }}% {{ __('similar') }}</span>@endif</li>@endforeach</ul></dd></div>
+    @endif
+    @if (! empty($e['images']))
+        <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Images without alt text') }}</dt>
+            <dd><ul class="space-y-1 text-ink">@foreach ($e['images'] as $src)<li class="break-all">{{ $src }}</li>@endforeach</ul></dd></div>
+    @endif
+    @if (! empty($e['headings']))
+        <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('H1 headings') }}</dt>
+            <dd><ul class="list-disc space-y-1 ps-5 text-ink">@foreach ($e['headings'] as $h)<li class="break-words">{{ $h }}</li>@endforeach</ul></dd></div>
+    @endif
 </dl>

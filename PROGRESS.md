@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 27%** (57 / 204 tasks) [#####...............]
+**Overall progress: 37%** (85 / 224 tasks) [#######.............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | Module 1 — User, Role and Project Management | DONE | 100% [####################] | 15/15 |
 | Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
-| Module 4 — On-Page SEO and Content Analysis | Pending | 0% [....................] | 0/13 |
+| Module 4 — On-Page SEO and Content Analysis | In progress | 84% [################....] | 11/13 |
 | Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
@@ -22,13 +22,16 @@
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
 | Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
+| Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 17/20 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-07 18:21 UTC_
+_Last recalculated: 2026-12-11 11:31 UTC_
 
 <!-- PROGRESS:END -->
 
 ## Current focus
+- Module 5 — **frontend only** (static screens with sample data), started 2026-12-12 at the user's instruction. The Module 5 backend is not started and not approved. See the Module 5 section and `docs/MODULE5_FRONTEND.md`.
+- Module A1 — Platform Administration (built early at the user's request) | Branch: module/A1-platform-administration | Started: 2026-12-11. Module 4 still has M4.Q and M4.G open.
 - Module: 2 — Website Verification and Crawler | Branch: module/02-verification-crawler | Started: 2026-12-03
 
 ## Module 0 — Setup
@@ -82,6 +85,7 @@ _Last recalculated: 2026-12-07 18:21 UTC_
 - [x] M2.G composer check green; committed; merged to main; tag pushed
 
 ## Module 3 — Technical SEO Audit
+> **Update 2026-12-12 (user request):** PDF export added next to CSV on Audit Overview, Issues and On-Page (JSON link removed from those three pages; the Rule-detail page still offers CSV + JSON). New: `AuditPdfExportController`, `OnPagePdfExportController`, routes `audit.export.pdf` / `onpage.export.pdf`, templates `audit/pdf.blade.php` and `audit/onpage/pdf.blade.php`. PDFs follow the on-screen filters and list at most 500 rows (the CSV has all). CSV/JSON code unchanged. Checked by hand over HTTP (valid PDFs, CSV unchanged); no automated tests were written for it yet and the PDF layout was not viewed on screen.
 - [x] M3.1 Migrations/models
 - [x] M3.2 Rules engine core
 - [x] M3.3 Technical rules (each = one class + unit tests)
@@ -97,21 +101,31 @@ _Last recalculated: 2026-12-07 18:21 UTC_
 - [x] M3.G composer check green; committed; merged to main; tag pushed
 
 ## Module 4 — On-Page SEO and Content Analysis
-- [ ] M4.1 Migrations
-- [ ] M4.2 On-page rules (register in config)
-- [ ] M4.3 Content rules
-- [ ] M4.4 Search intent classifier (rule-based first)
-- [ ] M4.5 Page-level analysis service `PageAnalyzer`
-- [ ] M4.6 Score integration
-- [ ] M4.7 Rule-based recommendation text
-- [ ] M4.8 UI
-- [ ] M4.9 Exports and events
-- [ ] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M4.1 Migrations
+- [x] M4.2 On-page rules (register in config)
+- [x] M4.3 Content rules
+- [x] M4.4 Search intent classifier (rule-based first)
+- [x] M4.5 Page-level analysis service `PageAnalyzer`
+- [x] M4.6 Score integration
+- [x] M4.7 Rule-based recommendation text
+- [x] M4.8 UI
+- [x] M4.9 Exports and events
+- [x] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M4.Q Manual QA checklist executed and defects fixed
-- [ ] M4.D Docs updated (docs/module-reports/module-04.md, README)
+- [x] M4.D Docs updated (docs/module-reports/module-04.md, README)
 - [ ] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
+> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only, no sidebar link). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
+>
+> | Frontend piece | State |
+> |---|---|
+> | Search Console explorer (KPIs, chart, 5 tabs, ranges, compare) | Built, sample data |
+> | Analytics page | Built, sample data |
+> | Connection / property selection / sync history / disconnect dialog | Built, actions not wired |
+> | Page-detail search panel and "impressions + crawl problems" panel | Built as components, not placed in existing pages |
+> | Connect, Sync now, Disconnect, Save properties, CSV export | **Not wired** (backend pending, not approved) |
+
 - [ ] M5.1 Migrations/models
 - [ ] M5.2 OAuth flow (owner only, verified project required)
 - [ ] M5.3 Token lifecycle (FR-21)
@@ -253,6 +267,29 @@ _Last recalculated: 2026-12-07 18:21 UTC_
 - [ ] M13.D Docs updated (docs/module-reports/module-13.md, README)
 - [ ] M13.G composer check green; committed; merged to main; tag pushed
 
+## Module A1 — Platform Administration (Admin Module)
+- [x] A1.1 Decision gate (D1–D4 answered by the user, recorded in docs/DECISIONS.md)
+- [x] A1.2 Migrations, enums, models, factories
+- [x] A1.3 Super Admin sign-in redirect and first-start setup link (`admin:create`)
+- [x] A1.4 Admin shell, authorization and platform home
+- [ ] A1.5 Super Admin profile: existing profile page is reused, but the required tests for a Super Admin account (current-password, duplicate email, weak password, cancel) are not written yet
+- [x] A1.6 User administration (Manage users and roles; FR-47)
+- [x] A1.7 System settings (FR-48; non-secret settings only, decision D3)
+- [x] A1.8 Subscription plans and account plans (FR-49)
+- [x] A1.9 Plan-limit enforcement (projects, pages per crawl, team members)
+- [x] A1.10 All-projects view (read-only, FR-50)
+- [x] A1.11 Platform audit log view (FR-51; integrity badge waits for Module 13)
+- [x] A1.12 Platform problems (FR-51; integration events wait for Modules 5/11)
+- [x] A1.13 Platform alerts (FR-52; `audit:verify-chain` alert waits for Module 13)
+- [x] A1.14 Audit events (plain event names; AuditEvents class waits for Module 13)
+- [x] A1.15 Views (feature-tested; not yet checked in a browser)
+- [x] A1.16 Seeders, factories and documentation (docs/ADMIN.md)
+- [x] A1.T Tests written and all passing (93 new tests; full suite 1259 passed)
+- [x] A1.U Super Admin portal UI round (2026-12-12): admin layout with collapsible grouped sidebar, notification bell and page, registration approval (pending/approve/reject, enforced at sign-in and per request), user Manage/Inactive dialogs, confirmation dialogs instead of browser confirms, plan cards + Create plan dialog, grouped settings dialogs with one Save and no secrets, All projects Active/Inactive switch + summary dialog, labelled auto-submit filters with Reset and audit date validation, readable audit details, Alert settings page, back links. Subdomains/portals NOT built (documented in docs/ADMIN.md). Suite 1278 passed; Pint and PHPStan clean. Browser visual QA NOT done.
+- [ ] A1.Q Manual QA checklist executed and defects fixed (not done: needs a browser run)
+- [x] A1.D Docs updated (docs/ADMIN.md, DECISIONS, TRACEABILITY, README; module report to be written at milestone)
+- [ ] A1.G composer check green; committed; merged to main; tag pushed (Pint and PHPStan clean, suite green; NOT committed yet)
+
 ## Module 14 — Final Integration and Release
 - [ ] M14.1 Full clean install from scratch on a fresh clone (README steps only)
 - [ ] M14.2 Entire suite green (Unit, Feature, Security) + `composer check`; test count and coverage summary recorded (target
@@ -271,3 +308,7 @@ _Last recalculated: 2026-12-07 18:21 UTC_
 | 0 — Setup | 2026-12-02 | module-00-complete | 93adaaf | 36/36 | Redis not installed (database drivers); gd/intl/sodium disabled |
 | 1 — Users, roles, projects | 2026-12-03 | module-01-complete | 5d26148 | 297/297 | Invitation mail via log mailer by default (SMTP in .env for real delivery); UI redesign + Team entry decisions in DECISIONS.md |
 | 2 — Website verification and crawler | 2026-12-03 | module-02-complete | 0ce959e | 696/696 | Real-fetcher QA against the fixture server matched ground truth; decisions in DECISIONS.md |
+
+## Notes after milestones (2026-12-12)
+- **Plan limit (data change, no code):** the Free plan's project limit was set to unlimited in the local database so owners and managers see the "New project" button again (it was hidden because each already owned 1 project on the 1-project Free plan from Module A1). `migrate:fresh --seed` resets it; edit it in Admin → Subscriptions.
+- **Open items:** Module 4 M4.Q and M4.G, Module A1 open tasks, and the whole Module 5 backend remain as listed above. Task counts in the summary table were not recalculated by this update.

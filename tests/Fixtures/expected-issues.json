@@ -152,7 +152,8 @@
     {
       "issue": "images_without_alt",
       "url": "/blog/post-2.html",
-      "count": 2
+      "count": 1,
+      "note": "one image has no alt attribute (flagged); a second has alt=\"\" which marks a decorative image and is allowed (guide M4.2)"
     },
     {
       "issue": "noindex",

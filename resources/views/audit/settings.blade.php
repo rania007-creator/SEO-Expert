@@ -38,5 +38,19 @@
                 <x-primary-button class="mt-4">{{ __('Save settings') }}</x-primary-button>
             </x-crawls.panel>
         </form>
+
+        {{-- Target keywords of the website (guide M4.1). A keyword applies to the pages whose address contains it; a page can have its own keyword on the On-Page tab. --}}
+        <form method="POST" action="{{ route('audit.keywords.update', $project) }}">
+            @csrf @method('PATCH')
+            <x-crawls.panel tone="success" icon="search" :title="__('Target Keywords')" :subtitle="__('The search terms your website should rank for, one per line. The audit checks that a page whose address contains a keyword also uses it in its title and main heading.')">
+                <label for="keywords" class="sr-only">{{ __('Target keywords') }}</label>
+                <textarea id="keywords" name="keywords" rows="6" maxlength="10000" class="input w-full" aria-describedby="keywords-help keywords-error" placeholder="{{ __("web design
+seo audit") }}">{{ old('keywords', implode("
+", $keywords)) }}</textarea>
+                <p id="keywords-help" class="mt-1 text-xs text-muted">{{ __('Up to :n keywords, 120 characters each.', ['n' => $maxKeywords]) }}</p>
+                <p id="keywords-error" class="mt-1 min-h-5 text-sm font-medium text-danger" role="alert">{{ $errors->first('keywords') }}</p>
+                <x-primary-button class="mt-2">{{ __('Save keywords') }}</x-primary-button>
+            </x-crawls.panel>
+        </form>
     </div>
 </x-app-layout>

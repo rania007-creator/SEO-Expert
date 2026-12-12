@@ -135,7 +135,7 @@ class TechnicalRulesTest extends TestCase
         $crawl = $this->completedCrawl();
         $this->addPage($crawl, '/map', ['blocked_by_robots' => true, 'status_code' => null, 'in_sitemap' => true]);
         $this->addPage($crawl, '/linked', ['blocked_by_robots' => true, 'status_code' => null, 'inbound_links' => 2]);
-        $this->addPage($crawl, '/private', ['blocked_by_robots' => true, 'status_code' => null]);
+        $this->addPage($crawl, '/private', ['blocked_by_robots' => true, 'status_code' => null, 'inbound_links' => 0]);
         $this->addPage($crawl, '/open', ['in_sitemap' => true]);
 
         $this->assertSame(['/linked', '/map'], $this->paths($this->evaluate(BlockedByRobotsRule::class, $crawl), $crawl));
