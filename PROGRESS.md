@@ -83,15 +83,34 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (tabs, filters, menu, drawer, Esc, validation, states, roles; no console errors besides the expected 403 on unverified projects); no manual click-through |
 | **Not wired (needs backend)** | Generate recommendations, Export CSV, Save brief, Send to Action Center (Module 9), Add link to page (Module 10); all AI processing |
 
+**Module 9 — SEO Action Center and Approval (frontend only, 2026-12-13, branch `main` working tree, not committed):**
+
+| Aspect | Module 9 — SEO Action Center |
+|---|---|
+| Route and sidebar link | Done: `/projects/{project}/actions`, sidebar "Action Center" (SEO tools group) |
+| Project-less entry page | Done: `/actions` (access empty state, redirect or picker) |
+| Implemented UI | Overview (integration notice, KPIs, status chart, approval queue), Actions table (status chips, filters, sort, pagination, bulk bar for low risk only), Board (one column per status), Activity, Approval rules (display only); detail drawer with current vs proposed diff, evidence, timeline, comments; approve / high-risk CONFIRM dialog / reject / edit / schedule / assign / complete / retry / reopen dialogs |
+| Data | Mock (`mock.php`, labelled on the page): 16 actions in all 8 statuses. **Nothing is persisted, approved or executed** |
+| Frontend interactions | Done (browser only): all decisions above with validation, role and status rules (viewer read-only; editor edits and assigns; owner and SEO manager decide), edit-after-approval cancels approval, preview states (no actions, four roles). Edits are lost on reload |
+| Responsive design | Checked in headless Chrome at 1440, 820 and 390 px: no horizontal page overflow on any of the five tabs |
+| Light and dark theme | Checked in headless Chrome (screenshots of tabs, drawer and dialog in both themes) |
+| Automated checks | Feature tests (render, sidebar, guests and non-members, entry page, read-only, sample-data shape), authorization-matrix row |
+| Integration | Sidebar, project switcher, project policies and the Module 5 chart wrapper reused; no existing module changed |
+| Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (20 state-transition and validation checks, tabs, drawer, modal, no console errors); no manual click-through |
+| **Not wired (needs backend)** | Everything real: action creation, `ActionWorkflow`, approval and high-risk token, schedule, assign, comments, history, audit, notifications, execution contract, CSV export |
+
+Backend written for Module 9 itself: none. Module 9 checklist items (M9.1–M9.10) stay unticked; the summary table is unchanged. See `docs/MODULE9_FRONTEND.md`.
+
 **Sidebar consistency update (frontend only, 2026-12-13, not committed):** the shared sidebar (`layouts/sidebar.blade.php`, used by Project Owner, SEO Manager, Editor, Viewer and by the Super Admin on non-admin pages) now matches the Super Admin sidebar: same background, logo with "Workspace" subtitle, collapse/expand button (same behaviour and same saved choice), grouped section headings (Dashboard, Workspace, SEO tools, Administration for Super Admin only), item size and spacing, blue active item, hover, scrollbar, and a bottom profile card (avatar, name, role, link to the existing profile page). Items, routes, role visibility and active rules are unchanged; the decorative chart was removed to match. `layouts/app.blade.php` only switched its `x-data` to the new `appShell()`. The Super Admin layout was not touched. Checked in headless Chrome as Owner, SEO Manager, Editor, Viewer and Super Admin at 1440, 820 and 390 px (light and dark, collapse, short-height scroll, active item on several pages): no console errors besides the expected 403 on unverified projects. Full suite 1375 passed.
 
 Backend written for Module 8 itself: none. Module 8 checklist items (M8.1–M8.11 backend) stay unticked; the summary table is unchanged. See `docs/MODULE8_FRONTEND.md`.
 
-What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
+What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `RecommendationsPreviewController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
 Last verified: full suite 1375 passed (2026-12-13); Pint clean on the Module 8 PHP files.
 
 ## Current focus
+- Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
 - Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
