@@ -142,6 +142,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [ ] M5.G composer check green; committed; merged to main; tag pushed
 
 ## Module 6 — Keyword, Ranking and Opportunity Analysis
+> Frontend preview only (sample data, see docs/MODULE6_FRONTEND.md). Nothing below is ticked: the backend is not built.
 - [ ] M6.1 Migrations/models
 - [ ] M6.2 Keyword ingestion
 - [ ] M6.3 Ranking history

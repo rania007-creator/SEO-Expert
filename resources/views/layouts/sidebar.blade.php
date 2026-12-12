@@ -18,12 +18,17 @@
             // Always listed (like Team): the link opens the crawls of the project being worked on, the only project, or a project picker.
             // Access is still enforced per project by the policies and middleware on every crawl route.
             $items[] = ['label' => 'Crawl & Audit', 'icon' => 'search', 'route' => 'crawls.overview', 'active' => ['crawls.*', 'audit.*']];
-            // Module 5 (Google Data): opens the current (or only) project's Google page; without one, the project list so a project can be picked.
+            // Module 5 (Google Data): opens the current (or only) project's Google page; without one, the entry page (access empty state or project picker).
+            // A Super Admin is never a project member and keeps going to the project list, as before.
             $googleProjects = \App\Models\Project::query()->visibleTo(auth()->user())->get(['projects.id']);
             $googleTarget = $googleProjects->firstWhere('id', session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY)) ?? ($googleProjects->count() === 1 ? $googleProjects->first() : null);
             $items[] = $googleTarget
                 ? ['label' => 'Google Data', 'icon' => 'chart', 'route' => 'google.index', 'params' => ['project' => $googleTarget->id], 'active' => 'google.*']
-                : ['label' => 'Google Data', 'icon' => 'chart', 'route' => 'projects.index', 'active' => 'google.*'];
+                : ['label' => 'Google Data', 'icon' => 'chart', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'google.overview', 'active' => 'google.*'];
+            // Module 6 (Keywords, static preview): same target rules as Google Data.
+            $items[] = $googleTarget
+                ? ['label' => 'Keywords', 'icon' => 'search', 'route' => 'keywords.index', 'params' => ['project' => $googleTarget->id], 'active' => 'keywords.*']
+                : ['label' => 'Keywords', 'icon' => 'search', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'keywords.overview', 'active' => 'keywords.*'];
             if (auth()->user()->is_super_admin) {
                 // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
                 $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];
