@@ -47,6 +47,13 @@
             $items[] = $googleTarget
                 ? ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => 'actions.index', 'params' => ['project' => $googleTarget->id], 'active' => 'actions.*']
                 : ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'actions.overview', 'active' => 'actions.*'];
+            // Module 12 (SEO Dashboard and Reports, static preview): same target rules as Google Data.
+            $items[] = $googleTarget
+                ? ['label' => 'SEO Dashboard', 'icon' => 'home', 'route' => 'seo-dashboard.index', 'params' => ['project' => $googleTarget->id], 'active' => 'seo-dashboard.*']
+                : ['label' => 'SEO Dashboard', 'icon' => 'home', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'seo-dashboard.overview', 'active' => 'seo-dashboard.*'];
+            $items[] = $googleTarget
+                ? ['label' => 'Reports', 'icon' => 'document', 'route' => 'reports.index', 'params' => ['project' => $googleTarget->id], 'active' => 'reports.*']
+                : ['label' => 'Reports', 'icon' => 'document', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'reports.overview', 'active' => 'reports.*'];
             if (auth()->user()->is_super_admin) {
                 // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
                 $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];
@@ -64,7 +71,7 @@
         {{-- Visual grouping only: every item keeps its own route, visibility rule and active rule. --}}
         @php
             $sectionOf = ['Dashboard' => 'Dashboard', 'Projects' => 'Workspace', 'Team' => 'Workspace',
-                'Crawl & Audit' => 'SEO tools', 'Google Data' => 'SEO tools', 'Keywords' => 'SEO tools', 'Competitors & Gaps' => 'SEO tools', 'AI Assistant' => 'SEO tools', 'Action Center' => 'SEO tools'];
+                'Crawl & Audit' => 'SEO tools', 'Google Data' => 'SEO tools', 'Keywords' => 'SEO tools', 'Competitors & Gaps' => 'SEO tools', 'AI Assistant' => 'SEO tools', 'Action Center' => 'SEO tools', 'SEO Dashboard' => 'SEO tools', 'Reports' => 'SEO tools'];
             $groups = ['Dashboard' => [], 'Workspace' => [], 'SEO tools' => [], 'Administration' => []];
             foreach ($items as $item) {
                 $item['is_active'] = request()->routeIs($item['active']) && ! request()->routeIs($item['except'] ?? []);
