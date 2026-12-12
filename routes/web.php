@@ -25,6 +25,8 @@ use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Integrations\GooglePreviewController;
+use App\Http\Controllers\Integrations\ProjectEntryController;
+use App\Http\Controllers\Keywords\KeywordsPreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -46,6 +48,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/team', [TeamController::class, 'overview'])->name('team.index');
     Route::get('/crawls', [CrawlController::class, 'overview'])->name('crawls.overview');
+    // Project-less entry pages of the Google Data and Keywords sidebar links: redirect, access empty state or project picker.
+    Route::get('/google', [ProjectEntryController::class, 'google'])->name('google.overview');
+    Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -56,6 +61,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Module 5 (static frontend preview, owner-approved): renders sample data only, reads no data.
         Route::get('/google', GooglePreviewController::class)->middleware('project.verified')->name('google.index');
+
+        // Module 6 (static frontend preview): renders sample data only, reads no data.
+        Route::get('/keywords', KeywordsPreviewController::class)->middleware('project.verified')->name('keywords.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
