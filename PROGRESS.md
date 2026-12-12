@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 37%** (85 / 224 tasks) [#######.............]
+**Overall progress: 38%** (86 / 225 tasks) [#######.............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -22,17 +22,44 @@
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
 | Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
-| Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 17/20 |
+| Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-11 11:31 UTC_
+_Last recalculated: 2026-12-12 16:52 UTC_
 
 <!-- PROGRESS:END -->
 
+## Frontend Implementation Progress (separate from the overall percentage)
+This section tracks **static UI previews built on mock data** for modules whose backend is not built. It is **not** part of the checklist, is **never added to** the overall percentage above, and no task is counted twice: the Module 5 and 6 checklist items stay unticked because each needs backend work. Update it whenever UI work changes.
+
+Legend: Done = built and covered by a test or check. Mock = runs on sample data only. Not done = not started or not verified.
+
+| Aspect | Module 5 — Google Data | Module 6 — Keywords |
+|---|---|---|
+| Route and sidebar link | Done: `/projects/{project}/google`, sidebar "Google Data" | Done: `/projects/{project}/keywords`, sidebar "Keywords" |
+| Project-less entry page | Done: `/google` (access empty state, redirect or picker) | Done: `/keywords` (same) |
+| Implemented UI | Search Console explorer, Analytics, Connection and property selection, sync history, disconnect dialog, page-detail panel | Overview, keyword table, keyword detail, opportunities (5 types), add keyword, CSV import |
+| Data | Mock (`mock.php`, seeded sample data, labelled on the page) | Mock (`mock.php`, labelled on the page) |
+| Frontend interactions | Done (browser only): date range and compare, tabs, filter, sort, paginate, property selection, preview states and roles | Done (browser only): tabs, date range, search, filters, sort, paginate, detail drawer, intent override, track, tags, add and import with validation. Edits are lost on reload |
+| Responsive design | Built with the existing responsive patterns; **not verified** in a browser | Built with the existing responsive patterns; **not verified** in a browser |
+| Light and dark theme | Uses design tokens; **not verified** in a browser | Uses design tokens; design-system test passes; **not verified** in a browser |
+| Automated checks | Authorization-matrix row | Feature tests (render, roles, guests), authorization-matrix row, 26 script-logic checks run in Node on 2026-12-12 |
+| Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
+| Browser QA | **Not done** | **Not done** |
+| Remaining UI work | Browser QA at desktop, tablet and mobile; place the page-detail and crawl-problem panels in the existing pages (needs approval) | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
+| **Not wired (needs backend)** | Connect, Reconnect, Sync now, Disconnect, Save properties, CSV export | Export CSV, Connect provider, Create recommendation |
+
+What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `ProjectEntryController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
+
+Last verified: full suite 1349 passed, Pint and PHPStan clean (2026-12-12).
+
 ## Current focus
-- Module 5 — **frontend only** (static screens with sample data), started 2026-12-12 at the user's instruction. The Module 5 backend is not started and not approved. See the Module 5 section and `docs/MODULE5_FRONTEND.md`.
-- Module A1 — Platform Administration (built early at the user's request) | Branch: module/A1-platform-administration | Started: 2026-12-11. Module 4 still has M4.Q and M4.G open.
-- Module: 2 — Website Verification and Crawler | Branch: module/02-verification-crawler | Started: 2026-12-03
+- Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
+- Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
+- Module 5 — frontend done (static); backend not started and not approved.
+- Module 4 — implemented and merged to main, but M4.Q (manual QA) and M4.G (composer check, tag) are still open.
+- Module A1 — implemented and merged to main (PR #1); A1.5 (Super Admin profile tests), A1.Q (browser QA) and A1.G (tag) still open.
+- Requested, not started: email service for the places that need it (needs the owner's decision on backend changes, mail driver and which events).
 
 ## Module 0 — Setup
 - [x] M0.1 Prerequisites verified and recorded in docs/ENVIRONMENT.md
@@ -116,7 +143,7 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [ ] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
-> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only), opened from the new sidebar link "Google Data". That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
+> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only), opened from the sidebar link "Google Data" (`/google` is the project-less entry page: access empty state, redirect or picker). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
 >
 > | Frontend piece | State |
 > |---|---|
@@ -142,7 +169,16 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [ ] M5.G composer check green; committed; merged to main; tag pushed
 
 ## Module 6 — Keyword, Ranking and Opportunity Analysis
-> Frontend preview only (sample data, see docs/MODULE6_FRONTEND.md). Nothing below is ticked: the backend is not built.
+> **Frontend status (static, sample data):** the Module 6 screens are built but **not connected to any backend**, reachable at `/projects/{project}/keywords` through one owner-approved read-only preview route (`KeywordsPreviewController`, no queries), opened from the sidebar link "Keywords". Nothing below is ticked because every item needs backend work; M6.8 (UI) is only built as static UI. See `docs/MODULE6_FRONTEND.md`.
+>
+> | Frontend piece | State |
+> |---|---|
+> | Overview (KPI cards, trend and distribution charts, movers, top opportunities) | Built, sample data |
+> | Keyword table (search, filters, sort, pagination, sparkline) | Built, sample data |
+> | Keyword detail (history chart, ranking URLs, related keywords, intent override, tags, tracking) | Built, edits kept in the browser only |
+> | Opportunities (5 types, priority, evidence, estimated gain) | Built, sample data |
+> | Add keyword, CSV import | Built, validated in the browser, nothing saved |
+> | Export CSV, Connect provider, Create recommendation | **Not wired** (backend pending, not approved) |
 - [ ] M6.1 Migrations/models
 - [ ] M6.2 Keyword ingestion
 - [ ] M6.3 Ranking history
@@ -288,8 +324,8 @@ _Last recalculated: 2026-12-11 11:31 UTC_
 - [x] A1.T Tests written and all passing (93 new tests; full suite 1259 passed)
 - [x] A1.U Super Admin portal UI round (2026-12-12): admin layout with collapsible grouped sidebar, notification bell and page, registration approval (pending/approve/reject, enforced at sign-in and per request), user Manage/Inactive dialogs, confirmation dialogs instead of browser confirms, plan cards + Create plan dialog, grouped settings dialogs with one Save and no secrets, All projects Active/Inactive switch + summary dialog, labelled auto-submit filters with Reset and audit date validation, readable audit details, Alert settings page, back links. Subdomains/portals NOT built (documented in docs/ADMIN.md). Suite 1278 passed; Pint and PHPStan clean. Browser visual QA NOT done.
 - [ ] A1.Q Manual QA checklist executed and defects fixed (not done: needs a browser run)
-- [x] A1.D Docs updated (docs/ADMIN.md, DECISIONS, TRACEABILITY, README; module report to be written at milestone)
-- [ ] A1.G composer check green; committed; merged to main; tag pushed (Pint and PHPStan clean, suite green; NOT committed yet)
+- [x] A1.D Docs updated (docs/ADMIN.md, DECISIONS, TRACEABILITY, README, docs/module-reports/module-a1.md)
+- [ ] A1.G composer check green; committed; merged to main; tag pushed (committed and merged to main via PR #1; Pint, PHPStan and suite green; the milestone tag is not pushed yet)
 
 ## Module 14 — Final Integration and Release
 - [ ] M14.1 Full clean install from scratch on a fresh clone (README steps only)

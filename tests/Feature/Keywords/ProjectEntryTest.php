@@ -18,7 +18,7 @@ class ProjectEntryTest extends TestCase
 {
     use CreatesProjects, RefreshDatabase;
 
-    private const EMPTY = "You don&#039;t have access to any projects yet.";
+    private const EMPTY = 'You don&#039;t have access to any projects yet.';
 
     /** @return array<string, array{0: string, 1: string, 2: string}> */
     public static function cases(): array
