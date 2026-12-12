@@ -29,6 +29,10 @@
             $items[] = $googleTarget
                 ? ['label' => 'Keywords', 'icon' => 'search', 'route' => 'keywords.index', 'params' => ['project' => $googleTarget->id], 'active' => 'keywords.*']
                 : ['label' => 'Keywords', 'icon' => 'search', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'keywords.overview', 'active' => 'keywords.*'];
+            // Module 7 (Competitors & Gaps, static preview): same target rules as Google Data.
+            $items[] = $googleTarget
+                ? ['label' => 'Competitors & Gaps', 'icon' => 'users', 'route' => 'competitors.index', 'params' => ['project' => $googleTarget->id], 'active' => 'competitors.*']
+                : ['label' => 'Competitors & Gaps', 'icon' => 'users', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'competitors.overview', 'active' => 'competitors.*'];
             if (auth()->user()->is_super_admin) {
                 // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
                 $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];
