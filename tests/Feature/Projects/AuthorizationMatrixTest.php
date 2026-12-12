@@ -41,6 +41,7 @@ class AuthorizationMatrixTest extends TestCase
         'keywords' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'competitors' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'recommendations' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'actions' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'leave' => ['POST', ['owner' => 302, 'seo_manager' => 302, 'editor' => 302, 'viewer' => 302, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
     ];
 
@@ -87,6 +88,7 @@ class AuthorizationMatrixTest extends TestCase
             'keywords' => ["$base/keywords", []],
             'competitors' => ["$base/competitors", []],
             'recommendations' => ["$base/recommendations", []],
+            'actions' => ["$base/actions", []],
         };
 
         $user = match ($actor) {
@@ -112,7 +114,7 @@ class AuthorizationMatrixTest extends TestCase
     {
         $covered = ['projects.show', 'projects.edit', 'projects.update', 'projects.destroy', 'projects.team', 'projects.team.invite',
             'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave',
-            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index']; // Module 5, 6, 7 and 8 static preview routes (sample data)
+            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index']; // Module 5, 6, 7, 8 and 9 static preview routes (sample data)
         // Module 2 routes are covered by tests/Feature/Crawler/CrawlAuthorizationMatrixTest.php.
         $covered = array_merge($covered, CrawlAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 3 routes are covered by tests/Feature/Audit/AuditAuthorizationMatrixTest.php.

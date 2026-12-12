@@ -43,6 +43,10 @@
             $items[] = $googleTarget
                 ? ['label' => 'AI Assistant', 'icon' => 'pencil', 'route' => 'recommendations.index', 'params' => ['project' => $googleTarget->id], 'active' => 'recommendations.*']
                 : ['label' => 'AI Assistant', 'icon' => 'pencil', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'recommendations.overview', 'active' => 'recommendations.*'];
+            // Module 9 (SEO Action Center, static preview): same target rules as Google Data.
+            $items[] = $googleTarget
+                ? ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => 'actions.index', 'params' => ['project' => $googleTarget->id], 'active' => 'actions.*']
+                : ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'actions.overview', 'active' => 'actions.*'];
             if (auth()->user()->is_super_admin) {
                 // Module A1: platform administration (Super Admin only; EnsureSuperAdmin enforces access).
                 $items[] = ['label' => 'Administration', 'icon' => 'shield-check', 'route' => 'admin.home', 'active' => 'admin.home'];
@@ -60,7 +64,7 @@
         {{-- Visual grouping only: every item keeps its own route, visibility rule and active rule. --}}
         @php
             $sectionOf = ['Dashboard' => 'Dashboard', 'Projects' => 'Workspace', 'Team' => 'Workspace',
-                'Crawl & Audit' => 'SEO tools', 'Google Data' => 'SEO tools', 'Keywords' => 'SEO tools', 'Competitors & Gaps' => 'SEO tools', 'AI Assistant' => 'SEO tools'];
+                'Crawl & Audit' => 'SEO tools', 'Google Data' => 'SEO tools', 'Keywords' => 'SEO tools', 'Competitors & Gaps' => 'SEO tools', 'AI Assistant' => 'SEO tools', 'Action Center' => 'SEO tools'];
             $groups = ['Dashboard' => [], 'Workspace' => [], 'SEO tools' => [], 'Administration' => []];
             foreach ($items as $item) {
                 $item['is_active'] = request()->routeIs($item['active']) && ! request()->routeIs($item['except'] ?? []);

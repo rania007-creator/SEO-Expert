@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Actions\ActionCenterPreviewController;
 use App\Http\Controllers\Admin\AdminAlertController;
 use App\Http\Controllers\Admin\AdminAuditController;
 use App\Http\Controllers\Admin\AdminHomeController;
@@ -55,6 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
     Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
     Route::get('/recommendations', [ProjectEntryController::class, 'recommendations'])->name('recommendations.overview');
+    Route::get('/actions', [ProjectEntryController::class, 'actions'])->name('actions.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -74,6 +76,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Module 8 (static frontend preview): renders sample data only, reads no data, calls no AI provider.
         Route::get('/recommendations', RecommendationsPreviewController::class)->middleware('project.verified')->name('recommendations.index');
+
+        // Module 9 (static frontend preview): renders sample data only, reads no data, approves and executes nothing.
+        Route::get('/actions', ActionCenterPreviewController::class)->middleware('project.verified')->name('actions.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
