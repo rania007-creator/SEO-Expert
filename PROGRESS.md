@@ -67,11 +67,32 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Browser QA | Partial: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
 | **Not wired (needs backend)** | Refresh crawl / Refresh all, Export CSV, Connect provider, Create recommendation |
 
+**Module 8 — AI Recommendation and Content Assistant (frontend only, 2026-12-13, branch `module/M7-competitors-frontend`, not committed):**
+
+| Aspect | Module 8 — AI Recommendations & Content Assistant |
+|---|---|
+| Route and sidebar link | Done: `/projects/{project}/recommendations`, sidebar "AI Assistant" |
+| Project-less entry page | Done: `/recommendations` (access empty state, redirect or picker) |
+| Implemented UI | Overview (KPIs, 2 charts, quick wins, sources), Recommendations (table, filters, detail drawer, row menu), Content assistant (brief form with validation, sample result, copy), Internal linking, Search intent (rule vs AI label), Usage & privacy |
+| Data | Mock (`mock.php`, labelled on the page). The assistant result is a fixed browser-side template; **no AI is called** |
+| Frontend interactions | Done (browser only): tabs, search, filters, sort, paginate, accept / done / dismiss / reopen, brief generation with validation, link decisions, intent choice, preview states (nothing generated, AI off, limit reached) and roles. Edits are lost on reload |
+| Responsive design | Checked in headless Chrome at 1440, 820 and 390 px: no horizontal page overflow on any of the six tabs |
+| Light and dark theme | Checked in headless Chrome (screenshots of every tab in both themes) |
+| Automated checks | Feature tests (render, sidebar, guests and non-members, entry page, sample-data shape), authorization-matrix row |
+| Integration | Sidebar, project switcher, project policies and the Module 5 chart wrapper reused; no existing module changed |
+| Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (tabs, filters, menu, drawer, Esc, validation, states, roles; no console errors besides the expected 403 on unverified projects); no manual click-through |
+| **Not wired (needs backend)** | Generate recommendations, Export CSV, Save brief, Send to Action Center (Module 9), Add link to page (Module 10); all AI processing |
+
+**Sidebar consistency update (frontend only, 2026-12-13, not committed):** the shared sidebar (`layouts/sidebar.blade.php`, used by Project Owner, SEO Manager, Editor, Viewer and by the Super Admin on non-admin pages) now matches the Super Admin sidebar: same background, logo with "Workspace" subtitle, collapse/expand button (same behaviour and same saved choice), grouped section headings (Dashboard, Workspace, SEO tools, Administration for Super Admin only), item size and spacing, blue active item, hover, scrollbar, and a bottom profile card (avatar, name, role, link to the existing profile page). Items, routes, role visibility and active rules are unchanged; the decorative chart was removed to match. `layouts/app.blade.php` only switched its `x-data` to the new `appShell()`. The Super Admin layout was not touched. Checked in headless Chrome as Owner, SEO Manager, Editor, Viewer and Super Admin at 1440, 820 and 390 px (light and dark, collapse, short-height scroll, active item on several pages): no console errors besides the expected 403 on unverified projects. Full suite 1375 passed.
+
+Backend written for Module 8 itself: none. Module 8 checklist items (M8.1–M8.11 backend) stay unticked; the summary table is unchanged. See `docs/MODULE8_FRONTEND.md`.
+
 What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
-Last verified: full suite 1349 passed, Pint and PHPStan clean (2026-12-12).
+Last verified: full suite 1375 passed (2026-12-13); Pint clean on the Module 8 PHP files.
 
 ## Current focus
+- Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
 - Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.

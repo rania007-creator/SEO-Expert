@@ -33,6 +33,7 @@ use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
 use App\Http\Controllers\Projects\VerificationController;
+use App\Http\Controllers\Recommendations\RecommendationsPreviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -53,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/google', [ProjectEntryController::class, 'google'])->name('google.overview');
     Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
     Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
+    Route::get('/recommendations', [ProjectEntryController::class, 'recommendations'])->name('recommendations.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -69,6 +71,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Module 7 (static frontend preview): renders sample data only, reads no data.
         Route::get('/competitors', CompetitorsPreviewController::class)->middleware('project.verified')->name('competitors.index');
+
+        // Module 8 (static frontend preview): renders sample data only, reads no data, calls no AI provider.
+        Route::get('/recommendations', RecommendationsPreviewController::class)->middleware('project.verified')->name('recommendations.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])

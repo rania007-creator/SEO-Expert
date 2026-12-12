@@ -5,7 +5,7 @@
     </head>
     <body class="font-sans">
         <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-surface focus:p-2 focus:text-ink">{{ __('Skip to content') }}</a>
-        <div x-data="{ sidebar: false }" class="min-h-screen lg:flex">
+        <div x-data="appShell()" class="min-h-screen lg:flex">
             @include('layouts.sidebar')
 
             <div class="flex min-w-0 flex-1 flex-col">
