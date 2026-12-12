@@ -129,6 +129,19 @@ What is real versus mock: only the routes, the controllers that render the pages
 
 Last verified: full suite 1417 passed (2026-12-13).
 
+**Main Dashboard redesign (user-level workspace overview, frontend only, 2026-12-13, branch `main` working tree, not committed):** the sidebar "Dashboard" page (`/dashboard`) no longer shows the project list. It is a workspace overview across every project the user can access, with no project selection needed. Not the per-project SEO Dashboard (unchanged).
+
+| Aspect | Main Dashboard |
+|---|---|
+| Sections | Summary cards (projects, keywords, average position, competitors, audits, pending recommendations, pending approvals, completed actions, reports, alerts), organic performance chart (clicks / impressions, table view), SEO health by project, keyword rankings (improved / declined, average position), compact projects table, needs-attention list, alerts, recent activity, quick actions, recent reports |
+| Real data | Project list: name, domain, verification, your role, links (same `Project::visibleTo` rule as the project list; other users' projects never appear). The "Website not verified yet" task (owners only) |
+| Sample data | Every SEO figure, trend, alert, activity and report (`resources/views/dashboard/mock.php`), derived only from the user's accessible projects, labelled Sample on the page. Nothing calculated, saved or sent |
+| States | Empty workspace, loading, error (preview switch), no verified project (performance unavailable), per-list empty states |
+| Routing change | `DashboardController` now returns the new view (it used to call `ProjectController::index`). Same Super Admin redirect and same "All projects" session reset. No other backend file touched |
+| Checks | `MainDashboardTest` (7 tests), full suite 1424 passed. Headless Chrome as owner and viewer: desktop, tablet, mobile, light and dark, no horizontal overflow, no script errors, every link opened, preview switches work |
+| UI round 2 (2026-12-13) | Bottom row rebalanced: Recent activity 5/12, Quick actions and Recent reports stacked in a wider 7/12 column (stacked full width below 1280 px); quick actions are an even two-column grid with icon tiles, no clipped labels. Row actions of the projects table, Needs attention, Alerts and Recent reports now use the existing three-dot menu (fixed-position, never clipped; same actions as before: Open project / SEO Dashboard / Open / Verify / Review); projects table heading is now "Actions". Activity lines keep their inline "Open" link. Frontend view only. Checked in headless Chrome at 1440, 1100, 820 and 390 px, light and dark: no overflow, no console errors, all 10 menus open on top, stay on screen and close with Esc |
+| Limitations | Quick-action entry links open an unverified project and get its existing 403 (the viewer demo account has only an unverified project). No manual click-through in a signed-in desktop session. Figures stay sample until the reporting backend exists |
+
 ## Current focus
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
