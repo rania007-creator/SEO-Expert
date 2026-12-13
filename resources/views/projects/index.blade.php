@@ -1,9 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <x-page-header :title="__('Projects')" :subtitle="__('Manage and track your SEO projects')" icon="folder">
-            @can('create', \App\Models\Project::class)
-                <a href="{{ route('projects.create') }}" class="btn-primary"><x-icon name="plus" class="h-5 w-5" />{{ __('New project') }}</a>
-            @endcan
+            <x-create-project-button />
         </x-page-header>
     </x-slot>
 
