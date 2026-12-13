@@ -31,9 +31,7 @@
 <x-app-layout>
     <x-slot name="header">
         <x-page-header :title="__('Dashboard')" :subtitle="__('Your workspace across all projects')" icon="home">
-            @can('create', \App\Models\Project::class)
-                <a href="{{ route('projects.create') }}" class="btn-primary"><x-icon name="plus" class="h-5 w-5" />{{ __('New project') }}</a>
-            @endcan
+            <x-create-project-button />
         </x-page-header>
     </x-slot>
 
