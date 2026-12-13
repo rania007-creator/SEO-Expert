@@ -137,9 +137,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
-    Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
-    Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 });
+
+// Manual invitation link: public on purpose (the invited person has no account yet); the unguessable single-use token is the credential.
+Route::get('/invitations/{token}', [InvitationController::class, 'show'])->middleware('throttle:60,1')->name('invitations.show');
+Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->middleware('throttle:20,1')->name('invitations.accept');
 
 // Module A1: platform administration. Every route here needs a signed-in, verified Super Admin; it never opens /projects/{project}.
 // Only the project-summary and audit pages are reachable for projects, and neither has a write route.

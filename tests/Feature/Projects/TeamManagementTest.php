@@ -5,7 +5,6 @@ namespace Tests\Feature\Projects;
 use App\Enums\Role;
 use App\Exceptions\InvitationException;
 use App\Exceptions\LastOwnerException;
-use App\Mail\ProjectInvitationMail;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
@@ -15,7 +14,6 @@ use App\Services\Access\InvitationService;
 use App\Services\Access\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesProjects;
 use Tests\TestCase;
 
@@ -36,21 +34,14 @@ class TeamManagementTest extends TestCase
     /** Sends an invitation through the real endpoint and returns [invitation, plain token]. */
     private function invite(string $email, string $role = 'editor'): array
     {
-        Mail::fake();
-        $this->actingAs($this->owner)->post("/projects/{$this->project->id}/team/invitations", ['email' => $email, 'role' => $role])
-            ->assertSessionHasNoErrors();
-
-        $token = null;
-        Mail::assertSent(ProjectInvitationMail::class, function (ProjectInvitationMail $mail) use (&$token) {
-            $token = basename(parse_url($mail->acceptUrl, PHP_URL_PATH));
-
-            return true;
-        });
+        $response = $this->actingAs($this->owner)->post("/projects/{$this->project->id}/team/invitations", ['email' => $email, 'role' => $role])
+            ->assertSessionHasNoErrors()->assertSessionHas('invitation_link');
+        $token = basename(parse_url(session('invitation_link.url'), PHP_URL_PATH));
 
         return [ProjectInvitation::where('email', mb_strtolower($email))->latest('id')->firstOrFail(), $token];
     }
 
-    public function test_invite_sends_mail_stores_hashed_single_use_token_for_seven_days(): void
+    public function test_invite_shows_link_stores_hashed_single_use_token_for_seven_days(): void
     {
         Carbon::setTestNow('2026-07-01 10:00:00');
 
@@ -128,27 +119,22 @@ class TeamManagementTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/invitations/does-not-exist')->assertSessionHas('error');
     }
 
-    public function test_guest_is_sent_to_login_when_opening_an_invitation(): void
+    public function test_guest_sees_the_registration_form_when_opening_an_invitation(): void
     {
         [, $token] = $this->invite('invitee@example.com');
         auth()->logout();
 
-        $this->get("/invitations/$token")->assertRedirect('/login');
+        $this->get("/invitations/$token")->assertOk()->assertSee('Confirm Password')->assertSee('invitee@example.com');
     }
 
     public function test_resend_issues_new_token_and_invalidates_old_one(): void
     {
         [$invitation, $oldToken] = $this->invite('invitee@example.com');
-        Mail::fake();
 
-        $this->actingAs($this->owner)->post("/projects/{$this->project->id}/team/invitations/{$invitation->id}/resend")->assertSessionHas('success');
-
-        $newToken = null;
-        Mail::assertSent(ProjectInvitationMail::class, function ($mail) use (&$newToken) {
-            $newToken = basename(parse_url($mail->acceptUrl, PHP_URL_PATH));
-
-            return true;
-        });
+        $this->actingAs($this->owner)->post("/projects/{$this->project->id}/team/invitations/{$invitation->id}/resend")
+            ->assertSessionHas('success')->assertSessionHas('invitation_link');
+        $newToken = basename(parse_url(session('invitation_link.url'), PHP_URL_PATH));
+        $this->assertNotSame($oldToken, $newToken);
         $invitee = User::factory()->create(['email' => 'invitee@example.com']);
         $this->actingAs($invitee)->post("/invitations/$oldToken")->assertSessionHas('error');
         $this->actingAs($invitee)->post("/invitations/$newToken")->assertSessionHasNoErrors();
@@ -181,7 +167,6 @@ class TeamManagementTest extends TestCase
 
     public function test_invitation_sending_is_limited_to_twenty_per_hour(): void
     {
-        Mail::fake();
         $url = "/projects/{$this->project->id}/team/invitations";
 
         for ($i = 0; $i < 20; $i++) {
@@ -324,5 +309,107 @@ class TeamManagementTest extends TestCase
 
         $this->actingAs($this->owner)->get("/projects/{$this->project->id}/team")
             ->assertOk()->assertSee($member->email)->assertSee('pending@example.com')->assertSee('Invite a team member');
+    }
+
+    // --- manual invitation link: Workflow A -------------------------------------------------------------
+
+    public function test_team_page_shows_the_link_modal_once_after_inviting(): void
+    {
+        $this->actingAs($this->owner)->post("/projects/{$this->project->id}/team/invitations", ['email' => 'new@example.com', 'role' => 'editor']);
+        $url = session('invitation_link.url');
+
+        $this->actingAs($this->owner)->get("/projects/{$this->project->id}/team")
+            ->assertOk()->assertSee('Email service is not connected yet. Therefore, this invitation link has been generated for manual sharing.', false)
+            ->assertSee($url, false)->assertSee('Copy link')->assertSee('Close');
+        $this->actingAs($this->owner)->get("/projects/{$this->project->id}/team")->assertDontSee($url, false);
+    }
+
+    public function test_guest_registers_through_the_link_joins_with_the_assigned_role_and_can_log_in(): void
+    {
+        [, $token] = $this->invite('New.Member@Example.com', 'seo_manager');
+        auth()->logout();
+
+        $this->get("/invitations/$token")->assertOk()->assertSee('new.member@example.com')->assertSee('Password');
+        $this->post("/invitations/$token", ['password' => 'Str0ngPassw0rd!', 'password_confirmation' => 'Str0ngPassw0rd!'])
+            ->assertRedirect(route('projects.show', $this->project));
+
+        $user = User::where('email', 'new.member@example.com')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(Role::SeoManager, $this->project->roleFor($user));
+        $this->assertSame('approved', $user->approval_status);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertFalse((bool) $user->is_super_admin);
+        $this->assertNotNull(ProjectInvitation::first()->accepted_at);
+
+        auth()->logout();
+        $this->post('/login', ['email' => 'new.member@example.com', 'password' => 'Str0ngPassw0rd!'])->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticated();
+    }
+
+    public function test_link_registration_rejects_weak_or_mismatched_passwords_and_ignores_posted_email_and_role(): void
+    {
+        [, $token] = $this->invite('invitee@example.com', 'viewer');
+        auth()->logout();
+
+        $this->post("/invitations/$token", ['password' => 'Str0ngPassw0rd!', 'password_confirmation' => 'different'])->assertSessionHasErrors('password');
+        $this->post("/invitations/$token", ['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
+        $this->assertSame(0, User::where('email', 'invitee@example.com')->count());
+
+        $this->post("/invitations/$token", ['password' => 'Str0ngPassw0rd!', 'password_confirmation' => 'Str0ngPassw0rd!',
+            'email' => 'attacker@example.com', 'role' => 'owner', 'name' => 'Evil']);
+        $this->assertSame(0, User::where('email', 'attacker@example.com')->count());
+        $this->assertSame(Role::Viewer, $this->project->roleFor(User::where('email', 'invitee@example.com')->firstOrFail()));
+    }
+
+    public function test_link_registration_fails_for_used_expired_revoked_and_unknown_links(): void
+    {
+        $body = ['password' => 'Str0ngPassw0rd!', 'password_confirmation' => 'Str0ngPassw0rd!'];
+
+        [, $used] = $this->invite('used@example.com');
+        auth()->logout();
+        $this->post("/invitations/$used", $body)->assertRedirect(route('projects.show', $this->project));
+        auth()->logout();
+        $this->post("/invitations/$used", $body)->assertSessionHas('error');
+        $this->get("/invitations/$used")->assertSee('invalid, expired or already used');
+        $this->assertSame(1, User::where('email', 'used@example.com')->count());
+
+        Carbon::setTestNow('2026-07-01 10:00:00');
+        [, $expired] = $this->invite('expired@example.com');
+        auth()->logout();
+        Carbon::setTestNow('2026-07-08 10:00:01');
+        $this->post("/invitations/$expired", $body)->assertSessionHas('error');
+        $this->get("/invitations/$expired")->assertSee('invalid, expired or already used');
+        Carbon::setTestNow();
+
+        [$inv, $revoked] = $this->invite('revoked@example.com');
+        $this->actingAs($this->owner)->delete("/projects/{$this->project->id}/team/invitations/{$inv->id}");
+        auth()->logout();
+        $this->post("/invitations/$revoked", $body)->assertSessionHas('error');
+
+        $this->post('/invitations/does-not-exist', $body)->assertSessionHas('error');
+        $this->assertSame(0, User::whereIn('email', ['expired@example.com', 'revoked@example.com'])->count());
+    }
+
+    public function test_existing_account_must_sign_in_instead_of_registering_through_the_link(): void
+    {
+        [, $token] = $this->invite('existing@example.com');
+        $existing = User::factory()->create(['email' => 'existing@example.com']);
+        auth()->logout();
+
+        $this->get("/invitations/$token")->assertOk()->assertSee('already exists')->assertDontSee('Confirm Password');
+        $this->post("/invitations/$token", ['password' => 'Str0ngPassw0rd!', 'password_confirmation' => 'Str0ngPassw0rd!'])->assertSessionHas('error');
+        $this->assertGuest();
+        $this->assertNull($this->project->roleFor($existing));
+    }
+
+    public function test_only_the_owner_gets_the_link_and_it_is_not_in_the_pending_list(): void
+    {
+        $editor = $this->userWithRole($this->project, Role::Editor);
+        $this->actingAs($editor)->post("/projects/{$this->project->id}/team/invitations", ['email' => 'x@example.com', 'role' => 'viewer'])->assertForbidden();
+        $this->assertSame(0, ProjectInvitation::count());
+
+        [, $token] = $this->invite('y@example.com');
+        $this->actingAs($this->owner)->get("/projects/{$this->project->id}/team")->assertSee($token, false); // the one-time modal
+        $this->actingAs($this->owner)->get("/projects/{$this->project->id}/team")->assertDontSee($token, false)->assertSee('y@example.com');
     }
 }

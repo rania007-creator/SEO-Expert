@@ -3,7 +3,6 @@
 namespace Tests\Security;
 
 use App\Enums\Role;
-use App\Mail\ProjectInvitationMail;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\ProjectUser;
@@ -142,16 +141,11 @@ class WebSecurityTest extends TestCase
 
     public function test_plain_invitation_token_is_never_stored(): void
     {
-        Mail::fake();
         $owner = User::factory()->create();
         $project = $this->createProject($owner);
         $this->actingAs($owner)->post("/projects/{$project->id}/team/invitations", ['email' => 'p@example.com', 'role' => 'viewer']);
-        $plain = null;
-        Mail::assertSent(ProjectInvitationMail::class, function ($mail) use (&$plain) {
-            $plain = basename(parse_url($mail->acceptUrl, PHP_URL_PATH));
-
-            return true;
-        });
+        $plain = basename(parse_url(session('invitation_link.url'), PHP_URL_PATH));
+        $this->assertSame(48, strlen($plain));
 
         foreach (DB::select('SHOW TABLES') as $row) {
             $table = array_values((array) $row)[0];
@@ -195,7 +189,7 @@ class WebSecurityTest extends TestCase
     public function test_guest_cannot_reach_any_authenticated_route(): void
     {
         $protected = ['/dashboard', '/projects', '/projects/create', '/projects/1', '/projects/1/settings', '/projects/1/team',
-            '/invitations/abc', '/admin/users', '/profile'];
+            '/admin/users', '/profile'];
 
         foreach ($protected as $url) {
             $this->get($url)->assertRedirect('/login');

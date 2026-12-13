@@ -184,39 +184,23 @@ class UltrareviewRegressionTest extends TestCase
         $this->assertStringContainsString('https://app.example/invitations/abc', $html, 'the real accept link is present');
     }
 
-    // --- invitation delivery failure --------------------------------------------------------------------
+    // --- manual invitation link (email is not connected) ------------------------------------------------
 
-    public function test_failed_mail_delivery_keeps_the_previous_link_working_on_resend(): void
+    public function test_inviting_and_regenerating_never_touch_the_mailer(): void
     {
         [$project, $owner] = $this->projectWithRole(Role::Owner);
         $this->actingAs($owner);
         Mail::fake();
-        $invitation = app(InvitationService::class)->invite($project, 'p@example.com', Role::Viewer, $owner);
+
+        $this->post("/projects/{$project->id}/team/invitations", ['email' => 'p@example.com', 'role' => 'viewer'])
+            ->assertSessionHasNoErrors()->assertSessionHas('invitation_link');
+        $invitation = ProjectInvitation::firstOrFail();
         $oldHash = $invitation->token_hash;
 
-        Mail::shouldReceive('to')->andReturnSelf();
-        Mail::shouldReceive('send')->andThrow(new \RuntimeException('smtp down'));
+        $this->post("/projects/{$project->id}/team/invitations/{$invitation->id}/resend")->assertSessionHas('invitation_link');
 
-        $this->post("/projects/{$project->id}/team/invitations/{$invitation->id}/resend")->assertSessionHas('error');
-
-        $this->assertSame($oldHash, $invitation->fresh()->token_hash, 'token rolled back with the failed send');
-    }
-
-    public function test_failed_mail_delivery_on_invite_leaves_no_revoked_or_phantom_invitation(): void
-    {
-        [$project, $owner] = $this->projectWithRole(Role::Owner);
-        $this->actingAs($owner);
-        Mail::fake();
-        $first = app(InvitationService::class)->invite($project, 'p@example.com', Role::Viewer, $owner);
-
-        Mail::shouldReceive('to')->andReturnSelf();
-        Mail::shouldReceive('send')->andThrow(new \RuntimeException('smtp down'));
-        $this->post("/projects/{$project->id}/team/invitations", ['email' => 'p@example.com', 'role' => 'editor'])
-            ->assertSessionHasErrors('email');
-
-        $this->assertNull($first->fresh()->revoked_at, 'the earlier pending invitation still works');
-        $this->assertSame(1, ProjectInvitation::count());
-        $this->assertSame(1, AuditLog::where('event', 'member.invited')->count(), 'no audit row for the failed send');
+        $this->assertNotSame($oldHash, $invitation->fresh()->token_hash, 'a new link replaces the old one');
+        Mail::assertNothingSent();
     }
 
     // --- audit robustness -------------------------------------------------------------------------------

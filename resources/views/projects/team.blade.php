@@ -1,5 +1,33 @@
 <x-app-layout>
     <x-slot name="header"><x-page-header :title="$project->name.' — '.__('Team')" :subtitle="__('Manage who can access this project')" icon="users" /></x-slot>
+    @if (session('invitation_link'))
+        @php($link = session('invitation_link'))
+        {{-- Email is not connected: the one-time link is shown here, to this Owner only, for manual sharing. --}}
+        <x-modal name="invitation-link" :show="true" maxWidth="lg" focusable>
+            <div class="space-y-4 p-6" x-data="{ copied: false, failed: false, copy() {
+                const url = this.$refs.url.value;
+                const done = () => { this.copied = true; this.failed = false; };
+                const fallback = () => { this.$refs.url.select(); try { document.execCommand('copy') ? done() : (this.failed = true); } catch (e) { this.failed = true; } };
+                if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(done, fallback); } else { fallback(); }
+            } }" role="dialog" aria-labelledby="invitation-link-title">
+                <h2 id="invitation-link-title" class="flex items-center gap-2 text-lg font-bold text-ink"><x-icon name="mail" class="h-5 w-5 text-action" />{{ __('Invitation link ready') }}</h2>
+                <div class="alert text-sm" style="--badge-color: var(--color-info)">
+                    {{ __('Email service is not connected yet. Therefore, this invitation link has been generated for manual sharing. Copy this link and share it with the intended team member to complete their registration and join your project.') }}
+                </div>
+                <p class="text-sm text-muted">{{ $link['email'] }} · {{ $link['role'] }} · {{ __('expires') }} {{ $link['expires'] }}</p>
+                <div>
+                    <label class="sr-only" for="invitation-link-url">{{ __('Invitation link') }}</label>
+                    <input id="invitation-link-url" x-ref="url" type="text" readonly class="input w-full font-mono text-xs" value="{{ $link['url'] }}" @focus="$event.target.select()">
+                </div>
+                <p x-show="copied" x-cloak class="flex items-center gap-2 text-sm font-medium text-success" role="status"><x-icon name="check-circle" class="h-5 w-5" />{{ __('Link copied to clipboard.') }}</p>
+                <p x-show="failed" x-cloak class="text-sm text-danger" role="alert">{{ __('Copy is not available in this browser. Select the link and copy it manually.') }}</p>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <x-primary-button type="button" @click="copy()">{{ __('Copy link') }}</x-primary-button>
+                    <x-secondary-button type="button" x-on:click="$dispatch('close')">{{ __('Close') }}</x-secondary-button>
+                </div>
+            </div>
+        </x-modal>
+    @endif
     <div class="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div class="card overflow-hidden">
             <div class="overflow-x-auto">
@@ -64,7 +92,7 @@
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm first:border-t-0 first:pt-0">
                     <div class="flex flex-wrap items-center gap-2 text-ink">{{ $inv->email }} <x-role-badge :role="$inv->role" /> <span class="text-muted">{{ __('expires') }} {{ $inv->expires_at->format('Y-m-d') }}</span></div>
                     <div class="flex gap-4">
-                        <form method="POST" action="{{ route('projects.team.resend', [$project, $inv]) }}">@csrf<button class="link">{{ __('Resend') }}</button></form>
+                        <form method="POST" action="{{ route('projects.team.resend', [$project, $inv]) }}">@csrf<button class="link">{{ __('New link') }}</button></form>
                         <form method="POST" action="{{ route('projects.team.revoke', [$project, $inv]) }}">@csrf @method('DELETE')<button class="font-medium text-danger hover:underline">{{ __('Revoke') }}</button></form>
                     </div>
                 </div>

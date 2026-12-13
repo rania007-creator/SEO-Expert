@@ -70,6 +70,18 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /**
+     * Email delivery is not connected, so a self-registered account could never click a verification link. A Super Admin's
+     * approval of the registration (decided_by is set) is the platform's own check of the person, so it satisfies the
+     * `verified` requirement. Pending and rejected accounts are never approved, so they gain nothing from this.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null
+            || ($this->approval_status === 'approved' && $this->approval_decided_by !== null);
+    }
+
+
     /** @return BelongsToMany<Project, $this, ProjectUser, 'pivot'> */
     public function projects(): BelongsToMany
     {
