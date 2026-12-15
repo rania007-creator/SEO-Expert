@@ -81,7 +81,6 @@ class User extends Authenticatable implements MustVerifyEmail
             || ($this->approval_status === 'approved' && $this->approval_decided_by !== null);
     }
 
-
     /** @return BelongsToMany<Project, $this, ProjectUser, 'pivot'> */
     public function projects(): BelongsToMany
     {

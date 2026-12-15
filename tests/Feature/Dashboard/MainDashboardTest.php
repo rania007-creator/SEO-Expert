@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Dashboard;
 
 use App\Enums\Role;
+use App\Http\Middleware\SetCurrentProject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesProjects;
@@ -66,7 +67,7 @@ class MainDashboardTest extends TestCase
     {
         $project = $this->createProject();
         $this->actingAs($project->owner)->withSession(['current_project_id' => $project->id])->get('/dashboard')->assertOk();
-        $this->assertNull(session(\App\Http\Middleware\SetCurrentProject::SESSION_KEY));
+        $this->assertNull(session(SetCurrentProject::SESSION_KEY));
     }
 
     public function test_quick_actions_use_the_project_less_entry_pages(): void
