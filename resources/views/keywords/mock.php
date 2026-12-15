@@ -99,7 +99,9 @@ foreach ($seed as $n => [$q, $intent, $vol, $diff, $pos, $clicks, $impr, $drift,
 
 // ---- Opportunities, derived with the thresholds from spec M6.4 (documented in docs/MODULE6_FRONTEND.md) -------------------------
 $cfg = ['quick_win_min' => 4.0, 'quick_win_max' => 15.0, 'min_impressions' => 4500, 'low_ctr_ratio' => 0.6, 'decline_pct' => 15, 'rise_pct' => 25, 'cannibal_min_impressions' => 400];
-$benchmark = fn (float $p) => match (true) { $p <= 1.5 => 0.28, $p <= 2.5 => 0.15, $p <= 3.5 => 0.10, $p <= 5.5 => 0.06, $p <= 8.5 => 0.035, $p <= 12 => 0.02, $p <= 20 => 0.01, default => 0.004 };
+$benchmark = fn (float $p) => match (true) {
+    $p <= 1.5 => 0.28, $p <= 2.5 => 0.15, $p <= 3.5 => 0.10, $p <= 5.5 => 0.06, $p <= 8.5 => 0.035, $p <= 12 => 0.02, $p <= 20 => 0.01, default => 0.004
+};
 $priority = fn (float $s) => $s >= 70 ? 'high' : ($s >= 40 ? 'medium' : 'low');
 $opps = [];
 $add = function (string $type, array $k, float $gain, float $confidence, float $ease, string $evidence, string $action, array $extra = []) use (&$opps, $priority) {
