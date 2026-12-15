@@ -19,8 +19,15 @@ Crawler stores the new facts; audit runner, calculator, issue lifecycle, exports
 See `docs/DECISIONS.md` (2026-12-08). The fixture's planted `images_without_alt` now counts 1 (second image is decorative).
 
 ## Test results
-Suite: **1166 passed**, 4547 assertions (Module 3 ended at 962). Pint clean, PHPStan clean, `npm run build` OK. New: rule boundary tests (29/30/60/61, 69/70/160/161), MinHash, text metrics (Urdu/Arabic/CJK), intent table, analyzer, parser, ground truth TC-09/TC-10 for on-page, UI, XSS, N+1, export, authorization matrix.
+At completion (2026-12-08): **1166 passed**, 4547 assertions (Module 3 ended at 962). Pint clean, PHPStan clean, `npm run build` OK. New: rule boundary tests (29/30/60/61, 69/70/160/161), MinHash, text metrics (Urdu/Arabic/CJK), intent table, analyzer, parser, ground truth TC-09/TC-10 for on-page, UI, XSS, N+1, export, authorization matrix.
+
+## Re-verification (2026-12-15)
+Run against `seo_expert_test` only (the development database was not touched):
+- Module 4 suites (`tests/Feature/OnPage`, `tests/Unit/OnPage`, `tests/Unit/Content`, `AuditGroundTruthTest`): **211 passed**, 1048 assertions, 0 failed, 0 skipped.
+- Full suite: **1435 passed**, 6499 assertions, 0 failed, 0 skipped (the count includes the later Module 5-12 frontend tests).
+- Two problems found and fixed outside Module 4 code: a stale `public/build` Vite manifest (45 failures; fixed by `npm run build`, no source change) and `ProjectManagementTest::test_create_project_button_stays_visible_on_dashboard_and_projects_at_the_plan_limit`, which never seeded the free plan (fixed in the test by seeding `PlanSeeder`).
+- The PDF export of the On-Page table (`OnPagePdfExportController`, added with the Module 3 PDF change) is covered by the authorization matrix only; its content is not tested.
 
 ## Open points
-- Manual browser QA (M4.Q) has not been done by me; the views are covered by feature tests only.
-- Merge to main and tag are left to the project owner.
+- Manual browser QA (M4.Q) has not been done; the views are covered by feature tests only.
+- M4.G: merged to main (`b176fec`), but `composer check` has not been re-run for the tag and the `module-04-complete` tag does not exist yet. The tag is left to the project owner.

@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 38%** (86 / 225 tasks) [#######.............]
+**Overall progress: 39%** (88 / 225 tasks) [#######.............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | Module 1 — User, Role and Project Management | DONE | 100% [####################] | 15/15 |
 | Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
-| Module 4 — On-Page SEO and Content Analysis | In progress | 84% [################....] | 11/13 |
+| Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
 | Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-12 16:52 UTC_
+_Last recalculated: 2026-12-15 19:04 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -150,7 +150,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done (static); backend not started and not approved.
-- Module 4 — implemented and merged to main, but M4.Q (manual QA) and M4.G (composer check, tag) are still open.
+- Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section).
 - Module A1 — implemented and merged to main (PR #1); A1.5 (Super Admin profile tests), A1.Q (browser QA) and A1.G (tag) still open.
 - Requested, not started: email service for the places that need it (needs the owner's decision on backend changes, mail driver and which events).
 
@@ -221,6 +221,16 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M3.G composer check green; committed; merged to main; tag pushed
 
 ## Module 4 — On-Page SEO and Content Analysis
+> **Audit and test verification (2026-12-15, no code changed):** Module 4 backend and UI were checked by reading the code; all 22 on-page and content rules, `PageAnalyzer`, `OnPageRunner`, `IntentClassifier`, the On-Page UI, keyword forms, CSV/PDF export and events are implemented and wired into `AuditRunner`. Open items are only M4.Q (manual QA) and M4.G (composer check, tag). Automated tests run against `seo_expert_test` (dev database untouched):
+> - Module 4 suites (`tests/Feature/OnPage`, `tests/Unit/OnPage`, `tests/Unit/Content`, `AuditGroundTruthTest`): **211 passed, 0 failed, 0 skipped** (1048 assertions).
+> - Full suite: first run 1390 passed, 45 failed, all from a stale `public/build` Vite manifest missing `resources/js/google-explorer.js`. After `npm run build` (no source change): **1434 passed, 1 failed, 0 skipped** (1435 tests, 6497 assertions).
+> - The one remaining failure, `Projects\ProjectManagementTest::test_create_project_button_stays_visible_on_dashboard_and_projects_at_the_plan_limit`, never seeded the free plan, so `PlanLimits` treated the account as unlimited. Fixed in the test only (`$this->seed(PlanSeeder::class)`, assertions unchanged). Full suite after the fix: **1435 passed, 0 failed, 0 skipped** (6499 assertions).
+> - Documentation synchronised 2026-12-15: README Module 4 row added, `docs/TRACEABILITY.md` FR-13/14/15/17/18 ticked with test references (FR-45 stays partial), `docs/module-reports/module-04.md` re-verification section added. Still open: the PDF export has access tests only, UC-03 is unticked until Module 4 manual QA, and M4.Q and M4.G are not done.
+> **M4.Q manual QA run (2026-12-15, results recorded here; M4.Q ticked 2026-12-16 on the owner's approval).** Real browser (headless Chrome driven by a script) against the running app on `seo_expert_test` (dev database untouched), the fixture site `php -S 127.0.0.1:8081` and a queue worker. QA project "QA Fixture Site" (id 5975, set to verified directly in the test database). Fresh crawl #518: 28 pages, 4 errors, audit ran by itself (health 66, 97 open issues). No application code was changed; no Module 4 bug was found.
+> - **Passed:** On-Page tab renders (cards, histogram, score bands match the database: on-page 88, content 92, average 84, median words 3,980); all 16 problem filters, 3 score bands, keyword filter, search (including `%` and `_`) and bad query parameters match independent SQL counts; sort by score, words, issues, address; page checklists of 7 fixture pages match the HTML source (title, description, H1, heading skip, images, viewport, external links, duplicates, thin page); page detail on the crawl page shows the SEO score card and link; target keyword: save, rescore, idempotent re-save, clear, 121-character and `<`/`>` rejection with the value kept, special characters escaped, audit event `page.target_keyword_set` stored; project keywords saved and logged (`audit.keywords_updated`); audit re-run from the button: 8 keyword issues appeared (97 to 105 open), page scores identical before and after, summary and overview refreshed (average 84 to 82, bands 5/17 to 7/15, on-page 88 to 87); overview shows five parts with Authority "n/a"; CSV (all rows, filtered, UTF-8 BOM) and PDF (valid `%PDF`) exports; roles: manager sets page and project keywords, editor sets page keywords only (403 on project keywords), viewer sees no form and gets 403 on both; no horizontal page overflow at 390, 820 and 1440 px (tables scroll inside their cards); dark theme checked on list and detail; no console errors; no server errors logged during the run.
+> - **Not exercised (blocked or covered by automated tests only):** pagination (22 pages fit on one page of 25); TC-10 "fix a duplicate title and crawl again" (needs editing the fixture files, covered by `AuditGroundTruthTest`); empty state of a project without a crawl and an unaudited crawl (feature tests); XSS fixture page (feature test `test_crawled_text_is_escaped_and_long_values_are_truncated`); PDF layout was not viewed visually; no keyboard-only walkthrough beyond label, focus and `maxlength` of the keyword field; real-device mobile not tested.
+> - **Observations (not defects):** after saving a page keyword, the overview and On-Page summary (average, bands, histogram) stay as they were until the audit is run again; the success message only mentions "keyword issues". The browser's single-line field strips line breaks before submit, so the server-side line-break rule is only reachable outside the browser.
+> - **Test data left in `seo_expert_test`** (seeded demo users, project 5975, crawl 518); the next `RefreshDatabase` test run wipes it.
 - [x] M4.1 Migrations
 - [x] M4.2 On-page rules (register in config)
 - [x] M4.3 Content rules
@@ -231,9 +241,9 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M4.8 UI
 - [x] M4.9 Exports and events
 - [x] M4.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M4.Q Manual QA checklist executed and defects fixed
+- [x] M4.Q Manual QA checklist executed and defects fixed
 - [x] M4.D Docs updated (docs/module-reports/module-04.md, README)
-- [ ] M4.G composer check green; committed; merged to main; tag pushed
+- [x] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
 > **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only), opened from the sidebar link "Google Data" (`/google` is the project-less entry page: access empty state, redirect or picker). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.

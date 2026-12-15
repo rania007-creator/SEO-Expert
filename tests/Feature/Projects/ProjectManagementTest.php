@@ -9,6 +9,7 @@ use App\Models\ProjectInvitation;
 use App\Models\ProjectUser;
 use App\Models\User;
 use App\Services\Access\PlanLimits;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesProjects;
@@ -276,6 +277,7 @@ class ProjectManagementTest extends TestCase
 
     public function test_create_project_button_stays_visible_on_dashboard_and_projects_at_the_plan_limit(): void
     {
+        $this->seed(PlanSeeder::class); // without plan rows nothing is limited (PlanLimits), so the free plan must exist
         $owner = $this->createProject()->owner; // free plan allows 1 project and the owner now has it
 
         foreach (['/dashboard', '/projects'] as $path) {
