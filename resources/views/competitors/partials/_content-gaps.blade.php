@@ -3,7 +3,7 @@
     <div class="space-y-4 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 basis-full flex-1 sm:basis-auto sm:max-w-sm"><label for="cgq" class="sr-only">{{ __('Search content gaps') }}</label><x-text-input id="cgq" icon="search" x-model="cgq" @input="cPage = 1" :placeholder="__('Search topic or suggested title')" class="w-full" /></div>
-            <span class="flex items-center gap-2"><button type="button" class="btn-secondary" @click="notWired(@js(__('Export CSV')), @js(__('The file would contain the content gaps matching your filters.')))"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button><x-google.not-wired :what="__('CSV export needs the backend')" /></span>
+            <button type="button" class="btn-secondary" @click="exportCsv('content-gaps')"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button>
         </div>
         <div class="rounded-xl border border-line bg-canvas p-4">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Filters') }}<span class="badge badge-info normal-case tracking-normal" x-show="cFilterCount > 0" x-text="cFilterCount + ' ' + @js(__('active'))"></span></p>

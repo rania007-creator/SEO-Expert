@@ -18,6 +18,12 @@ final class FakeKeywordDataProvider implements KeywordDataProvider
     /** @var list<array{keyword: string, position: float|null, volume: int|null, url: string|null}> */
     public array $ranking = [];
 
+    /** @var list<array{domain: string, shared_keywords: int|null, overlap: int|null}> */
+    public array $competitors = [];
+
+    /** @var array<string, list<array{keyword: string, position: float|null, volume: int|null, url: string|null}>> ranking keywords per domain (falls back to) */
+    public array $rankingByDomain = [];
+
     public ?string $fail = null;
 
     /** @var list<list<string>> */
@@ -47,7 +53,14 @@ final class FakeKeywordDataProvider implements KeywordDataProvider
     {
         $this->maybeFail();
 
-        return array_slice($this->ranking, 0, $limit);
+        return array_slice($this->rankingByDomain[$domain] ?? $this->ranking, 0, $limit);
+    }
+
+    public function competitors(string $domain, string $country, int $limit = 10): array
+    {
+        $this->maybeFail();
+
+        return array_slice($this->competitors, 0, $limit);
     }
 
     private function maybeFail(): void

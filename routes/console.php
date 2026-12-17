@@ -21,3 +21,6 @@ Schedule::command('google:sync')->dailyAt('05:00')->withoutOverlapping()->onOneS
 
 // Module 6: nightly refresh of keywords, ranking snapshots and opportunities (also queued after every successful Google import).
 Schedule::command('keywords:refresh')->dailyAt('06:30')->withoutOverlapping()->onOneServer();
+
+// Module 7: weekly refresh of competitor pages, their keywords (when a provider is connected) and the gap analysis.
+Schedule::command('competitors:refresh')->weeklyOn(1, '07:30')->withoutOverlapping()->onOneServer();

@@ -300,6 +300,23 @@ return [
         'ease' => ['quick_win' => 'medium', 'low_ctr' => 'easy', 'declining' => 'medium', 'rising' => 'medium', 'cannibalization' => 'hard'],
     ],
 
+    // Module 7: competitors and content gaps (documented in docs/module-reports/module-07.md).
+    'competitors' => [
+        'max_per_project' => 5,                  // used when the plan has no "competitors" limit
+        'crawl' => ['max_pages' => 50, 'max_depth' => 2, 'min_delay_ms' => 1000, 'max_body_kb' => 1024, 'max_crawl_delay_ms' => 10000, 'sitemap_seed' => 30],
+        'gap_similarity_threshold' => 0.35,      // a topic whose closest page of ours is less similar than this is "not covered"
+        'min_page_words' => 60,                  // shorter competitor pages (menus, thank-you pages) are not topics
+        'single_competitor_min_pages' => 2,      // one competitor alone counts as meaningful coverage from this many related pages
+        'group_similarity' => 0.4,               // competitor pages at least this similar (TF-IDF cosine) are one topic
+        'weak_page_ratio' => 0.6,                // our similar page with fewer than this share of the competitors' median words is "weak"
+        'keyword_limit' => 500,                  // ranking keywords read from the provider per competitor
+        'max_competitor_position' => 30,         // a competitor keyword ranking worse than this is not a gap
+        'our_min_position' => 50,                // we have no "meaningful ranking" when worse than this (or no impressions)
+        'topics_per_page' => 25, 'topics_per_competitor' => 12, 'headings_per_page' => 40,
+        'max_gaps' => 300, 'max_subtopics' => 6, 'suggestions_limit' => 10,
+        'refresh_cooldown_minutes' => 10, 'stale_after_minutes' => 90, 'refresh_days' => 7,
+    ],
+
     'ai' => [
         'driver' => env('LLM_DRIVER', 'fake'),
         'model' => env('LLM_MODEL'),

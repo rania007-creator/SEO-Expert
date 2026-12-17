@@ -1,10 +1,4 @@
-{{--
-    Module 7 — Competitor and Content Gap Analysis: STATIC FRONTEND.
-    Served by CompetitorsPreviewController (read-only, no queries). Every number below is sample data from mock.php.
-    Wiring later: pass `$cp` (same shape, see docs/MODULE7_FRONTEND.md) and delete the `$cp ??=` line, the preview panel and the
-    <x-google.not-wired> tags.
---}}
-@php($cp ??= require resource_path('views/competitors/mock.php'))
+{{-- Module 7 — Competitors and Content Gap Analysis. Served by CompetitorsController, which passes `$cp` (shape: docs/MODULE7_FRONTEND.md). --}}
 <x-app-layout>
     <x-slot name="header">
         <x-page-header :title="__('Competitors & Gaps')" :subtitle="$project->name.' · '.$cp['project']['domain']" icon="users" />
@@ -13,22 +7,12 @@
     @include('competitors.partials._script')
     @vite('resources/js/google-explorer.js')
 
-    <div x-data="competitorsModule(@js($cp))" @keydown.escape.window="closeAll()" class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div x-data="competitorsModule(@js($cp))" x-init="startPolling()" @keydown.escape.window="closeAll()" class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
 
-        {{-- Static-preview notice and demo controls. Remove when the backend is connected. --}}
-        <x-crawls.panel tone="warning" icon="exclamation" :title="__('Static preview: sample data, not connected to the backend')" :subtitle="__('This page shows how Module 7 will look. Competitors, rankings and gaps are made-up examples; nothing was crawled or analysed. Changes you make here live in this browser tab only.')">
-            <div class="grid gap-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
-                <div><label for="demo-state" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Preview state') }}</label>
-                    <select id="demo-state" class="input" x-model="demo.state" @change="kPage = 1; cPage = 1">
-                        <option value="data">{{ __('Competitors crawled') }}</option>
-                        <option value="empty">{{ __('No competitors added yet') }}</option>
-                    </select></div>
-                <div><label for="demo-role" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Preview role') }}</label>
-                    <select id="demo-role" class="input" x-model="demo.role">
-                        <option value="owner">{{ __('Owner') }}</option><option value="manager">{{ __('SEO manager') }}</option><option value="editor">{{ __('Editor (read-only here)') }}</option><option value="viewer">{{ __('Viewer (read-only)') }}</option>
-                    </select></div>
-                <label class="flex items-center gap-2 text-sm text-ink lg:pb-2.5"><input type="checkbox" class="checkbox" x-model="demo.provider">{{ __('Keyword-data provider connected') }}</label>
-            </div>
+        {{-- Refresh in progress / own site not crawled yet. --}}
+        <x-crawls.panel tone="info" icon="reset" x-show="busy" x-cloak :title="__('Reading competitor sites')" :subtitle="__('Competitors are crawled politely in the background (one request a second, robots.txt obeyed). This page updates by itself; you can leave it open.')" />
+        <x-crawls.panel tone="warning" icon="exclamation" x-show="!data.meta.has_crawl" x-cloak :title="__('Your own site has not been crawled yet')" :subtitle="__('Content gaps compare competitor topics with your pages, so every competitor topic looks missing until you run a crawl.')">
+            <a href="{{ route('crawls.index', $project) }}" class="btn-secondary">{{ __('Go to Crawl & Audit') }}</a>
         </x-crawls.panel>
 
         {{-- Section tabs (same look as the Keywords, Google and Crawl tabs). --}}
@@ -62,7 +46,7 @@
 
         @include('competitors.partials._dialogs')
 
-        {{-- Confirmation toast for browser-only changes. --}}
+        {{-- Confirmation toast. --}}
         <div x-show="toast" x-cloak x-transition class="fixed bottom-4 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink shadow-card" role="status" aria-live="polite" x-text="toast"></div>
     </div>
 </x-app-layout>

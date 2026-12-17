@@ -1,4 +1,4 @@
-{{-- Topic clusters (M7.6): gaps grouped by shared topic with a pillar suggestion. Built in the browser from the sample gaps. --}}
+{{-- Topic clusters (M7.6): gaps grouped by shared topic with a pillar suggestion. Built from the stored gaps. --}}
 <div class="space-y-4">
     <p class="text-sm text-muted">{{ __('Related gaps are grouped so you can plan one pillar page and its supporting articles together.') }}</p>
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
