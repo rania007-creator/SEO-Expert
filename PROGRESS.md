@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 55%** (125 / 225 tasks) [###########.........]
+**Overall progress: 56%** (126 / 225 tasks) [###########.........]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
 | Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
-| Module 7 — Competitor and Content Gap Analysis | In progress | 83% [################....] | 10/12 |
+| Module 7 — Competitor and Content Gap Analysis | In progress | 91% [##################..] | 11/12 |
 | Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
 | Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-17 18:47 UTC_
+_Last recalculated: 2026-12-17 18:57 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -49,7 +49,7 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Remaining UI work | Browser QA at desktop, tablet and mobile | Only "Create recommendation" (needs Module 8) |
 | **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Only Create recommendation (Module 8). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
 
-**Module 7 — Competitors & Gaps (frontend 2026-12-12; backend connected 2026-12-18, working tree, not committed):**
+**Module 7 — Competitors & Gaps (frontend 2026-12-12; backend connected 2026-12-18, merged to main):**
 
 | Aspect | Module 7 — Competitors & Gaps |
 |---|---|
@@ -146,7 +146,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
-- Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done in the working tree (not committed); the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) and commit/merge/tag (M7.G) are open. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
+- Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
@@ -314,7 +314,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M7.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M7.Q Manual QA checklist executed and defects fixed (2026-12-17: scripted run in headless Chrome, signed in, on the migrated dev DB with three local fixture sites: 1 defect found and fixed, 0 console errors; **no human click-through**, so left open, same convention as Modules 3-6. Details in `docs/module-reports/module-07.md`)
 - [x] M7.D Docs updated (docs/module-reports/module-07.md, README)
-- [ ] M7.G composer check green; committed; merged to main; tag pushed
+- [x] M7.G composer check green; committed; merged to main; pushed (2026-12-17; branch `feature/module-07-competitors`; no `module-07-complete` tag yet because M7.Q is still open)
 
 ## Module 8 — AI Recommendation and Content Assistant
 - [ ] M8.1 Migrations/models
