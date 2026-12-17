@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property IntegrationStatus $status
  * @property string|null $external_account
  * @property string|null $property_identifier
- * @property array{access_token?: string, refresh_token?: string}|null $credentials
+ * @property array{access_token?: string, refresh_token?: string, api_key?: string}|null $credentials
  * @property list<string>|null $scopes
  * @property Carbon|null $token_expires_at
  * @property Carbon|null $connected_at

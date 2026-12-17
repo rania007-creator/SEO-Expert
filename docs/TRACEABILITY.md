@@ -25,9 +25,9 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | FR-19 | GSC via OAuth 2.0; import queries, pages, clicks, impressions, CTR, position | 5 | H | Google\GoogleOAuthAndTokenTest; Google\GoogleSyncTest (TC-11); Google\GoogleClientsTest; Google\GoogleExplorerTest; Unit\Google\MetricNormalizerTest, SyncWindowTest. Real Google API: manual QA open |
 | [x] | FR-20 | Google Analytics: users, sessions, engagement, conversions | 5 | M | Google\GoogleSyncTest::test_analytics_data_is_imported_in_four_reports; Google\GoogleClientsTest (Analytics parts); Google\GoogleExplorerTest |
 | [x] | FR-21 | Encrypted tokens, refresh when needed | 5 | H | Google\GoogleOAuthAndTokenTest (TC-24: ciphertext column, refresh, invalid_grant, no secret in responses or logs) |
-| [ ] | FR-22 | Quick-win keywords | 6 | H | |
-| [ ] | FR-23 | Track keyword ranking changes over time | 6, 11 | M | |
-| [ ] | FR-24 | Optional keyword/competitor/backlink data from SEO-tool APIs | 6, 7 | L | |
+| [x] | FR-22 | Quick-win keywords | 6 | H | Unit\Keywords\DetectorsTest (boundaries 3.9/4/15/15.1, impressions 49/50, gain); Feature\Keywords\KeywordPipelineTest (fixture `expected-opportunities.json`) |
+| [~] | FR-23 | Track keyword ranking changes over time | 6, 11 | M | Module 6 part done: KeywordPipelineTest (snapshots idempotent), KeywordsHttpTest (overview, detail history, movers). Alerts are Module 11 |
+| [~] | FR-24 | Optional keyword/competitor/backlink data from SEO-tool APIs | 6, 7 | L | Module 6 part done: KeywordsHttpTest provider tests (fake, Http::fake clients, encrypted key, quota/auth). Live APIs untested; competitor part is Module 7 |
 | [ ] | FR-25 | Basic competitor and content gap analysis | 7 | L | |
 | [ ] | FR-26 | Structured findings to LLM via provider-independent layer | 8 | H | |
 | [ ] | FR-27 | Explain issues: evidence, impact, solution | 8 | H | |
@@ -63,7 +63,7 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [ ] | UC-09 | Manage users and roles | 1, 13 | _partial:_ Projects\TeamManagementTest; audit-log UI in Module 13 |
 | [x] | UC-10 | Register account | 1 | Auth\AuthHardeningTest::test_tc01_register_with_valid_data_creates_user_and_logs_in |
 | [ ] | UC-11 | Generate recommendations | 8 | |
-| [ ] | UC-12 | Analyze keywords / opportunities | 6, 7 | |
+| [~] | UC-12 | Analyze keywords / opportunities | 6, 7 | Module 6 part done (KeywordsHttpTest); competitor gaps are Module 7 |
 | [ ] | UC-13 | Receive alerts | 11 | |
 | [ ] | UC-14 | View audit log | 13 | |
 | [ ] | UC-15 | AI content suggestions | 8 | |
