@@ -1,14 +1,20 @@
-{{-- Analytics (GA4, organic search only). Shown only when a GA4 property is configured, otherwise an explanation. Sample data. --}}
+{{-- Analytics (GA4, organic search only). Shown only when Analytics data exists, otherwise an explanation. Figures come from the server. --}}
 <div class="space-y-6">
     @include('integrations.google.partials._states', ['what' => __('Analytics')])
 
-    <template x-if="(demo.state === 'revoked' || hasData) && !demo.ga">
+    <template x-if="(state === 'revoked' || hasData || connected) && !hasGa && !hasGaData">
         <x-crawls.panel tone="neutral" icon="chart" :title="__('Analytics is not set up')" :subtitle="__('Choose a Google Analytics 4 property on the Connection page to see organic users, engagement and conversions here.')">
             <button type="button" class="btn-secondary" @click="tab = 'connection'">{{ __('Choose a property') }}</button>
         </x-crawls.panel>
     </template>
 
-    <template x-if="(demo.state === 'revoked' || hasData) && demo.ga">
+    <template x-if="hasGa && !hasGaData && hasData">
+        <x-crawls.panel tone="info" icon="reset" :title="__('No Analytics data imported yet')" :subtitle="__('The Analytics property is chosen; its first import runs together with the Search Console import.')">
+            <button type="button" class="btn-secondary" @click="tab = 'connection'">{{ __('See sync status') }}</button>
+        </x-crawls.panel>
+    </template>
+
+    <template x-if="hasGaData">
         <div class="space-y-6">
             @include('integrations.google.partials._controls')
 
@@ -28,16 +34,16 @@
             </x-crawls.panel>
 
             <div class="grid gap-6 lg:grid-cols-2">
-                <x-crawls.panel tone="info" icon="globe" :title="__('Traffic Channels')" :subtitle="__('All sessions by channel, for context (sample).')">
+                <x-crawls.panel tone="info" icon="globe" :title="__('Traffic Channels')" :subtitle="__('All sessions by channel, for context.')">
                     <ul class="space-y-3">
-                        <template x-for="c in data.analytics.channels" :key="c.label">
-                            <li><div class="flex justify-between text-ink"><span x-text="c.label"></span><span class="tabular-nums" x-text="nf(c.sessions * days / 28)"></span></div>
+                        <template x-for="c in channels" :key="c.label">
+                            <li><div class="flex justify-between text-ink"><span x-text="c.label"></span><span class="tabular-nums" x-text="nf(c.sessions)"></span></div>
                                 <div class="mt-1 h-2 overflow-hidden rounded-full bg-canvas"><div class="h-full rounded-full" :class="c.label === 'Organic Search' ? 'bg-action' : 'bg-muted'" :style="'width:' + Math.round(c.sessions / channelMax * 100) + '%'"></div></div></li>
                         </template>
                     </ul>
                 </x-crawls.panel>
                 <x-crawls.panel tone="neutral" icon="mail" :title="__('Conversions')" :subtitle="__('Key events are counted only when Analytics has them configured.')">
-                    <p class="text-muted">{{ __('In this sample, organic visits produced') }} <strong class="text-ink" x-text="nf(gaCur.reduce(function (t, r) { return t + r.conversions; }, 0))"></strong> {{ __('key events in the selected dates. If your Analytics property has none configured, this shows 0 and the card explains it instead of a chart.') }}</p>
+                    <p class="text-muted">{{ __('Organic visits produced') }} <strong class="text-ink" x-text="nf(gaConversions)"></strong> {{ __('key events in the selected dates. If your Analytics property has no key events configured, this stays at 0.') }}</p>
                 </x-crawls.panel>
             </div>
 
@@ -50,7 +56,7 @@
                     <table class="w-full min-w-[40rem] text-sm">
                         <thead class="table-head"><tr><th scope="col" class="px-5 py-3.5 text-left" x-text="gaDim === 'sources' ? '{{ __('Source / medium') }}' : '{{ __('Landing page') }}'"></th><th scope="col" class="px-5 py-3.5 text-right">{{ __('Sessions') }}</th><th scope="col" class="px-5 py-3.5 text-right">{{ __('Users') }}</th><th scope="col" class="px-5 py-3.5 text-right">{{ __('Engagement') }}</th><th scope="col" class="px-5 py-3.5 text-right">{{ __('Conversions') }}</th></tr></thead>
                         <tbody>
-                            <template x-for="r in gaRows" :key="r.label">
+                            <template x-for="r in gaRows" :key="gaDim + r.label">
                                 <tr class="table-row"><td class="max-w-md break-all px-5 py-3.5 font-medium text-ink" x-text="r.label"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.sessions)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.users)"></td>
                                     <td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="pct(r.engagement_rate)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.conversions)"></td></tr>
                             </template>

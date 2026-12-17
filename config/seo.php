@@ -318,7 +318,16 @@ return [
         'retention_days' => 365,
     ],
 
-    'sync' => ['overlap_days' => 3, 'backfill_days' => 90],
+    'sync' => [
+        'overlap_days' => 3,
+        'backfill_days' => 90,
+        'max_backfill_days' => 486,   // 16 months, the Search Console retention
+        'chunk_days' => 7,
+        'lag_days' => 2,              // Search Console data is final about two days late
+        'batch_size' => 1000,         // rows per upsert
+        'page_size' => 25000,         // rows per Search Console request
+        'manual_cooldown_minutes' => 10,
+    ],
 
     'limits' => [
         'plans' => [

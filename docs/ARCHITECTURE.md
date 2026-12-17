@@ -58,3 +58,9 @@ See CLAUDE_CODE_IMPLEMENTATION_GUIDE.md §4.7 for the folder layout.
 - **Content helpers:** `app/Services/Content` — `TextMetrics`, `MinHash`, `Keywords`, `IntentClassifier` (phrase lists in `seo.intent`).
 - **Recommendations:** every `Rule` has `fallback()` (problem, why, steps, template) from `Recommendations::TEMPLATES`; shown on issue pages and the page checklist.
 - **UI/routes:** `onpage.index|export|show|keyword`, `audit.keywords.update` (target keywords in Audit Settings). Page keyword: owner/manager/editor; project keywords: owner/manager.
+
+## Google integration (Module 5)
+- **Contracts and clients:** `app/Contracts/GoogleSearchConsole` and `GoogleAnalytics`; real clients `HttpSearchConsoleClient` / `HttpAnalyticsClient` (via `GoogleHttp`: auth, 401 refresh, quota, 5xx backoff); `FakeSearchConsole` / `FakeAnalytics` are bound in the testing environment (`AppServiceProvider::registerGoogle`), so no test can reach Google.
+- **Services (`app/Services/Google`):** `GoogleOAuthService` (state, scopes, code exchange), `TokenManager`, `GoogleIntegrationService` (connect, properties, sync request, disconnect), `GoogleSyncService` + `SyncWindow` + `MetricNormalizer` (import), `SearchExplorer` / `AnalyticsExplorer` (aggregation), `GooglePageData` (data for the page).
+- **Jobs and schedule:** `SyncGoogleDataJob` (queue `sync`), command `google:sync` (daily 05:00 in `routes/console.php`).
+- **Routes:** `projects/{project}/google` (page) and `/google/{data,rows,status,export,connect,sync,properties,properties/refresh}`, `DELETE /google`; fixed callback `integrations/google/callback`. Details and security rules: `docs/INTEGRATIONS.md`.

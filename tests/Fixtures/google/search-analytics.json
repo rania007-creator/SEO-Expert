@@ -1,0 +1,9 @@
+{
+  "rows": [
+    { "keys": ["2026-12-01", "Running Shoes", "https://example-shop.com/running-shoes/", "usa", "MOBILE"], "clicks": 12, "impressions": 340, "ctr": 0.0353, "position": 4.2 },
+    { "keys": ["2026-12-01", "örtliche laufschuhe 👟", "https://example-shop.com/", "deu", "DESKTOP"], "clicks": 3, "impressions": 90, "ctr": 0.0333, "position": 7.9 },
+    { "keys": ["2026-12-02", "running shoes", "https://example-shop.com/running-shoes/", "usa", "MOBILE"], "clicks": 9, "impressions": 300, "ctr": 0.03, "position": 4.5 },
+    { "keys": ["broken row"], "clicks": 1, "impressions": 2 }
+  ],
+  "responseAggregationType": "byProperty"
+}

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\GoogleAnalytics;
+use App\Contracts\GoogleSearchConsole;
 use App\Contracts\HttpFetcher;
 use App\Contracts\PageSpeedClient;
 use App\Models\User;
@@ -15,6 +17,11 @@ use App\Services\Audit\RuleRegistry;
 use App\Services\Crawler\FakeHttpFetcher;
 use App\Services\Crawler\HttpClientFetcher;
 use App\Services\Crawler\SsrfGuard;
+use App\Services\Google\FakeAnalytics;
+use App\Services\Google\FakeSearchConsole;
+use App\Services\Google\HttpAnalyticsClient;
+use App\Services\Google\HttpSearchConsoleClient;
+use App\Services\Google\TokenManager;
 use App\Support\Clock;
 use App\Support\FakeSleeper;
 use App\Support\Sleeper;
@@ -44,6 +51,24 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingsRepository::class);
         $this->registerCrawler();
         $this->registerAudit();
+        $this->registerGoogle();
+    }
+
+    /** Module 5: Google clients talk to the network only through these contracts; tests get in-memory fakes (no network). */
+    private function registerGoogle(): void
+    {
+        $this->app->singleton(TokenManager::class);
+        if ($this->app->environment('testing')) {
+            $this->app->singleton(GoogleSearchConsole::class, fn () => new FakeSearchConsole);
+            $this->app->singleton(FakeSearchConsole::class, fn ($app) => $app->make(GoogleSearchConsole::class));
+            $this->app->singleton(GoogleAnalytics::class, fn () => new FakeAnalytics);
+            $this->app->singleton(FakeAnalytics::class, fn ($app) => $app->make(GoogleAnalytics::class));
+
+            return;
+        }
+
+        $this->app->bind(GoogleSearchConsole::class, HttpSearchConsoleClient::class);
+        $this->app->bind(GoogleAnalytics::class, HttpAnalyticsClient::class);
     }
 
     /** The rule registry is built once from config('seo.rules.registry'); PageSpeed is off unless a key is configured. */
@@ -105,6 +130,13 @@ class AppServiceProvider extends ServiceProvider
         // Module A1: every /admin route is limited per signed-in administrator.
         RateLimiter::for('admin', fn (Request $request) => Limit::perMinute(120)->by((string) (Auth::id() ?? $request->ip())));
         RateLimiter::for('admin-export', fn (Request $request) => Limit::perMinute(6)->by((string) (Auth::id() ?? $request->ip())));
+
+        // Module 5: "Sync now" is limited per user and project. The route parameter is still the raw id here (throttling runs before route binding).
+        RateLimiter::for('google-sync', function (Request $request) {
+            $project = $request->route('project');
+
+            return Limit::perMinutes(10, 3)->by('google-sync:'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
+        });
 
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(20)->by((string) (Auth::id() ?? $request->ip())));
     }
