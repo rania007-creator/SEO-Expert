@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-17 17:41 UTC_
+_Last recalculated: 2026-12-17 17:42 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -45,9 +45,9 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Light and dark theme | Uses design tokens; **not verified** in a browser | Uses design tokens; design-system test passes; **not verified** in a browser |
 | Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | 51 Module 6 tests (11 unit, 40 feature); full suite 1578 passed on 2026-12-17 plus the entry-page tests; authorization-matrix rows; script syntax and state logic exercised in Node (2026-12-17) |
 | Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
-| Browser QA | **Not done** | **Not done** |
-| Remaining UI work | Browser QA at desktop, tablet and mobile | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
-| **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Export CSV, Connect provider, Create recommendation |
+| Browser QA | **Not done** | Done by the project owner on 2026-12-17 |
+| Remaining UI work | Browser QA at desktop, tablet and mobile | Only "Create recommendation" (needs Module 8) |
+| **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Only Create recommendation (Module 8). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
 
 **Module 7 — Competitors & Gaps (frontend only, 2026-12-12, branch `module/M7-competitors-frontend`):**
 
@@ -147,7 +147,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
-- Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. M6.Q (manual browser QA) and M6.G (commit, merge, tag) are open. See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
+- Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
 - Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section).
