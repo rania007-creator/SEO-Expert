@@ -283,6 +283,21 @@ return [
         'min_impressions' => 50, 'low_ctr_ratio' => 0.5,
         'decline_pct' => 20, 'rising_pct' => 20,
         'cannibalization_min_pages' => 2, 'cannibalization_min_impressions' => 30,
+        // Module 6 additions (documented in docs/module-reports/module-06.md)
+        'window_days' => 28,                 // the current window; the previous window is the same length directly before it
+        'quick_win_target_position' => 3,    // estimated gain assumes the keyword reaches this position
+        'low_ctr_max_position' => 10,        // the benchmark CTR curve is only meaningful on the first page
+        'trend_min_clicks' => 5,             // a declining keyword needs at least this many clicks in the previous window
+        'cannibalization_dominant_share' => 0.7, // one URL with at least this share of the impressions means no cannibalization
+        'auto_track_limit' => 500,           // keywords created from Search Console are tracked until this many are tracked
+        'max_per_project' => 50000,
+        'history_days' => 90,                // ranking history written when a keyword is tracked or first imported
+        'snapshot_days' => 10,               // days re-written by each daily refresh (covers the Search Console overlap)
+        'import_max_rows' => 1000, 'import_max_kb' => 1024,
+        'max_tags' => 10, 'provider_batch' => 100, 'provider_stale_days' => 7, 'provider_max_per_run' => 500,
+        'confidence' => ['base' => 0.5, 'crawl_and_search' => 0.2, 'deterministic' => 0.15],
+        // Ease per opportunity type (config('seo.opportunity.ease') values: easy 1.0, medium 0.6, hard 0.3).
+        'ease' => ['quick_win' => 'medium', 'low_ctr' => 'easy', 'declining' => 'medium', 'rising' => 'medium', 'cannibalization' => 'hard'],
     ],
 
     'ai' => [

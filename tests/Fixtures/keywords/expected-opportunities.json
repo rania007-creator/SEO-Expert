@@ -1,0 +1,10 @@
+{
+  "note": "Hand-verified for the dataset built by Tests\\Concerns\\BuildsKeywordData::seedOpportunityDataset(): 28-day windows, thresholds from config/seo.php.",
+  "opportunities": [
+    {"type": "quick_win", "query": "quick win kw", "gain": 83, "score": 25, "priority": "low"},
+    {"type": "low_ctr", "query": "low ctr kw", "gain": 123, "priority": "medium"},
+    {"type": "declining", "query": "declining kw", "gain": 84},
+    {"type": "rising", "query": "rising kw", "gain": 3},
+    {"type": "cannibalization", "query": "cannibal kw", "gain": 4}
+  ]
+}

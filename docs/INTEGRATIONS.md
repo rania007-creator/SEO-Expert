@@ -61,3 +61,8 @@ Queries are lower-cased, trimmed and whitespace-collapsed; page URLs use the cra
 - The `searchAppearance` dimension cannot be combined with the others, so it is fetched with one request per day (best effort: a failure there does not fail the chunk).
 - Google Analytics rows use `landingPage` as Google reports it (a path); they are not joined to crawled pages.
 - Real Google calls are covered by automated tests with `Http::fake()` and JSON fixtures written in Google's documented shape (`tests/Fixtures/google`); they are **not captures of a live account**. A first connection with real credentials is the manual QA step (M5.Q).
+
+## Keyword-data providers (Module 6)
+Optional. The project owner pastes a Semrush or Ahrefs API key on the Keywords page ("Connect a provider"); the key is checked with one small request, stored encrypted in `integrations` (provider `semrush` or `ahrefs`, one per project) and never rendered, logged or returned. It adds search volume and difficulty for tracked keywords (up to 500 per run, refreshed after 7 days) and provider suggestions in the keyword detail. Without a provider these figures show "not available"; nothing is estimated. Quota (Semrush units, Ahrefs limits) and rejected keys are recorded on the connection (`last_error`, status `error` for a rejected key) and shown on the page; disconnecting removes the stored figures.
+
+**Verification status:** the Semrush (`api.semrush.com`, `phrase_these`, `phrase_related`, `domain_organic`) and Ahrefs (`api.ahrefs.com/v3`, keywords-explorer, site-explorer) clients were written from the public API documentation and are tested with `Http::fake()` only. They have not been run against the live services; check the first real connection manually.

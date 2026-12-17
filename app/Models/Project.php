@@ -123,6 +123,12 @@ class Project extends Model
         return in_array($value, ['weekly', 'monthly'], true) ? $value : 'off';
     }
 
+    /** @return HasMany<Keyword, $this> Module 6; also the parent relation that scope-binds the {keyword} route parameter. */
+    public function keywords(): HasMany
+    {
+        return $this->hasMany(Keyword::class);
+    }
+
     public function isVerified(): bool
     {
         return $this->verified_at !== null && $this->status === ProjectStatus::Active;

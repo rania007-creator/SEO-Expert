@@ -18,3 +18,6 @@ Schedule::command('subscriptions:apply-pending')->dailyAt('00:30')->withoutOverl
 
 // Module 5: daily incremental import of Google Search Console / Analytics data (jobs are staggered by the command).
 Schedule::command('google:sync')->dailyAt('05:00')->withoutOverlapping()->onOneServer();
+
+// Module 6: nightly refresh of keywords, ranking snapshots and opportunities (also queued after every successful Google import).
+Schedule::command('keywords:refresh')->dailyAt('06:30')->withoutOverlapping()->onOneServer();

@@ -1,5 +1,7 @@
 # Module 6 — static frontend (Keywords, Rankings and Opportunities)
 
+> **Update 2026-12-17: the backend is built and connected.** The page is served by `KeywordsController` (the preview controller and `mock.php` were removed); everything below that says "sample data", "not wired" or "browser only" is historical, except that "Create recommendation" still waits for Module 8. The current contract, services and tests are in `docs/module-reports/module-06.md` and `docs/ARCHITECTURE.md`. The page receives `$kw` from `KeywordExplorer::page()`; keywords, overview, opportunities and detail come from JSON endpoints under `/projects/{project}/keywords/*`.
+
 **Status: frontend only, sample data, not connected.** No model, migration, service, job or detector exists for Module 6. The only backend additions, approved by the owner, are one read-only preview route and its invokable controller:
 
 - `routes/web.php`: `GET /projects/{project}/keywords` (`keywords.index`), inside the existing project-scoped group, with `project.verified` (same as `google.index`).

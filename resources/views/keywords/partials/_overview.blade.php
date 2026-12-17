@@ -1,8 +1,8 @@
-{{-- Keyword overview (M6.8): KPI cards, distribution, trend, movers, top opportunities. Sample data only. --}}
+{{-- Keyword overview (M6.8): KPI cards, distribution, trend, movers, top opportunities. Data comes from GET keywords/overview. --}}
 <div class="space-y-6" x-show="all.length > 0">
     @include('keywords.partials._controls')
 
-    <dl class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <template x-for="k in kpis" :key="k.key">
             <div class="accent-card flex min-h-[7rem] items-start justify-between gap-2 p-4 pl-6" :style="'--tone: var(--color-' + k.tone + ')'">
                 <div class="min-w-0 flex-1"><dt class="text-xs font-semibold uppercase tracking-wider text-muted" x-text="k.label"></dt>
@@ -13,8 +13,8 @@
         </template>
     </dl>
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <x-crawls.panel class="lg:col-span-2" tone="info" icon="chart" :title="__('Clicks and Average Position')" :subtitle="__('Daily clicks and average position of every keyword that ranks.')">
+    <div class="grid gap-6 lg:grid-cols-2">
+        <x-crawls.panel tone="info" icon="chart" :title="__('Clicks and Average Position')" :subtitle="__('Daily clicks and average position of every keyword that ranks.')">
             <x-google.chart :label="__('Daily clicks and average position')" config="trendChart" />
         </x-crawls.panel>
         <x-crawls.panel tone="success" icon="chart" :title="__('Where Keywords Rank')" :subtitle="__('How many keywords sit in each position range.')">
@@ -47,7 +47,8 @@
 
     <x-crawls.panel tone="warning" icon="exclamation" :title="__('Top Opportunities')" :subtitle="__('The highest-scoring ideas across all types.')">
         <ul class="space-y-2">
-            <template x-for="o in opps.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5)" :key="o.id">
+            <li class="py-4 text-center text-muted" x-show="topOpps.length === 0">{{ __('No opportunities detected yet.') }}</li>
+            <template x-for="o in topOpps" :key="o.id">
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5">
                     <span class="min-w-0 flex-1"><span class="break-words font-medium text-ink" x-text="o.query"></span> <span class="badge ml-1" :class="'badge-' + typeTone[o.type]" x-text="label(o.type)"></span></span>
                     <span class="flex items-center gap-3 text-muted tabular-nums"><span x-text="'+' + nf(o.gain) + ' {{ __('clicks') }}'"></span><span class="badge" :class="o.priority === 'high' ? 'badge-danger' : o.priority === 'medium' ? 'badge-warning' : 'badge-neutral'" x-text="o.score"></span></span>

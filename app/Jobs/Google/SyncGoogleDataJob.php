@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Google;
 
+use App\Jobs\Keywords\DetectOpportunitiesJob;
 use App\Models\Integration;
 use App\Models\SyncRun;
 use App\Services\Google\GoogleSyncService;
@@ -58,6 +59,11 @@ class SyncGoogleDataJob implements ShouldQueue
         }
 
         $outcome = $sync->sync($integration, $run, $run->type ?? 'auto');
+
+        // Module 6: new search data means new keywords, ranking snapshots and opportunities.
+        if (in_array($outcome->run->status, [SyncRun::SUCCESS, SyncRun::PARTIAL], true)) {
+            DetectOpportunitiesJob::dispatch($integration->project_id);
+        }
 
         // Quota or temporary Google trouble: come back later (the sync resumes at the failed chunk).
         if ($outcome->retryAfter !== null && $this->attempts() < $this->tries) {

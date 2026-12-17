@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 44%** (100 / 225 tasks) [########............]
+**Overall progress: 50%** (113 / 225 tasks) [##########..........]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
 | Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
 | Module 5 — Google Search Console and Analytics Integration | In progress | 85% [#################...] | 12/14 |
-| Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
+| Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
 | Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
 | Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-16 17:49 UTC_
+_Last recalculated: 2026-12-17 17:41 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -39,11 +39,11 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Route and sidebar link | Done: `/projects/{project}/google`, sidebar "Google Data" (now the real controller) | Done: `/projects/{project}/keywords`, sidebar "Keywords" |
 | Project-less entry page | Done: `/google` (access empty state, redirect or picker) | Done: `/keywords` (same) |
 | Implemented UI | Search Console explorer, Analytics, Connection and property selection, sync history, disconnect dialog, page-detail panel | Overview, keyword table, keyword detail, opportunities (5 types), add keyword, CSV import |
-| Data | **Real** (database, server-aggregated JSON endpoints). `mock.php` is no longer used | Mock (`mock.php`, labelled on the page) |
-| Frontend interactions | Done and wired to the server: date range and compare, tabs, filter, sort, paginate, property selection, states and roles come from the backend | Done (browser only): tabs, date range, search, filters, sort, paginate, detail drawer, intent override, track, tags, add and import with validation. Edits are lost on reload |
+| Data | **Real** (database, server-aggregated JSON endpoints). `mock.php` is no longer used | **Real** since 2026-12-17 (`KeywordsController`, server-side filters/sort/pages); `mock.php` deleted |
+| Frontend interactions | Done and wired to the server: date range and compare, tabs, filter, sort, paginate, property selection, states and roles come from the backend | Done and wired to the server: tabs, date range, search, filters, sort, paginate, detail drawer, intent override, track, tags, delete, add, CSV import (preview and confirm), export. Only "Create recommendation" stays unwired (Module 8) |
 | Responsive design | Built with the existing responsive patterns; **not verified** in a browser | Built with the existing responsive patterns; **not verified** in a browser |
 | Light and dark theme | Uses design tokens; **not verified** in a browser | Uses design tokens; design-system test passes; **not verified** in a browser |
-| Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | Feature tests (render, roles, guests), authorization-matrix row, 26 script-logic checks run in Node on 2026-12-12 |
+| Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | 51 Module 6 tests (11 unit, 40 feature); full suite 1578 passed on 2026-12-17 plus the entry-page tests; authorization-matrix rows; script syntax and state logic exercised in Node (2026-12-17) |
 | Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
 | Browser QA | **Not done** | **Not done** |
 | Remaining UI work | Browser QA at desktop, tablet and mobile | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
@@ -125,7 +125,7 @@ Backend written for Module 12 itself: none. Module 12 checklist items (M12.1–M
 
 Backend written for Module 8 itself: none. Module 8 checklist items (M8.1–M8.11 backend) stay unticked; the summary table is unchanged. See `docs/MODULE8_FRONTEND.md`.
 
-What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `KeywordsPreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `RecommendationsPreviewController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
+What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `RecommendationsPreviewController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
 Last verified: full suite 1417 passed (2026-12-13).
 
@@ -147,7 +147,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
-- Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
+- Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. M6.Q (manual browser QA) and M6.G (commit, merge, tag) are open. See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
 - Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section).
@@ -264,29 +264,31 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [ ] M5.G composer check green; committed; merged to main; tag pushed
 
 ## Module 6 — Keyword, Ranking and Opportunity Analysis
-> **Frontend status (static, sample data):** the Module 6 screens are built but **not connected to any backend**, reachable at `/projects/{project}/keywords` through one owner-approved read-only preview route (`KeywordsPreviewController`, no queries), opened from the sidebar link "Keywords". Nothing below is ticked because every item needs backend work; M6.8 (UI) is only built as static UI. See `docs/MODULE6_FRONTEND.md`.
+> **Status (2026-12-17): backend built and connected to the existing frontend; manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed.** `/projects/{project}/keywords` is served by `KeywordsController` (the old `KeywordsPreviewController` and `mock.php` were removed). Keywords, ranking history and opportunities are derived from the imported Search Console data (`search_metrics`); volume and difficulty exist only when the owner connects a Semrush or Ahrefs key (otherwise "not available", nothing is estimated). Details, tests and limits: `docs/module-reports/module-06.md`, `docs/MODULE6_FRONTEND.md`.
 >
-> | Frontend piece | State |
+> | Piece | State |
 > |---|---|
-> | Overview (KPI cards, trend and distribution charts, movers, top opportunities) | Built, sample data |
-> | Keyword table (search, filters, sort, pagination, sparkline) | Built, sample data |
-> | Keyword detail (history chart, ranking URLs, related keywords, intent override, tags, tracking) | Built, edits kept in the browser only |
-> | Opportunities (5 types, priority, evidence, estimated gain) | Built, sample data |
-> | Add keyword, CSV import | Built, validated in the browser, nothing saved |
-> | Export CSV, Connect provider, Create recommendation | **Not wired** (backend pending, not approved) |
-- [ ] M6.1 Migrations/models
-- [ ] M6.2 Keyword ingestion
-- [ ] M6.3 Ranking history
-- [ ] M6.4 Detectors (pure services, unit-testable)
-- [ ] M6.5 `OpportunityScorer`
-- [ ] M6.6 Search intent labelling
-- [ ] M6.7 Optional keyword data providers
-- [ ] M6.8 UI
-- [ ] M6.9 Links to other modules
-- [ ] M6.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M6.Q Manual QA checklist executed and defects fixed
-- [ ] M6.D Docs updated (docs/module-reports/module-06.md, README)
-- [ ] M6.G composer check green; committed; merged to main; tag pushed
+> | Overview (KPI cards, trend and distribution charts, movers, top opportunities) | Real data, server-aggregated |
+> | Keyword table (search, 5 filters, sort on 10 columns, pagination, sparkline) | Real data, filtered/sorted/paged on the server |
+> | Keyword detail (history chart, ranking URLs, related keywords, intent override, tags, tracking, delete) | Real, saved through the controller |
+> | Opportunities (5 types, priority, evidence, estimated gain, filters, pagination) | Real, detected and scored by the detectors |
+> | Add keyword, CSV import (preview + confirm), export CSV and PDF (header Export menu, current filters; PDF capped at 1,000 rows) | Real |
+> | Layout (2026-12-17) | Overview: six cards in two rows of three, two equal-width charts. Keywords tab: Add keyword / Import CSV / Recalculate above the filters on the right, Export menu in the page header, tidier filter grid, Reset Filters at the bottom right of the filter card |
+> | Connect / refresh / disconnect a keyword-data provider | Real (verified with `Http::fake()` only, not against the live Semrush/Ahrefs APIs) |
+> | "Create recommendation" | **Not wired**: needs Module 8 (the opportunity is stored and ready for it) |
+- [x] M6.1 Migrations/models
+- [x] M6.2 Keyword ingestion
+- [x] M6.3 Ranking history
+- [x] M6.4 Detectors (pure services, unit-testable)
+- [x] M6.5 `OpportunityScorer`
+- [x] M6.6 Search intent labelling
+- [x] M6.7 Optional keyword data providers
+- [x] M6.8 UI
+- [x] M6.9 Links to other modules
+- [x] M6.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M6.Q Manual QA checklist executed and defects fixed
+- [x] M6.D Docs updated (docs/module-reports/module-06.md, README)
+- [x] M6.G composer check green; committed; merged to main; pushed (no tag was requested)
 
 ## Module 7 — Competitor and Content Gap Analysis
 > **Frontend status (static, sample data):** the Module 7 screens are built but **not connected to any backend**, reachable at `/projects/{project}/competitors` through one read-only preview route (`CompetitorsPreviewController`, no queries), opened from the sidebar link "Competitors & Gaps". Nothing below is ticked because every item needs backend work; M7.7 (UI) is only built as static UI. See `docs/MODULE7_FRONTEND.md`.

@@ -30,7 +30,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Integrations\GoogleConnectionController;
 use App\Http\Controllers\Integrations\GoogleController;
 use App\Http\Controllers\Integrations\ProjectEntryController;
-use App\Http\Controllers\Keywords\KeywordsPreviewController;
+use App\Http\Controllers\Keywords\KeywordsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -86,8 +86,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('/', [GoogleConnectionController::class, 'disconnect'])->name('google.disconnect');
         });
 
-        // Module 6 (static frontend preview): renders sample data only, reads no data.
-        Route::get('/keywords', KeywordsPreviewController::class)->middleware('project.verified')->name('keywords.index');
+        // Module 6: keywords, rankings and opportunities. Read: every member; add, import, edit, delete, refresh: owner + SEO manager; provider connection: owner.
+        Route::middleware('project.verified')->prefix('/keywords')->scopeBindings()->group(function () {
+            Route::get('/', [KeywordsController::class, 'index'])->name('keywords.index');
+            Route::get('/overview', [KeywordsController::class, 'overview'])->name('keywords.overview.data');
+            Route::get('/list', [KeywordsController::class, 'list'])->name('keywords.list');
+            Route::get('/opportunities', [KeywordsController::class, 'opportunities'])->name('keywords.opportunities');
+            Route::get('/export', [KeywordsController::class, 'export'])->middleware('throttle:keywords')->name('keywords.export');
+            Route::get('/export/pdf', [KeywordsController::class, 'exportPdf'])->middleware('throttle:keywords')->name('keywords.export.pdf');
+            Route::post('/', [KeywordsController::class, 'store'])->middleware('throttle:keywords')->name('keywords.store');
+            Route::post('/import', [KeywordsController::class, 'import'])->middleware('throttle:keywords')->name('keywords.import');
+            Route::post('/refresh', [KeywordsController::class, 'refresh'])->middleware('throttle:keywords')->name('keywords.refresh');
+            Route::post('/provider', [KeywordsController::class, 'connectProvider'])->middleware('throttle:keywords')->name('keywords.provider');
+            Route::delete('/provider', [KeywordsController::class, 'disconnectProvider'])->name('keywords.provider.disconnect');
+            Route::post('/provider/refresh', [KeywordsController::class, 'refreshProvider'])->middleware('throttle:keywords')->name('keywords.provider.refresh');
+            Route::get('/{keyword}', [KeywordsController::class, 'show'])->whereNumber('keyword')->name('keywords.show');
+            Route::get('/{keyword}/related', [KeywordsController::class, 'related'])->whereNumber('keyword')->middleware('throttle:keywords')->name('keywords.related');
+            Route::patch('/{keyword}', [KeywordsController::class, 'update'])->whereNumber('keyword')->middleware('throttle:keywords')->name('keywords.update');
+            Route::delete('/{keyword}', [KeywordsController::class, 'destroy'])->whereNumber('keyword')->name('keywords.destroy');
+        });
 
         // Module 7 (static frontend preview): renders sample data only, reads no data.
         Route::get('/competitors', CompetitorsPreviewController::class)->middleware('project.verified')->name('competitors.index');

@@ -1,4 +1,4 @@
-{{-- Opportunities (M6.8): tabs per type, estimated gain, evidence, score, priority. Sample data only. --}}
+{{-- Opportunities (M6.8): tabs per type, estimated gain, evidence, score, priority. Filtered and paged on the server (GET keywords/opportunities). --}}
 <div class="space-y-6" x-show="all.length > 0">
     <div class="flex flex-wrap gap-2" role="tablist" aria-label="{{ __('Opportunity type') }}">
         <template x-for="t in ['all', 'quick_win', 'low_ctr', 'declining', 'rising', 'cannibalization']" :key="t">
@@ -8,11 +8,11 @@
     </div>
 
     <x-crawls.panel tone="info" icon="exclamation" :title="__('What these mean')" :subtitle="__('Scores combine impact, confidence and ease. Estimated gain is extra clicks per 28 days if the idea works.')">
-        <p class="text-muted" x-show="oppTab === 'all'">{{ __('Quick wins sit at positions 4 to 15 with enough impressions. Low CTR means the page is shown but rarely clicked. Declining and rising compare with the previous 28 days. Cannibalization is only flagged as potential when two of your URLs split the same query.') }}</p>
-        <p class="text-muted" x-show="oppTab === 'quick_win'">{{ __('Keywords at positions 4 to 15 with at least :n impressions: a small push can move them onto page one.', ['n' => '4,500']) }}</p>
-        <p class="text-muted" x-show="oppTab === 'low_ctr'">{{ __('Pages shown often but clicked far less than the benchmark for their position. Better titles and descriptions usually help.') }}</p>
-        <p class="text-muted" x-show="oppTab === 'declining'">{{ __('Clicks fell by at least 15% against the previous 28 days.') }}</p>
-        <p class="text-muted" x-show="oppTab === 'rising'">{{ __('Impressions grew by at least 25%: demand is increasing.') }}</p>
+        <p class="text-muted" x-show="oppTab === 'all'">{{ __('Quick wins sit at positions :a to :b with enough impressions. Low CTR means the page is shown but rarely clicked. Declining and rising compare with the previous 28 days. Cannibalization is only flagged as potential when two of your URLs split the same query.', ['a' => config('seo.keywords.quick_win_min_position'), 'b' => config('seo.keywords.quick_win_max_position')]) }}</p>
+        <p class="text-muted" x-show="oppTab === 'quick_win'">{{ __('Keywords at positions :a to :b with at least :n impressions in 28 days: a small push can move them onto page one.', ['a' => config('seo.keywords.quick_win_min_position'), 'b' => config('seo.keywords.quick_win_max_position'), 'n' => number_format((int) config('seo.keywords.min_impressions'))]) }}</p>
+        <p class="text-muted" x-show="oppTab === 'low_ctr'">{{ __('Pages on page one that are shown often but clicked less than :p% of the benchmark rate for their position (a tunable assumption, not measured data). Better titles and descriptions usually help.', ['p' => (int) round(config('seo.keywords.low_ctr_ratio') * 100)]) }}</p>
+        <p class="text-muted" x-show="oppTab === 'declining'">{{ __('Clicks or the average position got worse by at least :p% against the previous 28 days.', ['p' => config('seo.keywords.decline_pct')]) }}</p>
+        <p class="text-muted" x-show="oppTab === 'rising'">{{ __('Impressions grew by at least :p%: demand is increasing.', ['p' => config('seo.keywords.rising_pct')]) }}</p>
         <p class="text-muted" x-show="oppTab === 'cannibalization'">{{ __('Two of your URLs rank for the same query and neither clearly wins. This is a potential problem, not a confirmed one.') }}</p>
     </x-crawls.panel>
 
@@ -23,10 +23,10 @@
                 <select id="o-pr" class="input" x-model="oppPriority" @change="oppPage = 1"><option value="">{{ __('Any priority') }}</option><option value="high">{{ __('High') }}</option><option value="medium">{{ __('Medium') }}</option><option value="low">{{ __('Low') }}</option></select></div>
             <div><label for="o-sort" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Sort by') }}</label>
                 <select id="o-sort" class="input" x-model="oppSort"><option value="score">{{ __('Score') }}</option><option value="gain">{{ __('Estimated gain') }}</option></select></div>
-            <p class="ml-auto text-sm text-muted"><span class="font-semibold text-ink tabular-nums" x-text="oppRows.length"></span> {{ __('opportunities') }} · <span class="font-semibold text-ink tabular-nums" x-text="'+' + nf(oppGain)"></span> {{ __('estimated clicks') }}</p>
+            <p class="ml-auto text-sm text-muted"><span class="font-semibold text-ink tabular-nums" x-text="oppFound"></span> {{ __('opportunities') }} · <span class="font-semibold text-ink tabular-nums" x-text="'+' + nf(oppGain)"></span> {{ __('estimated clicks') }}</p>
         </div>
         <ul class="divide-y divide-line border-t border-line">
-            <template x-for="o in oppPageRows" :key="o.id">
+            <template x-for="o in oppRows" :key="o.id">
                 <li class="px-5 py-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
@@ -42,7 +42,7 @@
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button type="button" class="btn-secondary" @click="oppOpen = oppOpen === o.id ? null : o.id" :aria-expanded="oppOpen === o.id"><span x-text="oppOpen === o.id ? @js(__('Hide evidence')) : @js(__('Show evidence'))"></span></button>
                         <button type="button" class="btn-secondary" @click="open(o.keyword_id)">{{ __('Open keyword') }}</button>
-                        <span class="flex items-center gap-2" x-show="canManage"><button type="button" class="btn-secondary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations are built by Module 8, which consumes these opportunities.')))">{{ __('Create recommendation') }}</button><x-google.not-wired :what="__('Needs Module 8')" /></span>
+                        <span class="flex items-center gap-2" x-show="canManage"><button type="button" class="btn-secondary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations are built by Module 8, which has not been built yet. This opportunity is stored with its evidence and score, ready for it.')))">{{ __('Create recommendation') }}</button><x-google.not-wired :what="__('Needs Module 8')" /></span>
                     </div>
                     <div class="mt-3 space-y-2 rounded-xl border border-line bg-canvas p-4 text-sm" x-show="oppOpen === o.id" x-cloak>
                         <p class="text-ink"><span class="font-semibold">{{ __('Evidence') }}:</span> <span x-text="o.evidence"></span></p>
@@ -54,7 +54,7 @@
             <li class="px-5 py-10 text-center text-muted" x-show="oppRows.length === 0">{{ __('No opportunities match these filters.') }}</li>
         </ul>
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-muted">
-            <span>{{ __('page') }} <span x-text="Math.min(oppPage, oppPages)"></span> / <span x-text="oppPages"></span></span>
+            <span>{{ __('page') }} <span x-text="oppPage"></span> / <span x-text="oppPages"></span></span>
             <span class="flex gap-2"><button type="button" class="btn-secondary" :disabled="oppPage <= 1" @click="oppPage--">{{ __('Previous') }}</button><button type="button" class="btn-secondary" :disabled="oppPage >= oppPages" @click="oppPage++">{{ __('Next') }}</button></span>
         </div>
     </div>

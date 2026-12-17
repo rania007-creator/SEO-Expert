@@ -22,6 +22,7 @@ use App\Services\Google\FakeSearchConsole;
 use App\Services\Google\HttpAnalyticsClient;
 use App\Services\Google\HttpSearchConsoleClient;
 use App\Services\Google\TokenManager;
+use App\Services\Keywords\Providers\KeywordProviderManager;
 use App\Support\Clock;
 use App\Support\FakeSleeper;
 use App\Support\Sleeper;
@@ -52,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
         $this->registerCrawler();
         $this->registerAudit();
         $this->registerGoogle();
+        // Module 6: one manager per request/process; tests set `->fake` so no keyword-data provider can reach the network.
+        $this->app->singleton(KeywordProviderManager::class);
     }
 
     /** Module 5: Google clients talk to the network only through these contracts; tests get in-memory fakes (no network). */
@@ -136,6 +139,15 @@ class AppServiceProvider extends ServiceProvider
             $project = $request->route('project');
 
             return Limit::perMinutes(10, 3)->by('google-sync:'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
+        });
+
+        // Module 6: one bucket per user, project and route (a shared unnamed bucket would let one busy endpoint block the others).
+        RateLimiter::for('keywords', function (Request $request) {
+            $name = (string) $request->route()?->getName();
+            $limits = ['keywords.export' => 30, 'keywords.export.pdf' => 10, 'keywords.store' => 60, 'keywords.import' => 20, 'keywords.refresh' => 5, 'keywords.provider' => 10, 'keywords.provider.refresh' => 5, 'keywords.related' => 60, 'keywords.update' => 120];
+            $project = $request->route('project');
+
+            return Limit::perMinute($limits[$name] ?? 120)->by($name.':'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
         });
 
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(20)->by((string) (Auth::id() ?? $request->ip())));
