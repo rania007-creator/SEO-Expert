@@ -125,6 +125,10 @@
             </x-crawls.panel>
         @endif
 
+        @if ($searchMetrics)
+            <x-google.page-metrics :page="$searchMetrics" />
+        @endif
+
         <div class="grid gap-6 lg:grid-cols-2" data-keep-scroll>
             <div class="card overflow-hidden">
                 <x-crawls.tone-head tone="success" icon="arrow-left" :title="__('Pages linking here').' ('.$inbound->total().')'" :subtitle="__('Internal pages that point to this page.')" />

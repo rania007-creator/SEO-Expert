@@ -15,3 +15,6 @@ Schedule::command('crawl:prune')->weeklyOn(0, '04:00')->withoutOverlapping();
 
 // Module A1: scheduled subscription plan changes.
 Schedule::command('subscriptions:apply-pending')->dailyAt('00:30')->withoutOverlapping()->onOneServer();
+
+// Module 5: daily incremental import of Google Search Console / Analytics data (jobs are staggered by the command).
+Schedule::command('google:sync')->dailyAt('05:00')->withoutOverlapping()->onOneServer();

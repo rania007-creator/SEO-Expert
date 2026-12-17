@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 39%** (88 / 225 tasks) [#######.............]
+**Overall progress: 44%** (100 / 225 tasks) [########............]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
 | Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
-| Module 5 — Google Search Console and Analytics Integration | Pending | 0% [....................] | 0/14 |
+| Module 5 — Google Search Console and Analytics Integration | In progress | 85% [#################...] | 12/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | Pending | 0% [....................] | 0/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
 | Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
@@ -25,29 +25,29 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-15 19:04 UTC_
+_Last recalculated: 2026-12-16 17:49 UTC_
 
 <!-- PROGRESS:END -->
 
 ## Frontend Implementation Progress (separate from the overall percentage)
-This section tracks **static UI previews built on mock data** for modules whose backend is not built. It is **not** part of the checklist, is **never added to** the overall percentage above, and no task is counted twice: the Module 5 and 6 checklist items stay unticked because each needs backend work. Update it whenever UI work changes.
+This section tracks **static UI previews built on mock data** for modules whose backend is not built. It is **not** part of the checklist, is **never added to** the overall percentage above, and no task is counted twice: the Module 6 checklist items stay unticked because they need backend work (Module 5 is no longer a preview: see its section below). Update it whenever UI work changes.
 
 Legend: Done = built and covered by a test or check. Mock = runs on sample data only. Not done = not started or not verified.
 
 | Aspect | Module 5 — Google Data | Module 6 — Keywords |
 |---|---|---|
-| Route and sidebar link | Done: `/projects/{project}/google`, sidebar "Google Data" | Done: `/projects/{project}/keywords`, sidebar "Keywords" |
+| Route and sidebar link | Done: `/projects/{project}/google`, sidebar "Google Data" (now the real controller) | Done: `/projects/{project}/keywords`, sidebar "Keywords" |
 | Project-less entry page | Done: `/google` (access empty state, redirect or picker) | Done: `/keywords` (same) |
 | Implemented UI | Search Console explorer, Analytics, Connection and property selection, sync history, disconnect dialog, page-detail panel | Overview, keyword table, keyword detail, opportunities (5 types), add keyword, CSV import |
-| Data | Mock (`mock.php`, seeded sample data, labelled on the page) | Mock (`mock.php`, labelled on the page) |
-| Frontend interactions | Done (browser only): date range and compare, tabs, filter, sort, paginate, property selection, preview states and roles | Done (browser only): tabs, date range, search, filters, sort, paginate, detail drawer, intent override, track, tags, add and import with validation. Edits are lost on reload |
+| Data | **Real** (database, server-aggregated JSON endpoints). `mock.php` is no longer used | Mock (`mock.php`, labelled on the page) |
+| Frontend interactions | Done and wired to the server: date range and compare, tabs, filter, sort, paginate, property selection, states and roles come from the backend | Done (browser only): tabs, date range, search, filters, sort, paginate, detail drawer, intent override, track, tags, add and import with validation. Edits are lost on reload |
 | Responsive design | Built with the existing responsive patterns; **not verified** in a browser | Built with the existing responsive patterns; **not verified** in a browser |
 | Light and dark theme | Uses design tokens; **not verified** in a browser | Uses design tokens; design-system test passes; **not verified** in a browser |
-| Automated checks | Authorization-matrix row | Feature tests (render, roles, guests), authorization-matrix row, 26 script-logic checks run in Node on 2026-12-12 |
+| Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | Feature tests (render, roles, guests), authorization-matrix row, 26 script-logic checks run in Node on 2026-12-12 |
 | Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
 | Browser QA | **Not done** | **Not done** |
-| Remaining UI work | Browser QA at desktop, tablet and mobile; place the page-detail and crawl-problem panels in the existing pages (needs approval) | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
-| **Not wired (needs backend)** | Connect, Reconnect, Sync now, Disconnect, Save properties, CSV export | Export CSV, Connect provider, Create recommendation |
+| Remaining UI work | Browser QA at desktop, tablet and mobile | Browser QA at desktop, tablet and mobile; export and recommendation buttons need the backend |
+| **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Export CSV, Connect provider, Create recommendation |
 
 **Module 7 — Competitors & Gaps (frontend only, 2026-12-12, branch `module/M7-competitors-frontend`):**
 
@@ -149,7 +149,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
 - Module 6 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M6-keywords-frontend` (committed and pushed, not merged). The Module 6 backend is not started and not approved. See `docs/MODULE6_FRONTEND.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
-- Module 5 — frontend done (static); backend not started and not approved.
+- Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
 - Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section).
 - Module A1 — implemented and merged to main (PR #1); A1.5 (Super Admin profile tests), A1.Q (browser QA) and A1.G (tag) still open.
 - Requested, not started: email service for the places that need it (needs the owner's decision on backend changes, mail driver and which events).
@@ -246,29 +246,21 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
-> **Frontend status (static, sample data):** the Module 5 screens are built but **not connected to any backend** and reachable only at `/projects/{project}/google` through one owner-approved read-only preview route (`GooglePreviewController`, sample data only), opened from the sidebar link "Google Data" (`/google` is the project-less entry page: access empty state, redirect or picker). That route is the only backend change for Module 5 so far. See `docs/MODULE5_FRONTEND.md`. The checklist below stays unchecked because every item needs backend work; M5.8 (explorer UI) and M5.9 (page/crawl join panels) are only built as static UI.
->
-> | Frontend piece | State |
-> |---|---|
-> | Search Console explorer (KPIs, chart, 5 tabs, ranges, compare) | Built, sample data |
-> | Analytics page | Built, sample data |
-> | Connection / property selection / sync history / disconnect dialog | Built, actions not wired |
-> | Page-detail search panel and "impressions + crawl problems" panel | Built as components, not placed in existing pages |
-> | Connect, Sync now, Disconnect, Save properties, CSV export | **Not wired** (backend pending, not approved) |
+> **Status (2026-12-16, uncommitted on `main`):** the backend is built and connected to the existing frontend: OAuth (owner only, read-only scopes), encrypted tokens with refresh and revocation handling, property choice with warnings, incremental sync job + daily scheduler + "Sync now", server-aggregated explorer endpoints, CSV export, page-detail search panel and the "impressions + crawl problems" list. Automated tests pass; **not yet done:** manual QA with a real Google account and in a browser (M5.Q), commit/merge/tag (M5.G). See `docs/module-reports/module-05.md`, `docs/MODULE5_FRONTEND.md` and `docs/INTEGRATIONS.md`.
 
-- [ ] M5.1 Migrations/models
-- [ ] M5.2 OAuth flow (owner only, verified project required)
-- [ ] M5.3 Token lifecycle (FR-21)
-- [ ] M5.4 Property selection
-- [ ] M5.5 Clients (contracts + real + fakes)
-- [ ] M5.6 Normalizers
-- [ ] M5.7 Incremental sync (`SyncGoogleDataJob`, queue `sync`)
-- [ ] M5.8 Performance explorer UI
-- [ ] M5.9 Join with crawl data
-- [ ] M5.10 Config and docs
-- [ ] M5.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M5.1 Migrations/models
+- [x] M5.2 OAuth flow (owner only, verified project required)
+- [x] M5.3 Token lifecycle (FR-21)
+- [x] M5.4 Property selection
+- [x] M5.5 Clients (contracts + real + fakes)
+- [x] M5.6 Normalizers
+- [x] M5.7 Incremental sync (`SyncGoogleDataJob`, queue `sync`)
+- [x] M5.8 Performance explorer UI
+- [x] M5.9 Join with crawl data
+- [x] M5.10 Config and docs
+- [x] M5.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M5.Q Manual QA checklist executed and defects fixed
-- [ ] M5.D Docs updated (docs/module-reports/module-05.md, README)
+- [x] M5.D Docs updated (docs/module-reports/module-05.md, README)
 - [ ] M5.G composer check green; committed; merged to main; tag pushed
 
 ## Module 6 — Keyword, Ranking and Opportunity Analysis
@@ -453,7 +445,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 
 ## Notes after milestones (2026-12-12)
 - **Plan limit (data change, no code):** the Free plan's project limit was set to unlimited in the local database so owners and managers see the "New project" button again (it was hidden because each already owned 1 project on the 1-project Free plan from Module A1). `migrate:fresh --seed` resets it; edit it in Admin → Subscriptions.
-- **Open items:** Module 4 M4.Q and M4.G, Module A1 open tasks, and the whole Module 5 backend remain as listed above. Task counts in the summary table were not recalculated by this update.
+- **Open items:** Module 4 M4.Q and M4.G, Module A1 open tasks and Module 5 M5.Q / M5.G remain as listed above. Task counts in the summary table were not recalculated by this update.
 
 ## Manual invitation links (2026-12-13, email service not connected; uncommitted)
 Both flows work without email. No checklist item was ticked and the percentages above are unchanged (this extends finished Module 1 and Module A1 behaviour).

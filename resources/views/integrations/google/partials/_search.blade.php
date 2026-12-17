@@ -1,9 +1,9 @@
-{{-- Search Console performance explorer (M5.8) + crawl join (M5.9). Sample data only. --}}
+{{-- Search Console performance explorer (M5.8) + crawl join (M5.9). Figures come from the server (see _script). --}}
 @php($tabs = ['queries' => __('Queries'), 'pages' => __('Pages'), 'countries' => __('Countries'), 'devices' => __('Devices'), 'appearance' => __('Search appearance')])
 <div class="space-y-6">
     @include('integrations.google.partials._states', ['what' => __('Search Console')])
 
-    <template x-if="demo.state === 'revoked' || hasData">
+    <template x-if="hasData">
         <div class="space-y-6">
             @include('integrations.google.partials._controls')
 
@@ -30,8 +30,8 @@
                     @endforeach
                 </div>
                 <div class="flex flex-wrap items-end justify-between gap-3 px-5 pt-5">
-                    <div class="min-w-0 flex-1 sm:max-w-sm"><label for="gq" class="sr-only">{{ __('Filter') }}</label><x-text-input id="gq" icon="search" x-model="q" @input="page = 1" :placeholder="__('Filter rows')" class="w-full" /></div>
-                    <span class="flex items-center gap-2"><button type="button" class="btn-secondary" @click="notWired('{{ __('Export CSV') }}', '{{ __('The file would contain the rows of the report you are viewing.') }}')"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button><x-google.not-wired :what="__('CSV export needs the backend')" /></span>
+                    <div class="min-w-0 flex-1 sm:max-w-sm"><label for="gq" class="sr-only">{{ __('Filter') }}</label><x-text-input id="gq" icon="search" x-model="q" @input="filterChanged()" :placeholder="__('Filter rows')" class="w-full" /></div>
+                    <a :href="exportUrl" class="btn-secondary"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</a>
                 </div>
                 <div class="table-scroll mt-4 border-t border-line">
                     <table class="w-full min-w-[46rem] text-sm">
@@ -43,31 +43,33 @@
                             <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right">{{ __('Clicks vs previous') }}</th>
                         </tr></thead>
                         <tbody>
-                            <template x-for="r in pageRows" :key="r.label">
+                            <template x-for="r in pageRows" :key="dim + r.label">
                                 <tr class="table-row align-top transition hover:bg-canvas">
                                     <td class="max-w-md px-5 py-3.5">
-                                        <template x-if="dim === 'pages'"><span><span class="break-all font-medium text-ink" x-text="r.label.replace('https://', '')"></span>
-                                            <span class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span x-show="r.crawled">{{ __('Crawled') }} · <span class="text-action" title="{{ __('Page detail link: needs the backend') }}">{{ __('Open page detail') }}</span> <x-google.not-wired /></span>
+                                        <template x-if="dim === 'pages'"><span><span class="break-all font-medium text-ink" x-text="r.label.replace(/^https?:\/\//, '')"></span>
+                                            <span class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span x-show="r.crawled">{{ __('Crawled') }} · <a class="text-action hover:underline" :href="r.detail_url">{{ __('Open page detail') }}</a></span>
+                                                <span class="badge badge-warning" x-show="r.problem" x-text="r.problem"></span>
                                                 <span class="badge badge-warning" x-show="!r.crawled">{{ __('Not in the latest crawl') }}</span></span></span></template>
                                         <template x-if="dim !== 'pages'"><span class="break-words font-medium text-ink" x-text="r.label"></span></template>
                                     </td>
-                                    <td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.c)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.i)"></td>
-                                    <td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="pct(r.ctr)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="pos(r.p)"></td>
-                                    <td class="px-5 py-3.5 text-right tabular-nums"><template x-if="r.dc !== null && compare && hasPrev"><span class="badge" :class="Math.abs(r.dc) < 0.05 ? 'badge-neutral' : (r.dc > 0 ? 'badge-success' : 'badge-danger')" x-text="(r.dc > 0 ? '+' : '') + r.dc.toFixed(1) + '%'"></span></template><template x-if="!(r.dc !== null && compare && hasPrev)"><span class="text-muted">—</span></template></td>
+                                    <td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.clicks)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="nf(r.impressions)"></td>
+                                    <td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="pct(r.ctr)"></td><td class="px-5 py-3.5 text-right tabular-nums text-ink" x-text="pos(r.position)"></td>
+                                    <td class="px-5 py-3.5 text-right tabular-nums"><template x-if="r.delta !== null && compare && hasPrev"><span class="badge" :class="Math.abs(r.delta) < 0.05 ? 'badge-neutral' : (r.delta > 0 ? 'badge-success' : 'badge-danger')" x-text="(r.delta > 0 ? '+' : '') + r.delta.toFixed(1) + '%'"></span></template><template x-if="!(r.delta !== null && compare && hasPrev)"><span class="text-muted">—</span></template></td>
                                 </tr>
                             </template>
-                            <tr class="table-row" x-show="dimRows.length === 0"><td colspan="6" class="px-5 py-10 text-center text-muted">{{ __('No rows match this filter.') }}</td></tr>
+                            <tr class="table-row" x-show="rows.length === 0 && !loading"><td colspan="6" class="px-5 py-10 text-center text-muted">{{ __('No rows match this filter.') }}</td></tr>
                         </tbody>
                     </table>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-muted">
-                    <span><span x-text="dimRows.length"></span> {{ __('rows') }} · {{ __('page') }} <span x-text="Math.min(page, pageCount)"></span> / <span x-text="pageCount"></span></span>
-                    <span class="flex gap-2"><button type="button" class="btn-secondary" :disabled="page <= 1" @click="page--">{{ __('Previous') }}</button><button type="button" class="btn-secondary" :disabled="page >= pageCount" @click="page++">{{ __('Next') }}</button></span>
+                    <span><span x-text="nf(total)"></span> {{ __('rows') }} · {{ __('page') }} <span x-text="page"></span> / <span x-text="pageCount"></span></span>
+                    <span class="flex gap-2"><button type="button" class="btn-secondary" :disabled="page <= 1" @click="goPage(page - 1)">{{ __('Previous') }}</button><button type="button" class="btn-secondary" :disabled="page >= pageCount" @click="goPage(page + 1)">{{ __('Next') }}</button></span>
                 </div>
             </div>
 
             {{-- M5.9: pages with impressions but crawl problems --}}
             <x-crawls.panel tone="warning" icon="exclamation" :title="__('Pages With Search Impressions and Crawl Problems')" :subtitle="__('Google shows these pages, but the latest crawl found a problem. Fixing them is the quickest win.')">
+                <p class="text-muted" x-show="data.crawl_join.length === 0">{{ __('No problem found: every page with search impressions was crawled without a problem, or no crawl exists yet.') }}</p>
                 <ul class="space-y-2">
                     <template x-for="p in data.crawl_join" :key="p.url">
                         <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5"><span class="min-w-0 break-all font-medium text-ink" x-text="p.url.replace('https://', '')"></span>
@@ -76,8 +78,6 @@
                 </ul>
             </x-crawls.panel>
 
-            <div class="max-w-xl"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Preview of the panel added to the page detail screen') }}</p>
-                <x-google.page-metrics :page="$google['page_detail']" /></div>
         </div>
     </template>
 </div>

@@ -1,4 +1,4 @@
-{{-- Date-range picker + compare toggle shared by the Search Console and Analytics tabs. Works in the browser on the sample data. --}}
+{{-- Date-range picker + compare toggle shared by the Search Console and Analytics tabs. The figures are loaded from the server for the chosen dates. --}}
 <div class="card p-5">
     <div class="flex flex-wrap items-end gap-4">
         <div role="group" aria-label="{{ __('Date range') }}">
@@ -17,9 +17,10 @@
             <div><label for="d-to" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('To') }}</label><input id="d-to" type="date" class="input" x-model="to" :min="first" :max="latest"></div>
             <button type="button" class="btn-secondary" @click="applyCustom()">{{ __('Apply') }}</button>
         </div>
-        <label class="flex items-center gap-2 pb-2.5 text-sm text-ink sm:ml-auto"><input type="checkbox" class="checkbox" x-model="compare">{{ __('Compare to previous period') }}</label>
+        <label class="flex items-center gap-2 pb-2.5 text-sm text-ink sm:ml-auto"><input type="checkbox" class="checkbox" x-model="compare" @change="reload()">{{ __('Compare to previous period') }}</label>
     </div>
     <p class="mt-3 text-sm text-danger" x-show="rangeError" x-text="rangeError" role="alert"></p>
+    <p class="mt-3 text-sm text-danger" x-show="loadError" x-text="loadError" role="alert"></p>
     <p class="mt-3 text-xs text-muted"><span x-text="fmtDate(from) + ' – ' + fmtDate(to)"></span> · <span x-text="days"></span> {{ __('days') }}
         <template x-if="compare"><span><template x-if="hasPrev"><span> · {{ __('compared with') }} <span x-text="fmtDate(prevFrom) + ' – ' + fmtDate(prevTo)"></span></span></template><template x-if="!hasPrev"><span> · {{ __('not enough earlier data to compare') }}</span></template></span></template></p>
 </div>

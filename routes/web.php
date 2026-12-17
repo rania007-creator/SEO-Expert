@@ -27,7 +27,8 @@ use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
 use App\Http\Controllers\Dashboard\SeoDashboardPreviewController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Integrations\GooglePreviewController;
+use App\Http\Controllers\Integrations\GoogleConnectionController;
+use App\Http\Controllers\Integrations\GoogleController;
 use App\Http\Controllers\Integrations\ProjectEntryController;
 use App\Http\Controllers\Keywords\KeywordsPreviewController;
 use App\Http\Controllers\ProfileController;
@@ -55,6 +56,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/crawls', [CrawlController::class, 'overview'])->name('crawls.overview');
     // Project-less entry pages of the Google Data and Keywords sidebar links: redirect, access empty state or project picker.
     Route::get('/google', [ProjectEntryController::class, 'google'])->name('google.overview');
+    // Module 5: Google redirects the owner back here after consent (the URL registered in Google Cloud; the state ties it to user and project).
+    Route::get('/integrations/google/callback', [GoogleConnectionController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
     Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
     Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
     Route::get('/recommendations', [ProjectEntryController::class, 'recommendations'])->name('recommendations.overview');
@@ -69,8 +72,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/settings', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('/', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
-        // Module 5 (static frontend preview, owner-approved): renders sample data only, reads no data.
-        Route::get('/google', GooglePreviewController::class)->middleware('project.verified')->name('google.index');
+        // Module 5: Google Search Console and Analytics. Read: every member; connect, properties, disconnect: owner; sync now: owner + SEO manager.
+        Route::middleware('project.verified')->prefix('/google')->group(function () {
+            Route::get('/', [GoogleController::class, 'index'])->name('google.index');
+            Route::get('/data', [GoogleController::class, 'data'])->name('google.data');
+            Route::get('/rows', [GoogleController::class, 'rows'])->name('google.rows');
+            Route::get('/status', [GoogleController::class, 'status'])->name('google.status');
+            Route::get('/export', [GoogleController::class, 'export'])->middleware('throttle:30,1')->name('google.export');
+            Route::post('/connect', [GoogleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('google.connect');
+            Route::post('/sync', [GoogleConnectionController::class, 'sync'])->middleware('throttle:google-sync')->name('google.sync');
+            Route::post('/properties', [GoogleConnectionController::class, 'saveProperties'])->name('google.properties');
+            Route::post('/properties/refresh', [GoogleConnectionController::class, 'refreshProperties'])->middleware('throttle:10,1')->name('google.properties.refresh');
+            Route::delete('/', [GoogleConnectionController::class, 'disconnect'])->name('google.disconnect');
+        });
 
         // Module 6 (static frontend preview): renders sample data only, reads no data.
         Route::get('/keywords', KeywordsPreviewController::class)->middleware('project.verified')->name('keywords.index');

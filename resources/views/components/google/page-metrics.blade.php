@@ -1,7 +1,7 @@
-{{-- Search metrics of one crawled page (M5.9), for the page-detail screens. Props: `page` = ['clicks','impressions','ctr','position','queries'=>[['label','clicks','impressions','position']]].
-     Not included in the existing page-detail views yet (those are Module 2/4 files); shown in the Google preview only. --}}
+{{-- Search metrics of one crawled page (M5.9), shown on the crawl page-detail screen when Google has data for the URL.
+     Props: `page` = ['clicks','impressions','ctr','position','queries'=>[['label','clicks','impressions','position']]] (SearchExplorer::pageMetrics). --}}
 @props(['page'])
-<x-crawls.panel tone="info" icon="search" :title="__('Search Performance')" :subtitle="__('Clicks and impressions from Google for this page (sample data).')">
+<x-crawls.panel tone="info" icon="search" :title="__('Search Performance')" :subtitle="__('Clicks and impressions from Google for this page in the newest 28 imported days.')">
     <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         @foreach ([[__('Clicks'), number_format($page['clicks'])], [__('Impressions'), number_format($page['impressions'])], [__('CTR'), number_format($page['ctr'] * 100, 2).'%'], [__('Position'), number_format($page['position'], 1)]] as [$l, $v])
             <div class="rounded-xl border border-line bg-surface px-3 py-2.5"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">{{ $l }}</dt><dd class="mt-1 text-lg font-bold text-ink">{{ $v }}</dd></div>

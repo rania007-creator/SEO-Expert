@@ -22,9 +22,9 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | FR-16 | Canonical, noindex, robots problems | 3 (page view in 4) | H | Audit\TechnicalRulesTest (noindex, canonical, robots rules); Audit\AuditGroundTruthTest |
 | [x] | FR-17 | Severity + health score (technical, on-page, content) | 3, 4 | H | Unit\Audit\ScoreCalculatorTest; Audit\AuditLifecycleTest. On-page and content part (Module 4): Unit\OnPage\PageAnalyzerTest (page score, weights, every rule has a fallback); OnPage\OnPageUiTest::test_the_overview_shows_the_five_parts_and_the_tab_exists, test_rerunning_the_audit_recalculates_scores_and_keeps_the_same_issue_count; Audit\AuditGroundTruthTest::test_tc10_fixing_a_duplicate_title_and_crawling_again_resolves_it_and_raises_the_page_score. Authority shows "not available" until Module 7 |
 | [x] | FR-18 | Filterable, searchable audit results | 3, 4 | M | Audit\AuditUiTest (filters, search, sort, pagination, export); Audit\AuditSecurityTest. On-page part (Module 4): OnPage\OnPageUiTest::test_filters_search_sort_and_pagination, test_score_band_and_keyword_filters, test_the_list_runs_a_fixed_number_of_queries_whatever_the_row_count, test_crawled_text_is_escaped_and_long_values_are_truncated; OnPage\OnPageAuthorizationMatrixTest |
-| [ ] | FR-19 | GSC via OAuth 2.0; import queries, pages, clicks, impressions, CTR, position | 5 | H | |
-| [ ] | FR-20 | Google Analytics: users, sessions, engagement, conversions | 5 | M | |
-| [ ] | FR-21 | Encrypted tokens, refresh when needed | 5 | H | |
+| [x] | FR-19 | GSC via OAuth 2.0; import queries, pages, clicks, impressions, CTR, position | 5 | H | Google\GoogleOAuthAndTokenTest; Google\GoogleSyncTest (TC-11); Google\GoogleClientsTest; Google\GoogleExplorerTest; Unit\Google\MetricNormalizerTest, SyncWindowTest. Real Google API: manual QA open |
+| [x] | FR-20 | Google Analytics: users, sessions, engagement, conversions | 5 | M | Google\GoogleSyncTest::test_analytics_data_is_imported_in_four_reports; Google\GoogleClientsTest (Analytics parts); Google\GoogleExplorerTest |
+| [x] | FR-21 | Encrypted tokens, refresh when needed | 5 | H | Google\GoogleOAuthAndTokenTest (TC-24: ciphertext column, refresh, invalid_grant, no secret in responses or logs) |
 | [ ] | FR-22 | Quick-win keywords | 6 | H | |
 | [ ] | FR-23 | Track keyword ranking changes over time | 6, 11 | M | |
 | [ ] | FR-24 | Optional keyword/competitor/backlink data from SEO-tool APIs | 6, 7 | L | |
@@ -55,7 +55,7 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | UC-01 | Log in / open projects | 1 | Projects\ProjectManagementTest::test_project_list_shows_only_my_projects_with_role_badge_and_paginates |
 | [x] | UC-02 | Verify website ownership | 2 | Crawler\VerificationTest |
 | [ ] | UC-03 | Crawl website and view audit | 2, 3, 4 | _partial:_ crawl part in Module 2: Crawler\CrawlHttpTest, FixtureCrawlTest; audit in 3, 4 |
-| [ ] | UC-04 | Connect Google Search Console / Analytics | 5 | |
+| [x] | UC-04 | Connect Google Search Console / Analytics | 5 | Google\GoogleOAuthAndTokenTest; Google\GoogleConnectionTest (roles, properties, disconnect) |
 | [ ] | UC-05 | View AI recommendations | 8 | |
 | [ ] | UC-06 | Approve / edit / reject / schedule action | 9 | |
 | [ ] | UC-07 | Execute and verify change | 10, 11 | |

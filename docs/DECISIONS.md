@@ -53,3 +53,8 @@
 | 2026-12-11 | `users.suspended_at` is added by Module A1 (the guide expected Module 13 to add it) | Module 13 does not exist yet. |
 | 2026-12-11 | With no plan rows in the database nothing is limited; once PlanSeeder has run, accounts without a subscription use `free` | Keeps existing tests and unseeded databases unchanged. |
 | 2026-12-11 | Audit event names are plain strings; `AuditEvents` class is left to Module 13 | Not created early (R2). |
+| 2026-12-16 | Google connection = one `integrations` row per project (provider `google_search_console`); the GA4 property is `meta.ga_property` | One OAuth grant covers both APIs; avoids two copies of the tokens. |
+| 2026-12-16 | `analytics_metrics` stores `kind` (total / landing / source / channel) + `dimension` instead of separate landing_page / source_medium columns | One table serves all four GA reports without a wide sparse row. |
+| 2026-12-16 | Only the two read-only scopes are requested; the account e-mail is therefore not shown | Guide asks for an exact scope list; an e-mail scope would add a third. |
+| 2026-12-16 | A property that does not match the project domain, is not listed, or has too low a permission level is refused on the server; changing a property deletes the old property's rows | Data of another website must never be mixed into a project. |
+| 2026-12-16 | Search appearance is fetched per day, best effort | The dimension cannot be combined with others; its failure must not fail the main import. |
