@@ -1,4 +1,4 @@
-{{-- Overview (M7.7): comparison cards, charts, side-by-side table and top gaps. Sample data only. --}}
+{{-- Overview (M7.7): comparison cards, charts, side-by-side table and top gaps. --}}
 <div class="space-y-6">
     <dl class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <template x-for="k in kpis" :key="k.key">
@@ -12,7 +12,7 @@
     </dl>
 
     <div class="grid gap-6 lg:grid-cols-2">
-        <x-crawls.panel tone="info" icon="chart" :title="__('Ranking Keywords: You vs Competitors')" :subtitle="__('How many keywords each site ranks for (sample figures).')">
+        <x-crawls.panel tone="info" icon="chart" :title="__('Ranking Keywords: You vs Competitors')" :subtitle="__('Your figure comes from Search Console; a competitor appears when your keyword-data provider has reported its keywords.')">
             <x-google.chart :label="__('Ranking keywords per site')" config="compChart" />
         </x-crawls.panel>
         <x-crawls.panel tone="warning" icon="chart" :title="__('Keyword Gaps per Competitor')" :subtitle="__('Keywords a competitor ranks for where you have no meaningful ranking.')">
@@ -32,7 +32,7 @@
                             <td class="px-4 py-3 font-medium text-ink"><span x-text="c.name"></span> <span class="block text-xs font-normal text-muted" x-text="c.domain"></span></td>
                             <td class="px-4 py-3 text-right tabular-nums" x-text="c.pages_found"></td><td class="px-4 py-3 text-right tabular-nums" x-text="nf(c.keywords_found)"></td>
                             <td class="px-4 py-3 text-right tabular-nums" x-text="nf(c.shared_keywords)"></td><td class="px-4 py-3 text-right tabular-nums font-semibold text-ink" x-text="gapCount(c.id)"></td>
-                            <td class="px-4 py-3 text-right tabular-nums" x-text="c.avg_position.toFixed(1)"></td></tr>
+                            <td class="px-4 py-3 text-right tabular-nums" x-text="c.avg_position === null ? '—' : c.avg_position.toFixed(1)"></td></tr>
                     </template>
                     <tr class="table-row" x-show="activeComps.length === 0"><td colspan="6" class="px-5 py-8 text-center text-muted">{{ __('Every competitor is switched off. Turn one on in the Competitors tab.') }}</td></tr>
                 </tbody>

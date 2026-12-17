@@ -20,7 +20,7 @@ use App\Http\Controllers\Audit\IssueController;
 use App\Http\Controllers\Audit\OnPageController;
 use App\Http\Controllers\Audit\OnPageExportController;
 use App\Http\Controllers\Audit\OnPagePdfExportController;
-use App\Http\Controllers\Competitors\CompetitorsPreviewController;
+use App\Http\Controllers\Competitors\CompetitorsController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
@@ -106,8 +106,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('/{keyword}', [KeywordsController::class, 'destroy'])->whereNumber('keyword')->name('keywords.destroy');
         });
 
-        // Module 7 (static frontend preview): renders sample data only, reads no data.
-        Route::get('/competitors', CompetitorsPreviewController::class)->middleware('project.verified')->name('competitors.index');
+        // Module 7: competitors, keyword gaps and content gaps. Read: every member; add, switch, remove, refresh, plan/dismiss: owner + SEO manager.
+        Route::middleware('project.verified')->prefix('/competitors')->group(function () {
+            Route::get('/', [CompetitorsController::class, 'index'])->name('competitors.index');
+            Route::get('/data', [CompetitorsController::class, 'data'])->name('competitors.data');
+            Route::get('/export/{kind}', [CompetitorsController::class, 'export'])->middleware('throttle:competitors')->name('competitors.export');
+            Route::post('/', [CompetitorsController::class, 'store'])->middleware('throttle:competitors')->name('competitors.store');
+            Route::post('/refresh', [CompetitorsController::class, 'refresh'])->middleware('throttle:competitors')->name('competitors.refresh');
+            Route::post('/suggestions/{suggestion}/accept', [CompetitorsController::class, 'acceptSuggestion'])->whereNumber('suggestion')->middleware('throttle:competitors')->name('competitors.suggestions.accept');
+            Route::delete('/suggestions/{suggestion}', [CompetitorsController::class, 'dismissSuggestion'])->whereNumber('suggestion')->name('competitors.suggestions.dismiss');
+            Route::patch('/keyword-gaps/{gap}', [CompetitorsController::class, 'updateKeywordGap'])->whereNumber('gap')->middleware('throttle:competitors')->name('competitors.keyword-gaps.update');
+            Route::patch('/content-gaps/{gap}', [CompetitorsController::class, 'updateContentGap'])->whereNumber('gap')->middleware('throttle:competitors')->name('competitors.content-gaps.update');
+            Route::patch('/{competitor}', [CompetitorsController::class, 'update'])->whereNumber('competitor')->middleware('throttle:competitors')->name('competitors.update');
+            Route::delete('/{competitor}', [CompetitorsController::class, 'destroy'])->whereNumber('competitor')->name('competitors.destroy');
+            Route::post('/{competitor}/refresh', [CompetitorsController::class, 'refreshOne'])->whereNumber('competitor')->middleware('throttle:competitors')->name('competitors.refresh.one');
+        });
 
         // Module 8 (static frontend preview): renders sample data only, reads no data, calls no AI provider.
         Route::get('/recommendations', RecommendationsPreviewController::class)->middleware('project.verified')->name('recommendations.index');

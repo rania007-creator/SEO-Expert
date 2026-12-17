@@ -42,4 +42,13 @@ interface KeywordDataProvider
      * @throws KeywordProviderException
      */
     public function rankingKeywords(string $domain, string $country, int $limit = 100): array;
+
+    /**
+     * Sites that rank for many of the same keywords as the domain (competitor suggestions, Module 7). `overlap` is a percentage.
+     *
+     * @return list<array{domain: string, shared_keywords: int|null, overlap: int|null}>
+     *
+     * @throws KeywordProviderException
+     */
+    public function competitors(string $domain, string $country, int $limit = 10): array;
 }

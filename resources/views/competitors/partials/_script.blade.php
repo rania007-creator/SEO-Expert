@@ -1,22 +1,23 @@
-{{-- Alpine logic of the Competitors & Gaps pages (Module 7, static frontend). Classic inline script on purpose: it must exist before Alpine starts.
-     Everything runs on the sample data in `$cp`; changes (add, remove, switch off, plan, dismiss) live in the browser only and vanish on reload. --}}
+{{-- Alpine logic of the Competitors & Gaps pages (Module 7). Classic inline script on purpose: it must exist before Alpine starts.
+     `data` is the `$cp` array from CompetitorsController. Filters, sorting and paging run in the browser on that data (the lists are capped on the server);
+     every change (add, switch, remove, refresh, plan, dismiss) is saved through the JSON routes below, and the answer replaces the data. --}}
 <script>
     window.googleChartsReady = new Promise(function (resolve) { window.__resolveGoogleCharts = resolve; });
 
     window.competitorsModule = function (data) {
         var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
         var DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
-        var intentTone = { informational: 'info', commercial: 'warning', transactional: 'success', navigational: 'neutral' };
+        var intentTone = { informational: 'info', commercial: 'warning', transactional: 'success', navigational: 'neutral', local: 'info', unclear: 'neutral' };
+        var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; };
+        var URLS = { data: @js(route('competitors.data', $project)), store: @js(route('competitors.store', $project)), refresh: @js(route('competitors.refresh', $project)), root: @js(route('competitors.index', $project)) };
         var actionTone = { create_new: 'badge-success', improve_existing: 'badge-warning', expand_subtopics: 'badge-info', refresh: 'badge-danger', supporting: 'badge-neutral' };
         var cmp = function (a, b) { return typeof a === 'string' ? a.localeCompare(b) : a - b; };
 
         return {
             data: data, intentTone: intentTone, actionTone: actionTone,
-            // --- Preview-only switches (sample data): they imitate what the backend would report. ---
-            demo: { state: 'data', role: 'owner', provider: false },
-            tab: 'overview', toast: '', unwired: null,
-            // --- Working copy: edits stay in the browser ---
-            comps: clone(data.competitors), suggestions: clone(data.suggestions), kg: clone(data.keyword_gaps), cg: clone(data.content_gaps), nextId: 1000,
+            tab: 'overview', toast: '', unwired: null, saving: false, _poll: null,
+            // --- Working copy of the server data (replaced after every save) ---
+            comps: clone(data.competitors), suggestions: clone(data.suggestions), kg: clone(data.keyword_gaps), cg: clone(data.content_gaps),
             // keyword gap and content gap filters (shared where it makes sense)
             q: '', cgq: '', cq: '', fIntent: '', fPrio: '', fComp: 0, fCluster: '', fStatus: 'active', fType: '', fAction: '',
             sorts: { k: { key: 'score', dir: 'desc' }, c: { key: 'score', dir: 'desc' } }, kPage: 1, cPage: 1, per: 10,
@@ -24,7 +25,7 @@
             compId: null, gapId: null, removeId: null, addOpen: false, addDomain: '', addName: '', addError: '',
 
             // --- Formatting helpers ---
-            nf(n) { return new Intl.NumberFormat('en').format(n); },
+            nf(n) { return n === null || n === undefined ? '—' : new Intl.NumberFormat('en').format(n); },
             fmtDate(s) { return new Date(s + 'T00:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); },
             prio(score) { return score >= 70 ? @js(__('High')) : score >= 45 ? @js(__('Medium')) : @js(__('Low')); },
             prioKey(score) { return score >= 70 ? 'high' : score >= 45 ? 'medium' : 'low'; },
@@ -58,12 +59,11 @@
             get cFilterCount() { return [this.cgq.trim(), this.fIntent, this.fPrio, this.fComp, this.fCluster, this.fType, this.fAction, this.fStatus !== 'active'].filter(Boolean).length; },
             resetFilters() { this.clearFilters(); this.say(@js(__('Filters reset.'))); },
 
-            // --- Preview state ---
-            get canManage() { return this.demo.role === 'owner' || this.demo.role === 'manager'; },
-            get hasProvider() { return this.demo.provider; },
-            get empty() { return this.demo.state === 'empty'; },
-            // Competitors in the current preview state ("empty" hides the sample ones; ones added here still show).
-            get visComps() { return this.empty ? this.comps.filter(function (c) { return c.added; }) : this.comps; },
+            // --- State from the server ---
+            get canManage() { return !!this.data.meta.can_manage; },
+            get hasProvider() { return !!this.data.meta.provider; },
+            get busy() { return !!this.data.meta.busy; },
+            get visComps() { return this.comps; },
             get activeComps() { return this.visComps.filter(function (c) { return c.status === 'active'; }); },
             get activeIds() { return this.activeComps.map(function (c) { return c.id; }); },
             get compRows() { var s = this.cq.trim().toLowerCase(); return this.visComps.filter(function (c) { return !s || (c.name + ' ' + c.domain).toLowerCase().indexOf(s) !== -1; }); },
@@ -74,14 +74,14 @@
             // Competitors of a keyword gap that are switched on; a gap with none left is hidden.
             hits(g) { var ids = this.activeIds; return g.competitors.filter(function (h) { return ids.indexOf(h.id) !== -1; }); },
             gapComps(g) { var ids = this.activeIds; return g.competitors.filter(function (id) { return ids.indexOf(id) !== -1; }); },
-            gapCount(id) { var self = this; return this.kg.filter(function (g) { return g.status !== 'dismissed' && !self.empty && g.competitors.some(function (h) { return h.id === id; }); }).length; },
-            compGaps(id) { return this.empty ? [] : this.kg.filter(function (g) { return g.status !== 'dismissed'; }).map(function (g) { var h = g.competitors.filter(function (x) { return x.id === id; })[0]; return h ? { id: g.id, keyword: g.keyword, pos: h.position } : null; }).filter(Boolean); },
+            gapCount(id) { return this.kg.filter(function (g) { return g.status !== 'dismissed' && g.competitors.some(function (h) { return h.id === id; }); }).length; },
+            compGaps(id) { return this.kg.filter(function (g) { return g.status !== 'dismissed'; }).map(function (g) { var h = g.competitors.filter(function (x) { return x.id === id; })[0]; return h ? { id: g.id, keyword: g.keyword, pos: h.position } : null; }).filter(Boolean); },
             statusOk(g) { var s = this.fStatus; return s === 'all' || (s === 'active' ? g.status !== 'dismissed' : g.status === s); },
             openCount(list) { return list.filter(function (g) { return g.status === 'open'; }).length; },
 
-            // --- Gaps that survive the preview state and the switched-off competitors (before the user's filters) ---
-            get kgAll() { var self = this; return this.empty ? [] : this.kg.filter(function (g) { return self.hits(g).length > 0; }); },
-            get cgAll() { var self = this; return this.empty ? [] : this.cg.filter(function (g) { return self.gapComps(g).length > 0; }); },
+            // --- Gaps of the competitors that are switched on (before the user's filters) ---
+            get kgAll() { var self = this; return this.kg.filter(function (g) { return self.hits(g).length > 0; }); },
+            get cgAll() { var self = this; return this.cg.filter(function (g) { return self.gapComps(g).length > 0; }); },
             get topKg() { return this.kgAll.filter(function (g) { return g.status === 'open'; }).slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5); },
 
             // --- Keyword gaps table ---
@@ -119,8 +119,11 @@
             aria(t, key) { var s = this.sorts[t]; return s.key === key ? (s.dir === 'asc' ? 'ascending' : 'descending') : 'none'; },
             clearFilters() { this.q = ''; this.cgq = ''; this.fIntent = ''; this.fPrio = ''; this.fComp = 0; this.fCluster = ''; this.fStatus = 'active'; this.fType = ''; this.fAction = ''; this.kPage = 1; this.cPage = 1; },
             setStatus(g, status) {
+                var self = this, kind = this.kg.indexOf(g) !== -1 ? 'keyword-gaps' : 'content-gaps', previous = g.status;
                 g.status = status;
-                this.say(status === 'planned' ? @js(__('Marked as planned (this browser only).')) : status === 'dismissed' ? @js(__('Dismissed (this browser only).')) : @js(__('Reopened (this browser only).')));
+                this.send('PATCH', URLS.root + '/' + kind + '/' + g.id, { status: status }).then(function () {
+                    self.say(status === 'planned' ? @js(__('Marked as planned.')) : status === 'dismissed' ? @js(__('Dismissed.')) : @js(__('Reopened.')));
+                }).catch(function (e) { g.status = previous; self.say(e.message); });
             },
             openGap(id) { this.gapId = id; },
 
@@ -134,7 +137,7 @@
                     { key: 'cg', label: @js(__('Content gaps')), value: this.openCount(content), tone: 'warning', hint: @js(__('Topics you do not cover')) },
                     { key: 'high', label: @js(__('High priority')), value: high, tone: 'danger', hint: @js(__('Open gaps scoring 70+')) },
                     { key: 'planned', label: @js(__('Planned')), value: kw.concat(content).filter(function (g) { return g.status === 'planned'; }).length, tone: 'success', hint: @js(__('Gaps you decided to act on')) },
-                    { key: 'shared', label: @js(__('Shared keywords')), value: this.nf(this.activeComps.reduce(function (t, c) { return t + c.shared_keywords; }, 0)), tone: 'info', hint: @js(__('Overlap with active competitors')) },
+                    { key: 'shared', label: @js(__('Shared keywords')), value: this.hasProvider ? this.nf(this.activeComps.reduce(function (t, c) { return t + (c.shared_keywords || 0); }, 0)) : '—', tone: 'info', hint: @js(__('Overlap with active competitors')) },
                 ];
             },
             get actionBreakdown() {
@@ -142,7 +145,7 @@
                 return Object.keys(this.data.actions).map(function (k) { var n = open.filter(function (g) { return g.action === k; }).length; return { key: k, label: self.data.actions[k], count: n, pct: Math.round(n / max * 100) }; });
             },
             get compChart() {
-                var rows = [{ n: this.data.project.domain, v: this.data.meta.our_ranking_keywords }].concat(this.activeComps.map(function (c) { return { n: c.name, v: c.keywords_found }; }));
+                var rows = [{ n: this.data.project.domain, v: this.data.meta.our_ranking_keywords }].concat(this.activeComps.filter(function (c) { return c.keywords_found !== null; }).map(function (c) { return { n: c.name, v: c.keywords_found }; }));
                 return { type: 'bar', labels: rows.map(function (r) { return r.n; }), datasets: [{ label: @js(__('Ranking keywords')), data: rows.map(function (r) { return r.v; }), colour: 0 }], axes: { y: @js(__('Keywords')) } };
             },
             get gapChart() {
@@ -160,39 +163,84 @@
                 }).filter(function (c) { return c.total > 0; }).sort(function (a, b) { return b.avg - a.avg; });
             },
 
+            // --- Server calls ---
+            send(method, url, body) {
+                var opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf(), 'Content-Type': 'application/json' } };
+                if (body !== undefined) { opts.body = JSON.stringify(body); }
+                return fetch(url, opts).then(function (r) {
+                    return r.json().catch(function () { return {}; }).then(function (j) {
+                        if (!r.ok) {
+                            var first = j && j.errors ? Object.keys(j.errors).map(function (k) { return j.errors[k][0]; })[0] : null;
+                            throw new Error(first || (j && j.message) || @js(__('Something went wrong. Nothing was changed.')));
+                        }
+                        return j;
+                    });
+                });
+            },
+            apply(p) { this.data = p; this.comps = clone(p.competitors); this.suggestions = clone(p.suggestions); this.kg = clone(p.keyword_gaps); this.cg = clone(p.content_gaps); this.startPolling(); },
+            // While a refresh runs the page asks for fresh data every few seconds and stops by itself when nothing is running any more.
+            startPolling() {
+                var self = this;
+                if (this._poll || !this.busy) { return; }
+                this._poll = setInterval(function () {
+                    if (document.hidden) { return; }
+                    self.send('GET', URLS.data).then(function (p) {
+                        var was = self.busy; self.data = p; self.comps = clone(p.competitors); self.suggestions = clone(p.suggestions); self.kg = clone(p.keyword_gaps); self.cg = clone(p.content_gaps);
+                        if (!self.busy) { clearInterval(self._poll); self._poll = null; if (was) { self.say(@js(__('Competitor refresh finished.'))); } }
+                    }).catch(function () { /* try again at the next tick */ });
+                }, 6000);
+            },
+            // Runs one saving action: blocks double clicks and shows server errors in the toast.
+            save(fn, done) {
+                var self = this;
+                if (this.saving) { return Promise.resolve(); }
+                this.saving = true;
+                return fn().then(function (p) { self.apply(p); if (done) { self.say(done); } }).catch(function (e) { self.say(e.message); }).then(function () { self.saving = false; });
+            },
+            exportCsv(kind) {
+                var q = new URLSearchParams(), k = kind === 'keyword-gaps';
+                var f = { q: k ? this.q.trim() : this.cgq.trim(), intent: this.fIntent, prio: this.fPrio, comp: this.fComp || '', cluster: this.fCluster, status: this.fStatus, type: k ? '' : this.fType, action: k ? '' : this.fAction };
+                Object.keys(f).forEach(function (key) { if (f[key]) { q.set(key, f[key]); } });
+                window.location.href = URLS.root + '/export/' + kind + '?' + q.toString();
+            },
+
             // --- Competitor actions ---
             openComp(id) { this.compId = id; },
-            toggleComp(c) { c.status = c.status === 'active' ? 'disabled' : 'active'; this.kPage = 1; this.cPage = 1; this.say(c.name + ': ' + (c.status === 'active' ? @js(__('switched on')) : @js(__('switched off'))) + ' ' + @js(__('(this browser only).'))); },
+            toggleComp(c) {
+                var on = c.status !== 'active', self = this;
+                this.save(function () { return self.send('PATCH', URLS.root + '/' + c.id, { status: on ? 'active' : 'disabled' }); }, c.name + ': ' + (on ? @js(__('switched on')) : @js(__('switched off'))) + '.');
+                this.kPage = 1; this.cPage = 1;
+            },
             openAdd() { this.addDomain = ''; this.addName = ''; this.addError = ''; this.addOpen = true; },
             normalizeDomain(raw) { return String(raw).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[\/?#]/)[0].replace(/:\d+$/, '').replace(/\.$/, ''); },
             addComp() {
-                var raw = this.addDomain.trim(), d = this.normalizeDomain(raw), self = this;
+                var d = this.normalizeDomain(this.addDomain), self = this;
                 if (!this.canManage) { this.addError = @js(__('Only owners and SEO managers can add competitors.')); return; }
                 if (!d) { this.addError = @js(__('Enter the competitor website, for example competitor.com.')); return; }
                 if (/^\d{1,3}(\.\d{1,3}){3}$/.test(d) || d === 'localhost' || /\.(local|internal|localhost)$/.test(d)) { this.addError = @js(__('Enter a public website domain, not an IP address or a local name.')); return; }
                 if (!DOMAIN_RE.test(d)) { this.addError = @js(__('That is not a valid domain name.')); return; }
                 if (d === this.normalizeDomain(this.data.project.domain)) { this.addError = @js(__('A competitor cannot be your own website.')); return; }
-                if (this.comps.some(function (c) { return self.normalizeDomain(c.domain) === d && (!self.empty || c.added); })) { this.addError = @js(__('This competitor is already in the list.')); return; }
-                if (this.visComps.length >= this.data.meta.plan_limit) { this.addError = @js(__('Your plan allows :n competitors. Remove one first.', ['n' => $cp['meta']['plan_limit']])); return; }
-                var name = this.addName.trim() || d.split('.')[0].replace(/^./, function (m) { return m.toUpperCase(); });
-                this.comps.push({ id: this.nextId++, name: name, domain: d, source: 'manual', status: 'active', crawl: 'never', last_crawled: null, pages_found: 0, keywords_found: 0, shared_keywords: 0, avg_position: 0, note: @js(__('Added in this browser. The first crawl needs the backend, so no pages or keywords are known yet.')), topics: [], pages: [], added: true });
-                this.addOpen = false; this.tab = 'competitors';
-                this.say(name + ' ' + @js(__('added (this browser only; nothing was crawled).')));
+                if (this.comps.some(function (c) { return self.normalizeDomain(c.domain) === d; })) { this.addError = @js(__('This competitor is already in the list.')); return; }
+                if (this.comps.length >= this.data.meta.plan_limit) { this.addError = @js(__('Your plan allows :n competitors. Remove one first.', ['n' => $cp['meta']['plan_limit']])); return; }
+                if (this.saving) { return; }
+                this.saving = true; this.addError = '';
+                this.send('POST', URLS.store, { domain: this.addDomain.trim(), name: this.addName.trim() }).then(function (p) {
+                    self.apply(p); self.addOpen = false; self.tab = 'competitors'; self.say(d + ' ' + @js(__('added. It is being read now.')));
+                }).catch(function (e) { self.addError = e.message; }).then(function () { self.saving = false; });
             },
             removeComp() {
-                var id = this.removeId, name = this.compName(id);
-                this.comps = this.comps.filter(function (c) { return c.id !== id; });
+                var id = this.removeId, name = this.compName(id), self = this;
                 this.removeId = null; if (this.compId === id) { this.compId = null; }
-                this.say(name + ' ' + @js(__('removed (this browser only).')));
+                this.save(function () { return self.send('DELETE', URLS.root + '/' + id); }, name + ' ' + @js(__('removed.')));
             },
+            refreshAll() { var self = this; this.save(function () { return self.send('POST', URLS.refresh); }, @js(__('Refresh started. This page updates by itself.'))); },
+            refreshOne(c) { var self = this; this.save(function () { return self.send('POST', URLS.root + '/' + c.id + '/refresh'); }, c.name + ': ' + @js(__('refresh started.'))); },
             acceptSuggestion(s) {
+                var self = this;
                 if (!this.canManage) { return; }
-                if (this.visComps.length >= this.data.meta.plan_limit) { this.say(@js(__('Your plan allows :n competitors. Remove one first.', ['n' => $cp['meta']['plan_limit']]))); return; }
-                this.comps.push({ id: this.nextId++, name: s.name, domain: s.domain, source: 'suggested', status: 'active', crawl: 'never', last_crawled: null, pages_found: 0, keywords_found: 0, shared_keywords: s.shared_keywords, avg_position: 0, note: @js(__('Accepted in this browser. The first crawl needs the backend.')), topics: [], pages: [], added: true });
-                this.suggestions = this.suggestions.filter(function (x) { return x.id !== s.id; });
-                this.say(s.name + ' ' + @js(__('accepted (this browser only).')));
+                this.save(function () { return self.send('POST', URLS.root + '/suggestions/' + s.id + '/accept'); }, s.name + ' ' + @js(__('added. It is being read now.')));
             },
-            dismissSuggestion(s) { if (!this.canManage) { return; } this.suggestions = this.suggestions.filter(function (x) { return x.id !== s.id; }); this.say(@js(__('Suggestion dismissed (this browser only).'))); },
+            dismissSuggestion(s) { var self = this; if (!this.canManage) { return; } this.save(function () { return self.send('DELETE', URLS.root + '/suggestions/' + s.id); }, @js(__('Suggestion dismissed.'))); },
         };
     };
 </script>

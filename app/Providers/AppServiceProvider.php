@@ -150,6 +150,15 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($limits[$name] ?? 120)->by($name.':'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
         });
 
+        // Module 7: one bucket per user, project and route; refreshes (they start crawls) are limited hardest.
+        RateLimiter::for('competitors', function (Request $request) {
+            $name = (string) $request->route()?->getName();
+            $limits = ['competitors.store' => 20, 'competitors.refresh' => 5, 'competitors.refresh.one' => 10, 'competitors.suggestions.accept' => 20, 'competitors.export' => 30, 'competitors.update' => 60];
+            $project = $request->route('project');
+
+            return Limit::perMinute($limits[$name] ?? 120)->by($name.':'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
+        });
+
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(20)->by((string) (Auth::id() ?? $request->ip())));
     }
 

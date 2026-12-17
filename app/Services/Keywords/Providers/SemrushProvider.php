@@ -51,6 +51,14 @@ final class SemrushProvider implements KeywordDataProvider
         return array_map(fn (array $r) => ['keyword' => (string) ($r[0] ?? ''), 'position' => isset($r[1]) && is_numeric($r[1]) ? (float) $r[1] : null, 'volume' => self::int($r[2] ?? null), 'url' => ($r[3] ?? '') ?: null], $rows);
     }
 
+    public function competitors(string $domain, string $country, int $limit = 10): array
+    {
+        $rows = $this->call(['type' => 'domain_organic_organic', 'domain' => $domain, 'database' => $country, 'export_columns' => 'Dn,Cr,Np', 'display_limit' => max(1, min(50, $limit))]);
+
+        return array_values(array_map(fn (array $r) => ['domain' => mb_strtolower((string) ($r[0] ?? '')), 'shared_keywords' => self::int($r[2] ?? null), 'overlap' => is_numeric($r[1] ?? null) ? max(0, min(100, (int) round((float) $r[1] * 100))) : null],
+            array_filter($rows, fn (array $r) => ($r[0] ?? '') !== '')));
+    }
+
     /** @param array<string, scalar> $query @return list<list<string>> data rows without the header */
     private function call(array $query): array
     {

@@ -1,4 +1,4 @@
-{{-- Competitor drawer, content-gap dialog, add dialog, remove confirmation and the "needs the backend" dialog. All browser-only. --}}
+{{-- Competitor drawer, content-gap dialog, add dialog, remove confirmation and the "not available yet" dialog. --}}
 
 {{-- Row action menu (three dots) for the Competitors, Keyword gaps and Content gaps tables. Fixed position: never clipped by the table scroll area. --}}
 <div x-show="menu.open" x-cloak x-ref="menuPanel" @click.outside="closeMenu()" @keydown.escape.stop="closeMenu()" @scroll.capture.window="closeMenu()" @resize.window="closeMenu()"
@@ -26,7 +26,7 @@
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuGap.status !== 'dismissed'" @click="act(function () { setStatus(menuGap, 'dismissed'); })"><x-icon name="minus-circle" class="h-4 w-4 text-muted" />{{ __('Dismiss') }}</button>
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuGap.status !== 'open'" @click="act(function () { setStatus(menuGap, 'open'); })"><x-icon name="reset" class="h-4 w-4 text-muted" />{{ __('Reopen') }}</button>
                 <div class="my-1 border-t border-line" role="separator" x-show="menu.kind === 'kg'"></div>
-                <button type="button" role="menuitem" class="{{ $item }}" x-show="menu.kind === 'kg'" @click="act(function () { notWired(@js(__('Create recommendation')), @js(__('Turning a gap into a recommendation needs the Module 7 backend and the recommendations module.'))); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Create recommendation') }}<x-google.not-wired class="ml-auto" /></button></div></template>
+                <button type="button" role="menuitem" class="{{ $item }}" x-show="menu.kind === 'kg'" @click="act(function () { notWired(@js(__('Create recommendation')), @js(__('Recommendations are built in Module 8, which is not available yet. The gap is stored and ready for it.'))); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Create recommendation') }}<x-google.not-wired class="ml-auto" /></button></div></template>
             <p class="px-3.5 py-2 text-xs text-muted" x-show="!canManage && menu.kind === 'kg'">{{ __('Read-only: only owners and SEO managers can change gaps.') }}</p>
         </div>
     </template>
@@ -46,8 +46,8 @@
                 <p class="rounded-xl border border-line p-3 text-sm text-ink" x-show="selectedComp.note" x-text="selectedComp.note"></p>
                 <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Pages found') }}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" x-text="selectedComp.pages_found"></dd></div>
-                    <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Keywords') }}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" x-text="selectedComp.crawl === 'never' ? '—' : nf(selectedComp.keywords_found)"></dd></div>
-                    <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Shared') }}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" x-text="selectedComp.crawl === 'never' ? '—' : nf(selectedComp.shared_keywords)"></dd></div>
+                    <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Keywords') }}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" x-text="nf(selectedComp.keywords_found)"></dd></div>
+                    <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Shared') }}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" x-text="nf(selectedComp.shared_keywords)"></dd></div>
                     <div class="rounded-xl border border-line p-3"><dt class="text-xs uppercase tracking-wider text-muted">{{ __('Last crawled') }}</dt><dd class="mt-1 text-base font-bold text-ink" x-text="selectedComp.last_crawled ? fmtDate(selectedComp.last_crawled) : '—'"></dd></div>
                 </dl>
                 <div x-show="selectedComp.topics.length"><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Topics found') }}</h3>
@@ -55,12 +55,12 @@
                 <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Pages read (titles, headings and word count only)') }}</h3>
                     <div class="table-scroll overflow-y-hidden rounded-xl border border-line" x-show="selectedComp.pages.length"><table class="w-full min-w-[30rem] text-sm"><thead class="table-head"><tr><th scope="col" class="px-3 py-2.5 text-left">{{ __('Page') }}</th><th scope="col" class="px-3 py-2.5 text-right">{{ __('Words') }}</th><th scope="col" class="px-3 py-2.5 text-right">{{ __('Links') }}</th><th scope="col" class="px-3 py-2.5 text-left">{{ __('Schema') }}</th></tr></thead>
                         <tbody><template x-for="p in selectedComp.pages" :key="p.url"><tr class="table-row"><td class="px-3 py-2.5"><span class="break-words font-medium text-ink" x-text="p.title"></span><span class="block break-all text-xs text-muted" x-text="p.url"></span></td><td class="px-3 py-2.5 text-right tabular-nums" x-text="nf(p.words)"></td><td class="px-3 py-2.5 text-right tabular-nums" x-text="p.links"></td><td class="px-3 py-2.5 text-muted" x-text="p.schema"></td></tr></template></tbody></table></div>
-                    <p class="rounded-xl border border-dashed border-line p-4 text-sm text-muted" x-show="!selectedComp.pages.length">{{ __('No pages have been read yet. The first crawl needs the backend.') }}</p></div>
+                    <p class="rounded-xl border border-dashed border-line p-4 text-sm text-muted" x-show="!selectedComp.pages.length">{{ __('No pages have been read yet.') }}</p></div>
                 <div x-show="compGaps(selectedComp.id).length"><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Keywords it ranks for that you do not') }}</h3>
                     <ul class="space-y-1.5 text-sm"><template x-for="g in compGaps(selectedComp.id).slice(0, 6)" :key="g.id"><li class="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2"><span class="break-words text-ink" x-text="g.keyword"></span><span class="shrink-0 text-xs tabular-nums text-muted" x-text="'#' + g.pos"></span></li></template></ul></div>
                 <div class="flex flex-wrap gap-2" x-show="canManage">
                     <button type="button" class="btn-secondary" @click="toggleComp(selectedComp)" x-text="selectedComp.status === 'active' ? @js(__('Switch off')) : @js(__('Switch on'))"></button>
-                    <span class="flex items-center gap-2"><button type="button" class="btn-secondary" @click="notWired(@js(__('Refresh crawl')), @js(__('A refresh re-crawls this competitor politely and is rate-limited. It needs the Module 7 backend.')))"><x-icon name="reset" class="h-5 w-5" />{{ __('Refresh crawl') }}</button><x-google.not-wired /></span>
+                    <button type="button" class="btn-secondary" :disabled="saving || selectedComp.status !== 'active' || selectedComp.crawl === 'queued' || selectedComp.crawl === 'running'" @click="refreshOne(selectedComp)"><x-icon name="reset" class="h-5 w-5" />{{ __('Refresh crawl') }}</button>
                     <button type="button" class="btn-secondary text-danger" @click="removeId = selectedComp.id">{{ __('Remove') }}</button></div>
             </div>
         </template>
@@ -78,7 +78,7 @@
                     <button type="button" class="rounded-lg p-1.5 text-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="gapId = null" aria-label="{{ __('Close') }}"><x-icon name="x" /></button></div>
                 <div class="rounded-xl border border-line p-4"><p class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Suggested page') }}</p>
                     <p class="mt-1 break-words font-semibold text-ink" x-text="selectedGap.title"></p><p class="break-all text-sm text-muted" x-text="selectedGap.slug"></p>
-                    <p class="mt-1 text-sm text-muted"><span x-text="data.content_types[selectedGap.content_type]"></span> · {{ __('title proposal and slug are samples') }}</p></div>
+                    <p class="mt-1 text-sm text-muted"><span x-text="data.content_types[selectedGap.content_type]"></span> · {{ __('title and address start from the competitors\' page titles; edit them freely') }}</p></div>
                 <div><p class="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Similarity to your closest page') }}</p>
                     <div class="flex items-center gap-3"><div class="h-2 flex-1 overflow-hidden rounded-full bg-canvas" role="presentation"><div class="h-full rounded-full" :class="selectedGap.similarity < data.meta.gap_similarity_threshold ? 'bg-danger' : 'bg-warning'" :style="'width:' + Math.round(selectedGap.similarity * 100) + '%'"></div></div><span class="text-sm font-semibold tabular-nums text-ink" x-text="Math.round(selectedGap.similarity * 100) + '%'"></span></div>
                     <p class="mt-1 break-all text-xs text-muted" x-text="selectedGap.our_page ? @js(__('Closest page')) + ': ' + selectedGap.our_page : @js(__('No similar page on your site.'))"></p></div>
@@ -91,7 +91,7 @@
                         <button type="button" class="btn-secondary" x-show="selectedGap.status === 'open'" @click="setStatus(selectedGap, 'planned')">{{ __('Plan') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedGap.status !== 'dismissed'" @click="setStatus(selectedGap, 'dismissed')">{{ __('Dismiss') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedGap.status !== 'open'" @click="setStatus(selectedGap, 'open')">{{ __('Reopen') }}</button>
-                        <button type="button" class="btn-primary" @click="notWired(@js(__('Create recommendation')), @js(__('Turning a gap into a recommendation (and later a content brief) needs the Module 7 backend.')))">{{ __('Create recommendation') }}</button></span></template>
+                        <button type="button" class="btn-primary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations and content briefs are built in Module 8, which is not available yet. The gap is stored and ready for it.')))">{{ __('Create recommendation') }}</button></span></template>
                     <button type="button" class="btn-secondary" @click="gapId = null">{{ __('Close') }}</button></div>
             </div>
         </template>
@@ -122,13 +122,13 @@
     </div>
 </div>
 
-{{-- Needs the backend --}}
+{{-- Not available yet (Module 8) --}}
 <div x-show="unwired" x-cloak class="fixed inset-0 z-[55] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="unwired-title">
     <div class="absolute inset-0 bg-scrim" @click="unwired = null"></div>
     <div class="card relative w-full max-w-md space-y-3 p-6">
         <div class="flex items-center gap-2"><x-google.not-wired />
             <h2 id="unwired-title" class="text-base font-semibold text-ink"><span x-text="unwired?.action"></span>: {{ __('not available yet') }}</h2></div>
-        <p class="text-sm text-muted">{{ __('This button needs the Module 7 backend, which has not been built. Nothing was changed.') }}</p>
+        <p class="text-sm text-muted">{{ __('This feature is part of a later module. Nothing was changed.') }}</p>
         <p class="text-sm text-muted" x-show="unwired?.detail" x-text="unwired?.detail"></p>
         <div class="flex justify-end"><button type="button" class="btn-primary" @click="unwired = null">{{ __('Understood') }}</button></div>
     </div>

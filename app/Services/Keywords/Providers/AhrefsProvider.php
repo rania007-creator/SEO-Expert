@@ -56,6 +56,23 @@ final class AhrefsProvider implements KeywordDataProvider
             array_filter((array) ($json['keywords'] ?? []), fn ($r) => is_array($r) && ! empty($r['keyword']))));
     }
 
+    public function competitors(string $domain, string $country, int $limit = 10): array
+    {
+        $json = $this->call('site-explorer/organic-competitors', ['target' => $domain, 'country' => $country, 'date' => now('UTC')->subDays(2)->toDateString(), 'select' => 'competitor_domain,keywords_common,keywords_target', 'limit' => max(1, min(50, $limit))]);
+
+        $out = [];
+        foreach ((array) ($json['competitors'] ?? []) as $r) {
+            if (! is_array($r) || empty($r['competitor_domain'])) {
+                continue;
+            }
+            $common = self::int($r['keywords_common'] ?? null);
+            $own = self::int($r['keywords_target'] ?? null);
+            $out[] = ['domain' => mb_strtolower((string) $r['competitor_domain']), 'shared_keywords' => $common, 'overlap' => $common !== null && $own !== null && $own > 0 ? max(0, min(100, (int) round($common / $own * 100))) : null];
+        }
+
+        return $out;
+    }
+
     /** @param array<string, scalar> $query @return array<string, mixed> */
     private function call(string $path, array $query): array
     {

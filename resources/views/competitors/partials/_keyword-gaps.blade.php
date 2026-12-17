@@ -3,7 +3,7 @@
     <div class="space-y-4 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 basis-full flex-1 sm:basis-auto sm:max-w-sm"><label for="kq" class="sr-only">{{ __('Search keyword gaps') }}</label><x-text-input id="kq" icon="search" x-model="q" @input="kPage = 1" :placeholder="__('Search keyword')" class="w-full" /></div>
-            <span class="flex items-center gap-2"><button type="button" class="btn-secondary" @click="notWired(@js(__('Export CSV')), @js(__('The file would contain the keyword gaps matching your filters.')))"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button><x-google.not-wired :what="__('CSV export needs the backend')" /></span>
+            <button type="button" class="btn-secondary" @click="exportCsv('keyword-gaps')"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button>
         </div>
         <div class="rounded-xl border border-line bg-canvas p-4">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Filters') }}<span class="badge badge-info normal-case tracking-normal" x-show="kFilterCount > 0" x-text="kFilterCount + ' ' + @js(__('active'))"></span></p>
@@ -41,15 +41,15 @@
                             <span class="mt-1 flex flex-wrap gap-1.5"><span class="badge badge-info" x-show="g.status === 'planned'">{{ __('Planned') }}</span><span class="badge badge-neutral" x-show="g.status === 'dismissed'">{{ __('Dismissed') }}</span><span class="rounded-md border border-line px-1.5 py-0.5 text-xs text-muted" x-text="clusterName(g.cluster)"></span></span></td>
                         <td class="px-3 py-3"><span class="badge" :class="'badge-' + intentTone[g.intent]" x-text="data.intents[g.intent]"></span></td>
                         <td class="px-3 py-3 text-right tabular-nums text-ink" x-show="hasProvider" x-text="nf(g.volume)"></td>
-                        <td class="px-3 py-3 text-right tabular-nums text-ink" x-show="hasProvider" x-text="g.difficulty"></td>
+                        <td class="px-3 py-3 text-right tabular-nums text-ink" x-show="hasProvider" x-text="g.difficulty === null ? '—' : g.difficulty"></td>
                         <td class="px-3 py-3 text-right tabular-nums text-ink" x-text="g.our_position === null ? @js(__('Not ranking')) : g.our_position"></td>
                         <td class="px-3 py-3"><span class="flex flex-wrap gap-1.5"><template x-for="h in hits(g)" :key="h.id"><span class="rounded-md border border-line px-1.5 py-0.5 text-xs text-ink"><span x-text="compName(h.id)"></span> <span class="font-semibold tabular-nums" x-text="'#' + h.position"></span></span></template></span></td>
                         <td class="px-3 py-3 text-right"><span class="badge whitespace-nowrap" :class="prioTone(g.score)" x-text="prio(g.score) + ' · ' + g.score"></span></td>
                         <td class="w-14 px-2 py-3 text-center"><button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-muted transition hover:bg-canvas hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-haspopup="menu" :aria-expanded="(menu.open && menu.kind === 'kg' && menu.id === g.id) ? 'true' : 'false'" :aria-label="@js(__('Actions for')) + ' ' + g.keyword" @click.stop="openMenu($event, 'kg', g.id)"><x-icon name="dots" class="h-5 w-5" /></button></td>
                     </tr>
                 </template>
-                <tr class="table-row" x-show="kRows.length === 0"><td colspan="8" class="px-5 py-10 text-center text-muted">{{ __('No keyword gaps match these filters.') }}
-                    <button type="button" class="ml-2 font-semibold text-action hover:underline" @click="clearFilters()">{{ __('Clear filters') }}</button></td></tr>
+                <tr class="table-row" x-show="kRows.length === 0"><td colspan="8" class="px-5 py-10 text-center text-muted"><span x-show="!hasProvider && kg.length === 0">{{ __('Keyword gaps compare the keywords competitors rank for with yours, and that ranking data comes from a keyword-data provider (Semrush or Ahrefs). None is connected, so nothing is guessed.') }} <a href="{{ route('keywords.index', $project) }}" class="font-semibold text-action hover:underline">{{ __('Connect a provider') }}</a></span><span x-show="hasProvider || kg.length > 0">{{ __('No keyword gaps match these filters.') }}</span>
+                    <button x-show="hasProvider || kg.length > 0" type="button" class="ml-2 font-semibold text-action hover:underline" @click="clearFilters()">{{ __('Clear filters') }}</button></td></tr>
             </tbody>
         </table>
     </div>

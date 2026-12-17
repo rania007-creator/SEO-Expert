@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 51%** (115 / 225 tasks) [##########..........]
+**Overall progress: 55%** (125 / 225 tasks) [###########.........]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
 | Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
-| Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
+| Module 7 — Competitor and Content Gap Analysis | In progress | 83% [################....] | 10/12 |
 | Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
 | Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-17 17:56 UTC_
+_Last recalculated: 2026-12-17 18:47 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -49,23 +49,23 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Remaining UI work | Browser QA at desktop, tablet and mobile | Only "Create recommendation" (needs Module 8) |
 | **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Only Create recommendation (Module 8). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
 
-**Module 7 — Competitors & Gaps (frontend only, 2026-12-12, branch `module/M7-competitors-frontend`):**
+**Module 7 — Competitors & Gaps (frontend 2026-12-12; backend connected 2026-12-18, working tree, not committed):**
 
 | Aspect | Module 7 — Competitors & Gaps |
 |---|---|
 | Route and sidebar link | Done: `/projects/{project}/competitors`, sidebar "Competitors & Gaps" |
 | Project-less entry page | Done: `/competitors` (access empty state, redirect or picker) |
 | Implemented UI | Overview (KPIs, 2 charts, comparison table), Competitors (add, switch on/off, remove, detail, suggestions), Keyword gaps, Content gaps (with detail dialog), Topic clusters |
-| Data | Mock (`mock.php`, labelled on the page) |
-| Frontend interactions | Done (browser only): tabs, search, filters, sort, paginate, plan/dismiss/reopen, add with validation and plan limit, preview states, roles, provider switch. Edits are lost on reload |
-| Responsive design | Checked in headless Chrome at 1366, 1100, 820 and 390 px (tables scroll inside their cards; one narrow-screen search box fix applied) |
-| Light and dark theme | Checked in headless Chrome (overview, keyword gaps, competitor drawer, gap dialog) |
-| Automated checks | Feature tests (render, roles, guests, entry page, sample-data shape), authorization-matrix row, script-logic checks run in Node |
+| Data | **Real** since 2026-12-18 (`CompetitorsController`, `CompetitorExplorer`); `mock.php` and the preview panel were deleted |
+| Frontend interactions | Done and saved on the server: add (client and server validation, plan limit), switch on/off, remove, refresh (one or all, polls while a crawl runs), accept/dismiss suggestions, plan/dismiss/reopen gaps, CSV export of the filtered gaps. Tabs, search, filters, sort and paging still run in the browser on the server data. Roles and provider state come from the backend |
+| Responsive design | Checked in headless Chrome at 1366, 1100, 820 and 390 px on the static preview (2026-12-12) and again with real data at 1366 and 390 px (2026-12-17): no page-level horizontal overflow on any tab |
+| Light and dark theme | Checked in headless Chrome on the static preview (2026-12-12) and again with real data (2026-12-17, all tabs, both themes, screenshots reviewed for overview and mobile keyword gaps) |
+| Automated checks | 47 Module 7 tests (5 unit, 42 feature: crawler, gap analysis, HTTP/roles/isolation, provider clients), authorization-matrix routes; full suite 1619 passed on 2026-12-18; page script exercised in Node against stubbed endpoints |
 | Integration | Sidebar, project switcher and project policies reused |
 | UI round 2 (2026-12-12) | Done: three-dot row action menu on the Competitors, Keyword gaps and Content gaps tables (same actions as before), Reset filters buttons, tidier filter panel and table columns, sticky Actions column. Frontend files only |
 | UI round 3 (2026-12-12) | Done: Competitors page has search only (no filters, no Reset button); table wrappers no longer show an unwanted vertical scrollbar; explicit column widths, no column overlap or cell spill (measured at 1440, 1366, 1280, 1024 and 820 px); sticky Actions column removed. Frontend files only |
-| Browser QA | Partial: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
-| **Not wired (needs backend)** | Refresh crawl / Refresh all, Export CSV, Connect provider, Create recommendation |
+| Browser QA | **Scripted run on the connected page, 2026-12-17** (headless Chrome driven over the DevTools protocol, signed in as the demo owner, migrated dev DB, local fixture competitor sites; desktop 1366 and mobile 390, light and dark, all 5 tabs: no horizontal overflow, no console errors, no failed requests except expected 4xx). **No human click-through.** Earlier, on the static preview: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
+| **Not wired** | Only Create recommendation (Module 8). The provider is connected on the Keywords page (the Competitors page links there) |
 
 **Module 8 — AI Recommendation and Content Assistant (frontend only, 2026-12-13, branch `module/M7-competitors-frontend`, not committed):**
 
@@ -146,7 +146,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
 - Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
-- Module 7 — **frontend only** (static screens with sample data), done 2026-12-12 on branch `module/M7-competitors-frontend` (not committed). The Module 7 backend is not started and not approved. See `docs/MODULE7_FRONTEND.md`.
+- Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done in the working tree (not committed); the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) and commit/merge/tag (M7.G) are open. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
 - Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
@@ -291,19 +291,29 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M6.G composer check green; committed; merged to main; pushed (no tag was requested)
 
 ## Module 7 — Competitor and Content Gap Analysis
-> **Frontend status (static, sample data):** the Module 7 screens are built but **not connected to any backend**, reachable at `/projects/{project}/competitors` through one read-only preview route (`CompetitorsPreviewController`, no queries), opened from the sidebar link "Competitors & Gaps". Nothing below is ticked because every item needs backend work; M7.7 (UI) is only built as static UI. See `docs/MODULE7_FRONTEND.md`.
+> **Status (2026-12-18): backend built and connected to the existing frontend; not yet manually QA'd in a browser, not committed.** `/projects/{project}/competitors` is served by `CompetitorsController` (the old `CompetitorsPreviewController` and `mock.php` were removed). Competitors are crawled politely in the background; gaps come from stored crawl data and from the optional keyword-data provider (Semrush or Ahrefs, connected on the Keywords page). Without a provider there are no keyword gaps, no suggestions, no volumes (nothing is estimated); content gaps still work from the crawled pages. Details, tests and limits: `docs/module-reports/module-07.md`, `docs/MODULE7_FRONTEND.md`.
+>
+> | Piece | State |
+> |---|---|
+> | Competitor list (add, switch on/off, remove, detail drawer, search) | Real, saved through the controller; plan limit, own-domain, duplicate and public-domain checks on the server |
+> | Competitor crawl (max 50 pages, depth 2, at least 1 s delay, robots.txt, SSRF guard, no bodies stored) | Real, queued (`crawl` queue), weekly `competitors:refresh`, manual refresh rate-limited |
+> | Keyword gaps (filters, sort, pagination, plan/dismiss/reopen, CSV) | Real when a provider is connected; verified with the fake provider and `Http::fake()` only, not against the live Semrush/Ahrefs APIs |
+> | Content gaps (TF-IDF topic match, 5 actions, content type, suggested title and slug, subtopics, priority, CSV) | Real, from crawled competitor pages and your latest crawl |
+> | Topic clusters and overview cards, charts, comparison table | Real |
+> | Suggested competitors (accept/dismiss) | Real when a provider is connected |
+> | "Create recommendation" | **Not wired**: needs Module 8 (the gap is stored and ready for it) |
 
-- [ ] M7.1 Migrations/models
-- [ ] M7.2 Competitor management
-- [ ] M7.3 Polite competitor crawler (reuse Module 2 components)
-- [ ] M7.4 Topic extraction (`TopicExtractor`)
-- [ ] M7.5 Gap analyzers
-- [ ] M7.6 Content opportunity engine (rule-based part)
-- [ ] M7.7 UI
-- [ ] M7.8 Scheduling
-- [ ] M7.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M7.Q Manual QA checklist executed and defects fixed
-- [ ] M7.D Docs updated (docs/module-reports/module-07.md, README)
+- [x] M7.1 Migrations/models
+- [x] M7.2 Competitor management
+- [x] M7.3 Polite competitor crawler (reuse Module 2 components)
+- [x] M7.4 Topic extraction (`TopicExtractor`)
+- [x] M7.5 Gap analyzers
+- [x] M7.6 Content opportunity engine (rule-based part)
+- [x] M7.7 UI
+- [x] M7.8 Scheduling
+- [x] M7.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [ ] M7.Q Manual QA checklist executed and defects fixed (2026-12-17: scripted run in headless Chrome, signed in, on the migrated dev DB with three local fixture sites: 1 defect found and fixed, 0 console errors; **no human click-through**, so left open, same convention as Modules 3-6. Details in `docs/module-reports/module-07.md`)
+- [x] M7.D Docs updated (docs/module-reports/module-07.md, README)
 - [ ] M7.G composer check green; committed; merged to main; tag pushed
 
 ## Module 8 — AI Recommendation and Content Assistant

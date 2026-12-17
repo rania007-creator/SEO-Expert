@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesProjects;
 use Tests\Feature\Audit\AuditAuthorizationMatrixTest;
+use Tests\Feature\Competitors\CompetitorsHttpTest;
 use Tests\Feature\Crawler\CrawlAuthorizationMatrixTest;
 use Tests\Feature\Google\GoogleConnectionTest;
 use Tests\Feature\Keywords\KeywordsHttpTest;
@@ -120,11 +121,13 @@ class AuthorizationMatrixTest extends TestCase
     {
         $covered = ['projects.show', 'projects.edit', 'projects.update', 'projects.destroy', 'projects.team', 'projects.team.invite',
             'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave',
-            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index', 'seo-dashboard.index', 'reports.index']; // Module 5 (page), 6, 7, 8, 9 and 12 (the last five are static previews with sample data)
+            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index', 'seo-dashboard.index', 'reports.index']; // Module 5 (page), 6, 7, 8, 9 and 12 (Modules 8, 9 and 12 are static previews with sample data)
         // Module 2 routes are covered by tests/Feature/Crawler/CrawlAuthorizationMatrixTest.php.
         $covered = array_merge($covered, CrawlAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 6: the JSON/CSV endpoints and the write routes are covered role by role in tests/Feature/Keywords/KeywordsHttpTest.php.
         $covered = array_merge($covered, KeywordsHttpTest::ROUTE_NAMES);
+        // Module 7: the JSON/CSV endpoints and the write routes are covered role by role in tests/Feature/Competitors/CompetitorsHttpTest.php.
+        $covered = array_merge($covered, CompetitorsHttpTest::ROUTE_NAMES);
         // Module 3 routes are covered by tests/Feature/Audit/AuditAuthorizationMatrixTest.php.
         $covered = array_merge($covered, AuditAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 4 routes are covered by tests/Feature/OnPage/OnPageAuthorizationMatrixTest.php.

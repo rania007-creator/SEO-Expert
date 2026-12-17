@@ -1,12 +1,11 @@
 # Module 7 — static frontend (Competitors and Content Gap Analysis)
 
-**Status: frontend only, sample data, not connected.** No model, migration, service, job, crawler or analyzer exists for Module 7. The only backend additions are the routing and view-rendering pieces below, each the same kind of change that Modules 5 and 6 made:
+**Status (2026-12-18): connected to the Module 7 backend.** This file started as the description of the static frontend (2026-12-12); the sections below that talk about sample data describe the original state and are kept for history. What is real now, the backend design, tests and limits are in `docs/module-reports/module-07.md`. In short:
 
-- `routes/web.php`: `GET /projects/{project}/competitors` (`competitors.index`), inside the existing project-scoped group (`project.member`, `project.current`) with `project.verified` (same as `google.index` and `keywords.index`); and `GET /competitors` (`competitors.overview`), the project-less entry page.
-- `app/Http/Controllers/Competitors/CompetitorsPreviewController.php`: `authorize('view', $project)` and renders the view. No queries, no logic.
-- `app/Http/Controllers/Integrations/ProjectEntryController.php`: one added `competitors()` method that calls the existing `enter()` (redirect to the current or only project, access empty state, or project picker). Nothing existing was changed.
-- `tests/Feature/Projects/AuthorizationMatrixTest.php`: one `competitors` row (same statuses as `keywords`), because that test requires every `{project}` route to be listed.
-- `resources/views/layouts/sidebar.blade.php`: a **Competitors & Gaps** link, same target rules as Google Data and Keywords (a Super Admin's link still goes to the project list).
+- `GET /projects/{project}/competitors` is served by `App\Http\Controllers\Competitors\CompetitorsController`, which passes the `$cp` array built by `CompetitorExplorer` (same shape as the old `mock.php`, plus `meta.provider`, `meta.can_manage`, `meta.busy`, `meta.has_crawl`). `CompetitorsPreviewController` and `resources/views/competitors/mock.php` were deleted.
+- The page filters, sorts and pages the (capped) lists in the browser exactly as before; every change is saved through JSON routes and the answer replaces the page data (`apply()` in `_script.blade.php`). While a competitor is queued or running, the page polls `competitors.data` every 6 seconds and stops by itself.
+- `keywords_found`, `shared_keywords` and `avg_position` are `null` until a keyword-data provider has reported them (shown as an em dash). Gap intents may be `unclear` (shown as "Unclear"), never guessed.
+- Only "Create recommendation" is still not wired (Module 8).
 
 ## What exists
 | File | Purpose |
@@ -38,5 +37,7 @@ Tabs; search, filters, sorting and pagination on both gap tables; plan / dismiss
 ## What is NOT wired (marked "Not wired", opens a dialog saying nothing happened)
 Refresh crawl and Refresh all (the polite, rate-limited competitor crawler), Export CSV, Connect a keyword-data provider, Create recommendation (Module 8). Competitor suggestions, volume and difficulty are shown only when the preview switch says a provider is connected (spec: no invented numbers). The overlap, shared-keyword, similarity and priority figures, and the suggested titles and slugs, are made-up examples; the real gap detection, TF-IDF similarity, topic extraction, intent classification and scoring are not implemented.
 
-## Wiring later
+## Wiring (done 2026-12-18)
+The text below is the original plan. It was carried out: `$cp` comes from `CompetitorExplorer`, the `$cp ??=` line, the preview panel and the `<x-google.not-wired>` tags for crawl, export and provider were removed (only Create recommendation keeps one).
+
 Pass `$cp` with the same shape from the real controller and delete the `$cp ??= require ...` line, the preview panel and the `<x-google.not-wired>` tags. The competitor crawl safety rules (SSRF guard, robots.txt, limits, no storage of full bodies) belong to the backend and are not represented here beyond the messages shown.
