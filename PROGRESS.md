@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 50%** (113 / 225 tasks) [##########..........]
+**Overall progress: 51%** (115 / 225 tasks) [##########..........]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | Module 2 — Website Verification and Crawler | DONE | 100% [####################] | 18/18 |
 | Module 3 — Technical SEO Audit | DONE | 100% [####################] | 13/13 |
 | Module 4 — On-Page SEO and Content Analysis | DONE | 100% [####################] | 13/13 |
-| Module 5 — Google Search Console and Analytics Integration | In progress | 85% [#################...] | 12/14 |
+| Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | Pending | 0% [....................] | 0/12 |
 | Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-17 17:42 UTC_
+_Last recalculated: 2026-12-17 17:56 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -259,9 +259,9 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M5.9 Join with crawl data
 - [x] M5.10 Config and docs
 - [x] M5.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M5.Q Manual QA checklist executed and defects fixed
+- [x] M5.Q Manual QA checklist executed and defects fixed (performed by the project owner, reported 2026-12-17; the property had no Search Console data yet at the time of the earlier checks)
 - [x] M5.D Docs updated (docs/module-reports/module-05.md, README)
-- [ ] M5.G composer check green; committed; merged to main; tag pushed
+- [x] M5.G Full suite (1578 passed), Pint and PHPStan green; committed; merged to main; tag `module-05-complete` pushed (2026-12-17)
 
 ## Module 6 — Keyword, Ranking and Opportunity Analysis
 > **Status (2026-12-17): backend built and connected to the existing frontend; manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed.** `/projects/{project}/keywords` is served by `KeywordsController` (the old `KeywordsPreviewController` and `mock.php` were removed). Keywords, ranking history and opportunities are derived from the imported Search Console data (`search_metrics`); volume and difficulty exist only when the owner connects a Semrush or Ahrefs key (otherwise "not available", nothing is estimated). Details, tests and limits: `docs/module-reports/module-06.md`, `docs/MODULE6_FRONTEND.md`.

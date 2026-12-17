@@ -26,8 +26,8 @@ Coverage of the guide's test list: TC-11 (connect, select property, backfill cou
 A stray `php artisan test` run from the Bash tool used the exported development environment and ran `RefreshDatabase` on the **development** database `seo_expert` (it only held the seeded demo data). It was restored with `php artisan db:seed` (5 users, 2 projects, 4 plans, alert/problem/invitation rows match the binlog). Lost: 6 audit-log rows and browser sessions (sign in again). Tests must be run only through `tools/test.ps1`.
 
 ## Open points
-- **M5.Q:** not done. No real Google account/credentials were used, so the real API clients are verified against `Http::fake()` fixtures only; the page was not checked in a browser (responsive/dark theme); the inline Alpine script passes `node --check` and the rendered markup is covered by feature tests.
-- **M5.G:** changes are uncommitted; no merge, no tag.
+- **M5.Q:** done by the project owner (reported 2026-12-17: OAuth, property selection, sync and the pages checked in the browser against a real Google account). Claude did not witness it; the earlier limits below were true when written. Original note: not done. No real Google account/credentials were used, so the real API clients are verified against `Http::fake()` fixtures only; the page was not checked in a browser (responsive/dark theme); the inline Alpine script passes `node --check` and the rendered markup is covered by feature tests.
+- **M5.G:** done 2026-12-17: full suite 1578 passed (7393 assertions), Pint and PHPStan clean; merged to `main`; tag `module-05-complete`.
 - The development database was migrated by the stray run (new Module 5 tables exist there); on other machines run `php artisan migrate`.
 - Account e-mail is not shown (no e-mail scope requested). Project alerts are Module 11: a revoked connection is recorded in `integrations`, the audit log and on the page only.
 - The audit "orphan / not indexed" views were not changed; the join is shown on the Google page and the crawl page detail.
