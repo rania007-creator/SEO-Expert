@@ -36,7 +36,7 @@ use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
 use App\Http\Controllers\Projects\VerificationController;
-use App\Http\Controllers\Recommendations\RecommendationsPreviewController;
+use App\Http\Controllers\Recommendations\RecommendationsController;
 use App\Http\Controllers\Reports\ReportsPreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -123,7 +123,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         // Module 8 (static frontend preview): renders sample data only, reads no data, calls no AI provider.
-        Route::get('/recommendations', RecommendationsPreviewController::class)->middleware('project.verified')->name('recommendations.index');
+        // Module 8: AI recommendations, content assistant, internal links, search intent. Read: every member. Generate and decide: owner + SEO manager. Briefs: editor and above.
+        Route::middleware('project.verified')->prefix('/recommendations')->group(function () {
+            Route::get('/', [RecommendationsController::class, 'index'])->name('recommendations.index');
+            Route::get('/data', [RecommendationsController::class, 'data'])->name('recommendations.data');
+            Route::get('/export', [RecommendationsController::class, 'export'])->middleware('throttle:ai')->name('recommendations.export');
+            Route::post('/generate', [RecommendationsController::class, 'generate'])->middleware('throttle:ai')->name('recommendations.generate');
+            Route::post('/content', [RecommendationsController::class, 'content'])->middleware('throttle:ai')->name('recommendations.content');
+            Route::patch('/content/{suggestion}', [RecommendationsController::class, 'updateContent'])->whereNumber('suggestion')->name('recommendations.content.update');
+            Route::patch('/links/{link}', [RecommendationsController::class, 'updateLink'])->whereNumber('link')->name('recommendations.links.update');
+            Route::patch('/intents/{label}', [RecommendationsController::class, 'updateIntent'])->whereNumber('label')->name('recommendations.intents.update');
+            Route::post('/{recommendation}/regenerate', [RecommendationsController::class, 'regenerate'])->whereNumber('recommendation')->middleware('throttle:ai')->name('recommendations.regenerate');
+            Route::patch('/{recommendation}', [RecommendationsController::class, 'update'])->whereNumber('recommendation')->name('recommendations.update');
+        });
 
         // Module 9 (static frontend preview): renders sample data only, reads no data, approves and executes nothing.
         Route::get('/actions', ActionCenterPreviewController::class)->middleware('project.verified')->name('actions.index');

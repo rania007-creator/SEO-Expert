@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 56%** (126 / 225 tasks) [###########.........]
+**Overall progress: 60%** (136 / 225 tasks) [############........]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | In progress | 91% [##################..] | 11/12 |
-| Module 8 — AI Recommendation and Content Assistant | Pending | 0% [....................] | 0/15 |
+| Module 8 — AI Recommendation and Content Assistant | In progress | 66% [#############.......] | 10/15 |
 | Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-18 07:17 UTC_
+_Last recalculated: 2026-12-18 08:10 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -67,21 +67,18 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Browser QA | **Scripted run on the connected page, 2026-12-17** (headless Chrome driven over the DevTools protocol, signed in as the demo owner, migrated dev DB, local fixture competitor sites; desktop 1366 and mobile 390, light and dark, all 5 tabs: no horizontal overflow, no console errors, no failed requests except expected 4xx). **No human click-through.** Earlier, on the static preview: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
 | **Not wired** | Only Create recommendation (Module 8). The provider is connected on the Keywords page (the Competitors page links there) |
 
-**Module 8 — AI Recommendation and Content Assistant (frontend only, 2026-12-13, branch `module/M7-competitors-frontend`, not committed):**
+**Module 8 — AI Recommendation and Content Assistant (frontend 2026-12-13; backend connected 2026-12-18, working tree, not committed):**
 
 | Aspect | Module 8 — AI Recommendations & Content Assistant |
 |---|---|
-| Route and sidebar link | Done: `/projects/{project}/recommendations`, sidebar "AI Assistant" |
-| Project-less entry page | Done: `/recommendations` (access empty state, redirect or picker) |
-| Implemented UI | Overview (KPIs, 2 charts, quick wins, sources), Recommendations (table, filters, detail drawer, row menu), Content assistant (brief form with validation, sample result, copy), Internal linking, Search intent (rule vs AI label), Usage & privacy |
-| Data | Mock (`mock.php`, labelled on the page). The assistant result is a fixed browser-side template; **no AI is called** |
-| Frontend interactions | Done (browser only): tabs, search, filters, sort, paginate, accept / done / dismiss / reopen, brief generation with validation, link decisions, intent choice, preview states (nothing generated, AI off, limit reached) and roles. Edits are lost on reload |
-| Responsive design | Checked in headless Chrome at 1440, 820 and 390 px: no horizontal page overflow on any of the six tabs |
-| Light and dark theme | Checked in headless Chrome (screenshots of every tab in both themes) |
-| Automated checks | Feature tests (render, sidebar, guests and non-members, entry page, sample-data shape), authorization-matrix row |
-| Integration | Sidebar, project switcher, project policies and the Module 5 chart wrapper reused; no existing module changed |
-| Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (tabs, filters, menu, drawer, Esc, validation, states, roles; no console errors besides the expected 403 on unverified projects); no manual click-through |
-| **Not wired (needs backend)** | Generate recommendations, Export CSV, Save brief, Send to Action Center (Module 9), Add link to page (Module 10); all AI processing |
+| Route and sidebar link | Done: `/projects/{project}/recommendations`, sidebar "AI Assistant"; project-less entry `/recommendations` |
+| Implemented UI | Overview, Recommendations (table, filters, drawer, row menu), Content assistant, Internal linking, Search intent, Usage & privacy: unchanged layout, now saved on the server |
+| Data | **Real** since 2026-12-18 (`RecommendationsController`, `AiExplorer`); `mock.php` and the preview panel were deleted |
+| Frontend interactions | Wired to the server: generate (queued job, progress polling), regenerate one, accept / done / dismiss / reopen, brief generation with server validation and save, link decisions, final intent choice, CSV export with the table filters, roles and AI state from the backend |
+| AI | Provider-independent `LlmClient` (OpenAI-compatible and Anthropic adapters, fake in tests). **No live AI call has been made (no key).** Without a key: rule-based advice and template briefs, labelled on the page |
+| Automated checks | 74 Module 8 tests; full suite 1687 passed on 2026-12-18 (see `docs/module-reports/module-08.md`); page script exercised in Node against stubbed endpoints; authorization-matrix routes |
+| Browser QA | **Not done** for the connected page (no browser run, no responsive or dark-mode check after the change) |
+| **Not wired** | Send to Action Center (Module 9), Add link to page (Module 10). Not built: automatic run after a crawl, article-idea / expansion / refresh content modes, editing advice text |
 
 **Module 9 — SEO Action Center and Approval (frontend only, 2026-12-13, branch `main` working tree, not committed):**
 
@@ -123,9 +120,7 @@ Backend written for Module 12 itself: none. Module 12 checklist items (M12.1–M
 
 **Sidebar consistency update (frontend only, 2026-12-13, not committed):** the shared sidebar (`layouts/sidebar.blade.php`, used by Project Owner, SEO Manager, Editor, Viewer and by the Super Admin on non-admin pages) now matches the Super Admin sidebar: same background, logo with "Workspace" subtitle, collapse/expand button (same behaviour and same saved choice), grouped section headings (Dashboard, Workspace, SEO tools, Administration for Super Admin only), item size and spacing, blue active item, hover, scrollbar, and a bottom profile card (avatar, name, role, link to the existing profile page). Items, routes, role visibility and active rules are unchanged; the decorative chart was removed to match. `layouts/app.blade.php` only switched its `x-data` to the new `appShell()`. The Super Admin layout was not touched. Checked in headless Chrome as Owner, SEO Manager, Editor, Viewer and Super Admin at 1440, 820 and 390 px (light and dark, collapse, short-height scroll, active item on several pages): no console errors besides the expected 403 on unverified projects. Full suite 1375 passed.
 
-Backend written for Module 8 itself: none. Module 8 checklist items (M8.1–M8.11 backend) stay unticked; the summary table is unchanged. See `docs/MODULE8_FRONTEND.md`.
-
-What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `RecommendationsPreviewController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
+What is real versus mock: only the routes, the controllers that render the pages (`GooglePreviewController`, `CompetitorsPreviewController`, `ProjectEntryController`, `ActionCenterPreviewController`) and project authorization are real. Every number, keyword, ranking, opportunity and chart is sample data. Modules 7 to 13: no UI or backend started.
 
 Last verified: full suite 1417 passed (2026-12-13).
 
@@ -145,7 +140,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 ## Current focus
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
-- Module 8 — **frontend only** (static screens with sample data), done 2026-12-13 on branch `module/M7-competitors-frontend` (not committed). The Module 8 backend is not started and not approved. See `docs/MODULE8_FRONTEND.md`.
+- Module 8 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); live AI unverified (no key), M8.6 / M8.7 / M8.10 partly built, M8.Q open. See `docs/module-reports/module-08.md`.
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
@@ -292,9 +287,9 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M6.G composer check green; committed; merged to main; pushed (no tag was requested)
 
 ## Module 7 — Competitor and Content Gap Analysis
-> **Test status (verified 2026-12-18, documentation only, no Module 7 code changed):** 2 failing tests in `tests/Feature/Competitors/CompetitorsHttpTest.php`: `test_adding_is_validated` (line 119, expects HTTP 422, gets 201) and `test_suggestions_come_from_the_provider_and_can_be_accepted_or_dismissed` (line 272, array comparison differs). Not investigated or fixed yet. M7 task states below are unchanged.
+> **Test status (re-verified 2026-12-18):** two Competitors HTTP tests (`test_adding_is_validated`, `test_suggestions_come_from_the_provider_and_can_be_accepted_or_dismissed`) failed on this machine because the local `.env` / `.env.testing` set `CRAWLER_ALLOW_PRIVATE_HOSTS=true`, so IP addresses were accepted as competitor domains. Confirmed by running with the value forced to `false` (47 passed). Fixed in the tests only: `BuildsCompetitorData::setUpBuildsCompetitorData()` now sets `seo.crawler.allow_private_hosts` to `false` for every Module 7 test; application behaviour and `.env` unchanged. Result now: Module 7 suites 47 passed, 0 failed (309 assertions); full suite 1619 passed, 0 failed (7589 assertions).
 >
-> **Status (2026-12-18): backend built and connected to the existing frontend; not yet manually QA'd in a browser, not committed.** `/projects/{project}/competitors` is served by `CompetitorsController` (the old `CompetitorsPreviewController` and `mock.php` were removed). Competitors are crawled politely in the background; gaps come from stored crawl data and from the optional keyword-data provider (Semrush or Ahrefs, connected on the Keywords page). Without a provider there are no keyword gaps, no suggestions, no volumes (nothing is estimated); content gaps still work from the crawled pages. Details, tests and limits: `docs/module-reports/module-07.md`, `docs/MODULE7_FRONTEND.md`.
+> **Status (2026-12-18): backend built and connected to the existing frontend; committed on `feature/module-07-competitors` and merged to `main` (merge `5fadb6e`, M7.G); not yet clicked through by a person (M7.Q open, scripted headless-Chrome run only); no `module-07-complete` tag until M7.Q is done.** `/projects/{project}/competitors` is served by `CompetitorsController` (the old `CompetitorsPreviewController` and `mock.php` were removed). Competitors are crawled politely in the background; gaps come from stored crawl data and from the optional keyword-data provider (Semrush or Ahrefs, connected on the Keywords page). Without a provider there are no keyword gaps, no suggestions, no volumes (nothing is estimated); content gaps still work from the crawled pages. Details, tests and limits: `docs/module-reports/module-07.md`, `docs/MODULE7_FRONTEND.md`.
 >
 > | Piece | State |
 > |---|---|
@@ -320,20 +315,20 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M7.G composer check green; committed; merged to main; pushed (2026-12-17; branch `feature/module-07-competitors`; no `module-07-complete` tag yet because M7.Q is still open)
 
 ## Module 8 — AI Recommendation and Content Assistant
-- [ ] M8.1 Migrations/models
-- [ ] M8.2 `LlmClient` contract + adapters
-- [ ] M8.3 `PromptBuilder`
-- [ ] M8.4 `ResponseValidator`
-- [ ] M8.5 `RecommendationService` pipeline
-- [ ] M8.6 `GenerateRecommendationsJob`
-- [ ] M8.7 Content Assistant (`ContentAssistant` service)
-- [ ] M8.8 Internal Linking Engine
-- [ ] M8.9 Search-intent labelling with AI
-- [ ] M8.10 UI
-- [ ] M8.11 Architecture guard
-- [ ] M8.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M8.1 Migrations/models
+- [x] M8.2 `LlmClient` contract + adapters
+- [x] M8.3 `PromptBuilder`
+- [x] M8.4 `ResponseValidator`
+- [x] M8.5 `RecommendationService` pipeline
+- [ ] M8.6 `GenerateRecommendationsJob` (job, chunks, budget, throttle and manual run done; the automatic run after a crawl and its project switch are NOT built)
+- [ ] M8.7 Content Assistant (`ContentAssistant` service) (content brief done; separate article-idea, expansion and refresh modes are NOT built)
+- [x] M8.8 Internal Linking Engine
+- [x] M8.9 Search-intent labelling with AI
+- [ ] M8.10 UI (all screens connected; editing the advice text by an editor is NOT built)
+- [x] M8.11 Architecture guard
+- [x] M8.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [ ] M8.Q Manual QA checklist executed and defects fixed
-- [ ] M8.D Docs updated (docs/module-reports/module-08.md, README)
+- [x] M8.D Docs updated (docs/module-reports/module-08.md, README)
 - [ ] M8.G composer check green; committed; merged to main; tag pushed
 
 ## Module 9 — SEO Action Center and Approval
@@ -433,7 +428,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] A1.14 Audit events (plain event names; AuditEvents class waits for Module 13)
 - [x] A1.15 Views (feature-tested; not yet checked in a browser)
 - [x] A1.16 Seeders, factories and documentation (docs/ADMIN.md)
-- [x] A1.T Tests written and all passing (93 new tests; full suite 1259 passed)
+- [x] A1.T Tests written and all passing (93 new tests when written, full suite 1259 passed then; re-verified 2026-12-18: Module A1 suites 120 passed, 0 failed (930 assertions); full suite 1619 passed, 0 failed (7589 assertions))
 - [x] A1.U Super Admin portal UI round (2026-12-12): admin layout with collapsible grouped sidebar, notification bell and page, registration approval (pending/approve/reject, enforced at sign-in and per request), user Manage/Inactive dialogs, confirmation dialogs instead of browser confirms, plan cards + Create plan dialog, grouped settings dialogs with one Save and no secrets, All projects Active/Inactive switch + summary dialog, labelled auto-submit filters with Reset and audit date validation, readable audit details, Alert settings page, back links. Subdomains/portals NOT built (documented in docs/ADMIN.md). Suite 1278 passed; Pint and PHPStan clean. Browser visual QA NOT done.
 - [ ] A1.Q Manual QA checklist executed and defects fixed (not done: needs a browser run)
 - [x] A1.D Docs updated (docs/ADMIN.md, DECISIONS, TRACEABILITY, README, docs/module-reports/module-a1.md)
