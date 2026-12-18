@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Concerns;
 
+use App\Models\ContentGap;
 use App\Models\Crawl;
 use App\Models\Issue;
+use App\Models\KeywordGap;
+use App\Models\Opportunity;
 use App\Models\Page;
 use App\Models\Project;
 use App\Services\Ai\FakeLlmClient;
@@ -60,5 +63,29 @@ trait BuildsAiData
         preg_match('/rule_code: (\w+)/', $r->user, $m);
 
         return $this->goodReply(['evidence' => [['type' => 'rule', 'ref' => 'rule_code', 'value' => $m[1] ?? 'x']], 'action_type' => null]);
+    }
+
+    protected function addContentGap(Project $project, string $topic, array $extra = []): ContentGap
+    {
+        return ContentGap::create($extra + [
+            'project_id' => $project->id, 'topic' => $topic, 'topic_hash' => sha1(mb_strtolower($topic)), 'competitor_ids' => [1, 2], 'related_pages' => 2, 'content_type' => 'guide', 'action' => 'create_new',
+            'title' => $topic, 'slug' => str_replace(' ', '-', mb_strtolower($topic)), 'missing' => ['lug depth', 'rubber compounds'], 'score' => 80, 'status' => 'open', 'detected_at' => now(),
+        ]);
+    }
+
+    protected function addKeywordGap(Project $project, string $keyword, array $extra = []): KeywordGap
+    {
+        return KeywordGap::create($extra + [
+            'project_id' => $project->id, 'keyword' => $keyword, 'normalized' => mb_strtolower($keyword), 'competitors' => [['id' => 1, 'position' => 3], ['id' => 2, 'position' => 7]],
+            'our_position' => null, 'score' => 60, 'status' => 'open', 'detected_at' => now(),
+        ]);
+    }
+
+    protected function addOpportunity(Project $project, string $query, array $extra = []): Opportunity
+    {
+        return Opportunity::create($extra + [
+            'project_id' => $project->id, 'type' => 'low_ctr', 'subject_hash' => sha1($query), 'query' => $query, 'url' => null, 'metrics' => ['position' => 4.2, 'clicks' => 3, 'impressions' => 900],
+            'evidence' => 'Click-through rate 0.3% is below the benchmark for position 4.2 (900 impressions in 28 days).', 'action' => 'Rewrite the title.', 'gain' => 40, 'score' => 70, 'priority' => 'high', 'status' => 'open', 'detected_at' => now(),
+        ]);
     }
 }

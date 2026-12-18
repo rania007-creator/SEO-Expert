@@ -9,7 +9,7 @@
         var DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
         var intentTone = { informational: 'info', commercial: 'warning', transactional: 'success', navigational: 'neutral', local: 'info', unclear: 'neutral' };
         var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; };
-        var URLS = { data: @js(route('competitors.data', $project)), store: @js(route('competitors.store', $project)), refresh: @js(route('competitors.refresh', $project)), root: @js(route('competitors.index', $project)) };
+        var URLS = { data: @js(route('competitors.data', $project)), store: @js(route('competitors.store', $project)), refresh: @js(route('competitors.refresh', $project)), root: @js(route('competitors.index', $project)), recommend: @js(route('recommendations.from-source', $project)), recommendations: @js(route('recommendations.index', $project)) };
         var actionTone = { create_new: 'badge-success', improve_existing: 'badge-warning', expand_subtopics: 'badge-info', refresh: 'badge-danger', supporting: 'badge-neutral' };
         var cmp = function (a, b) { return typeof a === 'string' ? a.localeCompare(b) : a - b; };
 
@@ -32,6 +32,18 @@
             prioTone(score) { return score >= 70 ? 'badge-danger' : score >= 45 ? 'badge-warning' : 'badge-neutral'; },
             say(msg) { var self = this; this.toast = msg; clearTimeout(this._t); this._t = setTimeout(function () { self.toast = ''; }, 4000); },
             notWired(action, detail) { this.unwired = { action: action, detail: detail || '' }; },
+
+            // --- Module 8: "Create recommendation" for a keyword gap or a content gap (the one recommendation pipeline; a second click finds the existing one) ---
+            recDone: {}, recBusy: false,
+            recOf(g, kind) { return g ? (this.recDone[kind + ':' + g.id] || null) : null; },
+            createRec(g, kind) {
+                var self = this; if (this.recBusy || !g) { return; }
+                this.recBusy = true;
+                this.send('POST', URLS.recommend, { kind: kind, id: g.id }).then(function (j) {
+                    self.recDone[kind + ':' + g.id] = { state: j.state, url: URLS.recommendations };
+                    self.say(j.message + (j.notice ? ' ' + j.notice : ''));
+                }).catch(function (e) { self.say(e.message); }).then(function () { self.recBusy = false; });
+            },
             closeAll() { this.compId = null; this.gapId = null; this.removeId = null; this.addOpen = false; this.unwired = null; this.menu.open = false; },
 
             // --- Row action menu (three dots). One menu for the whole page, positioned with fixed coordinates so table scroll areas never clip it. ---

@@ -25,8 +25,8 @@
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuGap.status === 'open'" @click="act(function () { setStatus(menuGap, 'planned'); })"><x-icon name="check-circle" class="h-4 w-4 text-muted" />{{ __('Plan') }}</button>
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuGap.status !== 'dismissed'" @click="act(function () { setStatus(menuGap, 'dismissed'); })"><x-icon name="minus-circle" class="h-4 w-4 text-muted" />{{ __('Dismiss') }}</button>
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuGap.status !== 'open'" @click="act(function () { setStatus(menuGap, 'open'); })"><x-icon name="reset" class="h-4 w-4 text-muted" />{{ __('Reopen') }}</button>
-                <div class="my-1 border-t border-line" role="separator" x-show="menu.kind === 'kg'"></div>
-                <button type="button" role="menuitem" class="{{ $item }}" x-show="menu.kind === 'kg'" @click="act(function () { notWired(@js(__('Create recommendation')), @js(__('Recommendations are built in Module 8, which is not available yet. The gap is stored and ready for it.'))); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Create recommendation') }}<x-google.not-wired class="ml-auto" /></button></div></template>
+                <div class="my-1 border-t border-line" role="separator"></div>
+                <button type="button" role="menuitem" class="{{ $item }}" :disabled="recBusy" @click="act(function () { createRec(menuGap, menu.kind === 'kg' ? 'keyword_gap' : 'content_gap'); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Create recommendation') }}</button></div></template>
             <p class="px-3.5 py-2 text-xs text-muted" x-show="!canManage && menu.kind === 'kg'">{{ __('Read-only: only owners and SEO managers can change gaps.') }}</p>
         </div>
     </template>
@@ -91,7 +91,7 @@
                         <button type="button" class="btn-secondary" x-show="selectedGap.status === 'open'" @click="setStatus(selectedGap, 'planned')">{{ __('Plan') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedGap.status !== 'dismissed'" @click="setStatus(selectedGap, 'dismissed')">{{ __('Dismiss') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedGap.status !== 'open'" @click="setStatus(selectedGap, 'open')">{{ __('Reopen') }}</button>
-                        <button type="button" class="btn-primary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations and content briefs are built in Module 8, which is not available yet. The gap is stored and ready for it.')))">{{ __('Create recommendation') }}</button></span></template>
+                        <button type="button" class="btn-primary" x-show="!recOf(selectedGap, 'content_gap')" :disabled="recBusy" @click="createRec(selectedGap, 'content_gap')">{{ __('Create recommendation') }}</button><a class="btn-primary" x-show="recOf(selectedGap, 'content_gap')" :href="recOf(selectedGap, 'content_gap') && recOf(selectedGap, 'content_gap').url">{{ __('View recommendation') }}</a></span></template>
                     <button type="button" class="btn-secondary" @click="gapId = null">{{ __('Close') }}</button></div>
             </div>
         </template>

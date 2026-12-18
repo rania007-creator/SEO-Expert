@@ -2,31 +2,41 @@
 <div class="grid gap-6 lg:grid-cols-5">
     <div class="space-y-6 lg:col-span-2">
         <form class="card space-y-4 p-5 sm:p-6" @submit.prevent="generate()" novalidate>
-            <div><h2 class="text-base font-semibold text-ink">{{ __('Content brief') }}</h2>
-                <p class="mt-1 text-sm text-muted">{{ __('Describe the page. The assistant suggests a title, meta description, outline, questions and internal links.') }}</p></div>
-            <div><label for="as-kw" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Keyword or topic') }}</label>
+            <div role="tablist" aria-label="{{ __('Content assistant mode') }}" class="flex flex-wrap gap-1 rounded-xl bg-canvas p-1">
+                <template x-for="(l, k) in data.assistant.modes" :key="k"><button type="button" role="tab" :aria-selected="form.mode === k ? 'true' : 'false'" @click="setMode(k)"
+                    class="rounded-lg px-3 py-1.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-action" :class="form.mode === k ? 'bg-surface font-semibold text-ink shadow-card' : 'text-muted hover:text-ink'" x-text="l"></button></template></div>
+            <div><h2 class="text-base font-semibold text-ink" x-text="isBrief ? @js(__('Content brief')) : data.assistant.modes[form.mode]"></h2>
+                <p class="mt-1 text-sm text-muted" x-show="isBrief">{{ __('Describe the page. The assistant suggests a title, meta description, outline, questions and internal links.') }}</p>
+                <p class="mt-1 text-sm text-muted" x-show="form.mode === 'article_ideas'">{{ __('Article ideas come from your open content gaps, keyword gaps and search opportunities. Leave the topic empty for all of them.') }}</p>
+                <p class="mt-1 text-sm text-muted" x-show="form.mode === 'expansion'">{{ __('Sections and length to add to one of your pages, from competitor coverage and the searches the page already earns.') }}</p>
+                <p class="mt-1 text-sm text-muted" x-show="form.mode === 'refresh'">{{ __('What to update on one of your pages: its open audit findings, declining searches and content gaps.') }}</p>
+                <p class="mt-1 text-xs text-muted" x-show="!isBrief">{{ __('Built from your stored data with templates (no AI). Nothing is invented: when the data is not enough, you are told so.') }}</p></div>
+            <div x-show="form.mode === 'article_ideas'"><label for="as-topic" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Topic (optional)') }}</label>
+                <input id="as-topic" type="text" class="input" x-model="form.topic" maxlength="80" autocomplete="off" placeholder="{{ __('e.g. running shoes') }}" :aria-invalid="formErrors.topic ? 'true' : 'false'" aria-describedby="as-topic-err">
+                <p id="as-topic-err" class="mt-1 text-sm text-danger" x-show="formErrors.topic" x-text="formErrors.topic" role="alert"></p></div>
+            <div x-show="isBrief"><label for="as-kw" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Keyword or topic') }}</label>
                 <input id="as-kw" type="text" class="input" x-model="form.keyword" maxlength="120" autocomplete="off" placeholder="{{ __('e.g. best trail running shoes for wide feet') }}" :aria-invalid="formErrors.keyword ? 'true' : 'false'" aria-describedby="as-kw-err">
                 <p id="as-kw-err" class="mt-1 text-sm text-danger" x-show="formErrors.keyword" x-text="formErrors.keyword" role="alert"></p>
                 <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">{{ __('Try') }}:<template x-for="k in data.assistant.examples" :key="k"><button type="button" class="rounded-md border border-line px-2 py-1 text-ink transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="useExample(k)" x-text="k"></button></template></p></div>
-            <div><label for="as-url" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Existing page (optional)') }}</label>
+            <div x-show="form.mode !== 'article_ideas'"><label for="as-url" class="mb-1.5 block text-sm font-medium text-ink" x-text="isBrief ? @js(__('Existing page (optional)')) : @js(__('Page address'))"></label>
                 <input id="as-url" type="text" class="input" x-model="form.url" autocomplete="off" placeholder="/guides/trail-shoes" :aria-invalid="formErrors.url ? 'true' : 'false'" aria-describedby="as-url-err">
                 <p id="as-url-err" class="mt-1 text-sm text-danger" x-show="formErrors.url" x-text="formErrors.url" role="alert"></p>
-                <p class="mt-1 text-xs text-muted">{{ __('Leave empty to plan a new page.') }}</p></div>
-            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                <p class="mt-1 text-xs text-muted" x-show="isBrief">{{ __('Leave empty to plan a new page.') }}</p></div>
+            <div x-show="isBrief" class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 <div><label for="as-type" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Content type') }}</label><select id="as-type" class="input" x-model="form.type"><template x-for="(l, k) in data.assistant.content_types" :key="k"><option :value="k" x-text="l"></option></template></select></div>
                 <div><label for="as-tone" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Tone') }}</label><select id="as-tone" class="input" x-model="form.tone"><template x-for="(l, k) in data.assistant.tones" :key="k"><option :value="k" x-text="l"></option></template></select></div>
                 <div><label for="as-len" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Length') }}</label><select id="as-len" class="input" x-model="form.length"><template x-for="(l, k) in data.assistant.lengths" :key="k"><option :value="k" x-text="l"></option></template></select></div>
             </div>
             <p class="rounded-xl border border-line bg-canvas p-3 text-sm text-muted" x-show="genBlockedReason" x-text="genBlockedReason" role="status"></p>
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-xs text-muted"><span x-text="remaining"></span> {{ __('AI requests left today') }}</p>
+                <p class="text-xs text-muted" x-show="isBrief"><span x-text="remaining"></span> {{ __('AI requests left today') }}</p><span x-show="!isBrief"></span>
                 <span class="flex gap-2"><button type="button" class="btn-secondary" @click="clearResult()" :disabled="busy">{{ __('Clear') }}</button>
-                    <button type="submit" class="btn-primary" :disabled="!canGenerate || busy"><span x-show="!busy">{{ __('Generate brief') }}</span><span x-show="busy" x-cloak>{{ __('Working…') }}</span></button></span>
+                    <button type="submit" class="btn-primary" :disabled="!canGenerate || busy"><span x-show="!busy" x-text="isBrief ? @js(__('Generate brief')) : @js(__('Generate suggestions'))"></span><span x-show="busy" x-cloak>{{ __('Working…') }}</span></button></span>
             </div>
         </form>
 
         <div class="card p-5 sm:p-6" x-show="history.length" x-cloak>
-            <h3 class="text-sm font-semibold text-ink">{{ __('Recent briefs') }}</h3>
+            <h3 class="text-sm font-semibold text-ink">{{ __('Recent results') }}</h3>
             <ul class="mt-3 space-y-2">
                 <template x-for="h in history" :key="h.id">
                     <li><button type="button" class="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="result = h.snapshot">
@@ -50,7 +60,27 @@
             <p class="text-sm text-muted">{{ __('Writing the brief…') }}</p>
         </div>
         {{-- Result --}}
-        <template x-if="result && !busy">
+        <template x-if="result && !busy && result.items">
+            <article class="card space-y-5 p-5 sm:p-6" aria-live="polite">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0"><h2 class="break-words text-base font-semibold text-ink" x-text="result.mode_label + (result.keyword ? ': ' + result.keyword : '')"></h2>
+                        <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span class="badge badge-neutral">{{ __('Template (no AI)') }}</span><span x-show="result.items.length" x-text="result.items.length + ' ' + @js(__('suggestions'))"></span></p></div>
+                    <span class="flex gap-2" x-show="result.items.length"><button type="button" class="btn-secondary" @click="copyResult()"><x-icon name="document" class="h-5 w-5" />{{ __('Copy') }}</button>
+                        <button type="button" class="btn-primary" x-show="canEdit && result.id" :disabled="result.status === 'accepted' || pending" @click="saveBrief()" x-text="result.status === 'accepted' ? @js(__('Saved')) : @js(__('Save'))"></button></span></div>
+                <div class="rounded-xl border border-line bg-canvas p-4 text-sm text-muted" x-show="result.insufficient" role="status"><p class="font-medium text-ink">{{ __('Not enough data') }}</p><p class="mt-1" x-text="result.message"></p></div>
+                <p class="text-xs text-muted" x-show="result.based_on && result.based_on.length"><span class="font-semibold text-ink">{{ __('Based on') }}:</span> <span x-text="result.based_on.join(' · ')"></span></p>
+                <ol class="space-y-3"><template x-for="(it, i) in result.items" :key="i"><li class="space-y-2 rounded-xl border border-line p-3">
+                    <label class="sr-only" :for="'it-t-' + i">{{ __('Title') }}</label>
+                    <input :id="'it-t-' + i" type="text" class="input font-medium" maxlength="200" x-model="it.title" :disabled="!canEdit" :aria-invalid="itemErrors['items.' + i + '.title'] ? 'true' : 'false'">
+                    <p class="text-sm text-danger" x-show="itemErrors['items.' + i + '.title']" x-text="itemErrors['items.' + i + '.title']" role="alert"></p>
+                    <label class="sr-only" :for="'it-x-' + i">{{ __('Details') }}</label>
+                    <textarea :id="'it-x-' + i" class="input min-h-[4rem] text-sm" rows="3" maxlength="800" x-model="it.text" :disabled="!canEdit"></textarea>
+                    <p class="text-sm text-danger" x-show="itemErrors['items.' + i + '.text']" x-text="itemErrors['items.' + i + '.text']" role="alert"></p>
+                    <p class="text-xs text-muted" x-show="it.why" x-text="it.why"></p></li></template></ol>
+                <p class="text-xs text-muted" x-show="result.items.length">{{ __('These are drafts built from your own data. Review and edit them before you use them. Nothing here changes your website.') }}</p>
+            </article>
+        </template>
+        <template x-if="result && !busy && !result.items">
             <article class="card space-y-5 p-5 sm:p-6" aria-live="polite">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0"><h2 class="break-words text-base font-semibold text-ink" x-text="result.keyword"></h2>

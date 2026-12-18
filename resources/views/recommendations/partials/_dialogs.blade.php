@@ -67,10 +67,32 @@
                 </dl>
                 <div><h3 class="mb-1 text-sm font-semibold text-ink">{{ __('The problem') }}</h3><p class="text-sm text-ink" x-text="selectedRec.problem"></p></div>
                 <div><h3 class="mb-1 text-sm font-semibold text-ink">{{ __('Why it matters') }}</h3><p class="text-sm text-ink" x-text="selectedRec.why"></p></div>
-                <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('What to do') }}</h3>
-                    <ol class="list-inside list-decimal space-y-1.5 text-sm text-ink"><template x-for="s in selectedRec.steps" :key="s"><li class="break-words" x-text="s"></li></template></ol></div>
+                <div>
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="flex items-center gap-2 text-sm font-semibold text-ink">{{ __('What to do') }}<span class="badge badge-neutral" x-show="selectedRec.edited" x-text="@js(__('Edited')) + (selectedRec.edited_at ? ' · ' + selectedRec.edited_at : '')"></span></h3>
+                        <span class="flex gap-2" x-show="canEdit && !adviceEdit">
+                            <button type="button" class="btn-secondary" @click="startAdviceEdit(selectedRec)">{{ __('Edit advice') }}</button>
+                            <button type="button" class="btn-secondary" x-show="selectedRec.edited" :disabled="pending" @click="restoreAdvice(selectedRec)">{{ __('Restore original') }}</button></span></div>
+                    <template x-if="!adviceEdit || adviceEdit.id !== selectedRec.id"><div class="space-y-2">
+                        <p class="break-words text-sm text-ink" x-show="selectedRec.edited && selectedRec.advice" x-text="selectedRec.advice"></p>
+                        <ol class="list-inside list-decimal space-y-1.5 text-sm text-ink"><template x-for="(s, i) in selectedRec.steps" :key="i"><li class="break-words" x-text="s"></li></template></ol>
+                        <details class="rounded-lg border border-line px-3 py-2 text-sm" x-show="selectedRec.edited && selectedRec.original"><summary class="cursor-pointer text-muted">{{ __('Original advice written by the system') }}</summary>
+                            <p class="mt-2 break-words text-ink" x-show="selectedRec.original && selectedRec.original.recommendation" x-text="selectedRec.original && selectedRec.original.recommendation"></p>
+                            <ol class="mt-1 list-inside list-decimal space-y-1 text-muted"><template x-for="(s, i) in ((selectedRec.original && selectedRec.original.steps) || [])" :key="i"><li class="break-words" x-text="s"></li></template></ol></details></div></template>
+                    <template x-if="adviceEdit && adviceEdit.id === selectedRec.id"><form class="space-y-3" @submit.prevent="saveAdvice()" novalidate>
+                        <div><label for="ad-text" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Advice') }}</label>
+                            <textarea id="ad-text" class="input min-h-[5rem]" rows="3" maxlength="1500" x-model="adviceEdit.text" :aria-invalid="adviceEdit.error ? 'true' : 'false'" aria-describedby="ad-err"></textarea></div>
+                        <div><label for="ad-steps" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Steps (one per line)') }}</label>
+                            <textarea id="ad-steps" class="input min-h-[7rem]" rows="5" x-model="adviceEdit.steps"></textarea>
+                            <p class="mt-1 text-xs text-muted">{{ __('The original text is kept. Evidence, priority and risk do not change.') }}</p></div>
+                        <p id="ad-err" class="text-sm text-danger" x-show="adviceEdit.error" x-text="adviceEdit.error" role="alert"></p>
+                        <div class="flex justify-end gap-2"><button type="button" class="btn-secondary" @click="adviceEdit = null">{{ __('Cancel') }}</button><button type="submit" class="btn-primary" :disabled="pending">{{ __('Save advice') }}</button></div></form></template>
+                </div>
                 <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Evidence used') }}</h3>
-                    <ul class="space-y-1.5 text-sm"><template x-for="e in selectedRec.evidence" :key="e"><li class="rounded-lg border border-line px-3 py-2 text-ink" x-text="e"></li></template></ul>
+                    <ul class="space-y-1.5 text-sm"><template x-for="(e, i) in selectedRec.evidence_items" :key="i"><li class="break-words rounded-lg border border-line px-3 py-2 text-ink">
+                        <a class="break-all text-action underline underline-offset-2 hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-action" x-show="e.href" :href="e.href" x-text="e.text"></a><span x-show="!e.href" x-text="e.text"></span></li></template></ul>
+                    <div class="mt-3 flex flex-wrap items-center gap-2" x-show="selectedRec.sources.length"><span class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Sources') }}</span>
+                        <template x-for="(src, i) in selectedRec.sources" :key="i"><a class="badge badge-info break-all underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-action" :href="src.href" x-text="src.label"></a></template></div>
                     <p class="mt-2 text-xs text-muted">{{ __('Only data that already exists in this app is used. AI answers that cannot be matched to this evidence are rejected and replaced by rule-based advice.') }}</p></div>
                 <div class="flex flex-wrap justify-end gap-2">
                     <button type="button" class="btn-secondary" @click="copyRec(selectedRec)">{{ __('Copy as text') }}</button>
@@ -79,7 +101,8 @@
                         <button type="button" class="btn-secondary" x-show="selectedRec.status === 'new' || selectedRec.status === 'accepted'" @click="setRec(selectedRec, 'done')">{{ __('Mark as done') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedRec.status !== 'dismissed' && selectedRec.status !== 'done'" @click="setRec(selectedRec, 'dismissed')">{{ __('Dismiss') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedRec.status === 'dismissed' || selectedRec.status === 'done'" @click="setRec(selectedRec, 'new')">{{ __('Reopen') }}</button>
-                        <button type="button" class="btn-primary" @click="sendToActions(selectedRec)" :disabled="pending || selectedRec.status === 'dismissed'">{{ __('Send to Action Center') }}</button></span></template>
+                        <button type="button" class="btn-primary" x-show="!selectedRec.action" @click="sendToActions(selectedRec)" :disabled="pending || selectedRec.status === 'dismissed'">{{ __('Send to Action Center') }}</button></span></template>
+                    <a class="btn-primary" x-show="selectedRec.action" :href="selectedRec.action && selectedRec.action.href" x-text="@js(__('Open in Action Center'))"></a>
                     <button type="button" class="btn-secondary" @click="recId = null">{{ __('Close') }}</button></div>
             </div>
         </template>

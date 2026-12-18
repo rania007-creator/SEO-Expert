@@ -23,7 +23,7 @@ class AiExplorer
 {
     private const PURPOSES = ['recommendation' => 'Recommendations', 'content_brief' => 'Content assistant', 'classify_intent' => 'Intent labelling'];
 
-    public function __construct(private AiGateway $gateway) {}
+    public function __construct(private AiGateway $gateway, private RecommendationLinks $links) {}
 
     /** @return array<string, mixed> */
     public function page(Project $project, ?User $user): array
@@ -32,6 +32,7 @@ class AiExplorer
         $links = InternalLinkSuggestion::query()->where('project_id', $project->id)->orderByDesc('relevance')->limit(300)->get();
         $labels = KeywordIntentLabel::query()->where('project_id', $project->id)->with('keyword:id,keyword,current_impressions')->get()
             ->sortByDesc(fn (KeywordIntentLabel $l) => $l->keyword->current_impressions)->take(100)->values();
+        $linked = $this->links->for($project, $recs);
         $client = $this->gateway->client();
         $run = AiRun::get($project->id);
         $last = Recommendation::query()->where('project_id', $project->id)->max('updated_at');
@@ -53,6 +54,8 @@ class AiExplorer
             'statuses' => ['new' => 'New', 'accepted' => 'Accepted', 'done' => 'Done', 'dismissed' => 'Dismissed'],
             'intent_labels' => ['informational' => 'Informational', 'commercial' => 'Commercial', 'transactional' => 'Transactional', 'navigational' => 'Navigational', 'local' => 'Local'],
             'recommendations' => $recs->map(fn (Recommendation $r) => [
+                'sources' => $linked[$r->id]['sources'] ?? [], 'evidence_items' => $linked[$r->id]['evidence'] ?? [], 'action' => $linked[$r->id]['action'] ?? null,
+                'edited' => $r->edited_at !== null, 'edited_at' => $r->edited_at?->format('M j, H:i'), 'original' => $r->advice_original, 'advice' => (string) ($r->recommendation ?? ''),
                 'id' => $r->id, 'title' => $r->title, 'category' => $r->category, 'priority' => $r->priority, 'impact' => $r->impact, 'effort' => $r->effort, 'confidence' => $r->confidence,
                 'status' => $r->status, 'source' => $r->source, 'url' => $r->url ?: '(site-wide)', 'problem' => $r->problem, 'why' => $r->why, 'steps' => (array) $r->steps, 'evidence' => (array) $r->evidence,
                 'ai' => $r->origin === 'ai', 'created' => $r->created_at?->toDateString(), 'action_type' => $r->action_type, 'suggested_value' => $r->suggested_value, 'score' => $r->score,
@@ -66,12 +69,12 @@ class AiExplorer
                 'status' => $l->status, 'final' => $l->final_intent,
             ])->all(),
             'assistant' => [
-                'content_types' => ContentAssistant::TYPE_LABELS, 'tones' => ContentAssistant::TONE_LABELS,
+                'modes' => ['brief' => 'Content brief'] + ContentModes::MODES, 'content_types' => ContentAssistant::TYPE_LABELS, 'tones' => ContentAssistant::TONE_LABELS,
                 'lengths' => ['short' => 'Short (about 800 words)', 'medium' => 'Medium (about 1,500 words)', 'long' => 'Long (about 2,500 words)'],
                 'examples' => Keyword::query()->where('project_id', $project->id)->where('is_tracked', true)->orderByDesc('current_impressions')->limit(3)->pluck('keyword')->all(),
             ],
             'history' => ContentSuggestion::query()->where('project_id', $project->id)->where('status', '!=', 'discarded')->orderByDesc('id')->limit(5)->get()
-                ->map(fn (ContentSuggestion $c) => ['id' => $c->id, 'keyword' => $c->keyword, 'type' => ContentAssistant::TYPE_LABELS[$c->type] ?? $c->type, 'at' => $c->created_at?->format('M j, H:i'), 'status' => $c->status, 'snapshot' => ['id' => $c->id, 'status' => $c->status] + (array) $c->body])->all(),
+                ->map(fn (ContentSuggestion $c) => ['id' => $c->id, 'keyword' => $c->keyword, 'type' => ContentAssistant::TYPE_LABELS[$c->type] ?? (ContentModes::MODES[$c->type] ?? $c->type), 'at' => $c->created_at?->format('M j, H:i'), 'status' => $c->status, 'snapshot' => ['id' => $c->id, 'status' => $c->status] + (array) $c->body])->all(),
             'usage' => $this->usage($project),
         ];
     }

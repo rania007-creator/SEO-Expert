@@ -50,6 +50,18 @@
             say(msg) { var self = this; this.toast = msg; clearTimeout(this._t); this._t = setTimeout(function () { self.toast = ''; }, 4500); },
             notWired(action, detail) { this.unwired = { action: action, detail: detail || '' }; },
 
+            // --- Module 8: "Create recommendation" for a search opportunity (the one recommendation pipeline; a second click finds the existing one) ---
+            recDone: {}, recBusy: false,
+            recOf(o) { return o ? (this.recDone['opportunity:' + o.id] || null) : null; },
+            createRec(o) {
+                var self = this, key = 'opportunity:' + o.id; if (this.recBusy || !o) { return; }
+                this.recBusy = true;
+                this.api('POST', data.urls.recommend, { kind: 'opportunity', id: o.id }).then(function (j) {
+                    self.recDone[key] = { state: j.state, url: data.urls.recommendations };
+                    self.say(j.message + (j.notice ? ' ' + j.notice : ''));
+                }).catch(function (e) { self.say(e.message); }).finally(function () { self.recBusy = false; });
+            },
+
             // --- Server calls ---
             api(method, url, body, isForm) {
                 var opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() } };

@@ -63,7 +63,7 @@ class KeywordExplorer
                 'overview' => route('keywords.overview.data', $project), 'list' => route('keywords.list', $project), 'opportunities' => route('keywords.opportunities', $project),
                 'store' => route('keywords.store', $project), 'import' => route('keywords.import', $project), 'export' => route('keywords.export', $project), 'refresh' => route('keywords.refresh', $project),
                 'keyword' => route('keywords.show', [$project, '__ID__']), 'provider' => route('keywords.provider', $project), 'provider_refresh' => route('keywords.provider.refresh', $project),
-                'google' => route('google.index', $project),
+                'google' => route('google.index', $project), 'recommend' => route('recommendations.from-source', $project), 'recommendations' => route('recommendations.index', $project),
             ],
         ];
     }

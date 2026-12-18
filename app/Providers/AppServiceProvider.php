@@ -8,6 +8,7 @@ use App\Contracts\GoogleSearchConsole;
 use App\Contracts\HttpFetcher;
 use App\Contracts\LlmClient;
 use App\Contracts\PageSpeedClient;
+use App\Contracts\RecommendationActionLookup;
 use App\Models\User;
 use App\Services\Actions\PendingIntegrationExecutor;
 use App\Services\Admin\PlatformProblemService;
@@ -58,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AuditLogger::class);
         $this->app->singleton(SettingsRepository::class);
         $this->registerCrawler();
+        // Module 8 shows the action made from a recommendation without touching the execution layer: Module 9 answers this read-only question.
+        $this->app->bind(RecommendationActionLookup::class, \App\Services\Actions\RecommendationActionLookup::class);
         // Module 9: until Module 10 provides website adapters, nothing can be applied to a website (tests rebind this to a fake executor).
         $this->app->singleton(ExecutionContract::class, PendingIntegrationExecutor::class);
         $this->registerAudit();

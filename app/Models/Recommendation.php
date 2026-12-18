@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * One piece of SEO advice (guide M8.1). A suggestion only: nothing here changes a website. Text may contain AI output and text
@@ -27,6 +28,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $effort
  * @property int $confidence
  * @property string $status
+ * @property array{recommendation: string|null, steps: list<string>}|null $advice_original the system-written advice, kept the first time a person edits it
+ * @property int|null $edited_by
+ * @property Carbon|null $edited_at
  */
 class Recommendation extends Model
 {
@@ -40,6 +44,6 @@ class Recommendation extends Model
 
     protected function casts(): array
     {
-        return ['steps' => 'array', 'evidence' => 'array', 'validation_errors' => 'array'];
+        return ['steps' => 'array', 'evidence' => 'array', 'validation_errors' => 'array', 'advice_original' => 'array', 'edited_at' => 'datetime'];
     }
 }
