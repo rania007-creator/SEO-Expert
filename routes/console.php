@@ -24,3 +24,6 @@ Schedule::command('keywords:refresh')->dailyAt('06:30')->withoutOverlapping()->o
 
 // Module 7: weekly refresh of competitor pages, their keywords (when a provider is connected) and the gap analysis.
 Schedule::command('competitors:refresh')->weeklyOn(1, '07:30')->withoutOverlapping()->onOneServer();
+
+// Module 9: queue due scheduled actions every minute and fail executions that never finished.
+Schedule::command('actions:dispatch-due')->everyMinute()->withoutOverlapping();

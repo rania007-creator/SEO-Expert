@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Contracts\ExecutionContract;
 use App\Contracts\GoogleAnalytics;
 use App\Contracts\GoogleSearchConsole;
 use App\Contracts\HttpFetcher;
 use App\Contracts\LlmClient;
 use App\Contracts\PageSpeedClient;
 use App\Models\User;
+use App\Services\Actions\PendingIntegrationExecutor;
 use App\Services\Admin\PlatformProblemService;
 use App\Services\Admin\SettingsRepository;
 use App\Services\Ai\AnthropicClient;
@@ -56,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AuditLogger::class);
         $this->app->singleton(SettingsRepository::class);
         $this->registerCrawler();
+        // Module 9: until Module 10 provides website adapters, nothing can be applied to a website (tests rebind this to a fake executor).
+        $this->app->singleton(ExecutionContract::class, PendingIntegrationExecutor::class);
         $this->registerAudit();
         $this->registerGoogle();
         // Module 6: one manager per request/process; tests set `->fake` so no keyword-data provider can reach the network.

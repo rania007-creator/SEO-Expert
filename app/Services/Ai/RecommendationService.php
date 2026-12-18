@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Events\RecommendationCreated;
 use App\Models\Project;
 use App\Models\Recommendation;
 
@@ -63,10 +64,11 @@ class RecommendationService
             ];
             if ($replace && $onlyHash !== null) {
                 $rec = Recommendation::query()->where('project_id', $project->id)->where('subject_hash', $s['hash'])->first();
-                $rec !== null ? $rec->update($row + ['status' => 'new']) : Recommendation::create($row);
+                $rec !== null ? $rec->update($row + ['status' => 'new']) : $rec = Recommendation::create($row);
             } else {
-                Recommendation::updateOrCreate(['project_id' => $project->id, 'subject_hash' => $s['hash']], $row);
+                $rec = Recommendation::updateOrCreate(['project_id' => $project->id, 'subject_hash' => $s['hash']], $row);
             }
+            RecommendationCreated::dispatch($rec);   // Module 9 turns it into an Action Center action
             $out['created']++;
             $out[$origin === 'ai' ? 'ai' : 'fallback']++;
         }

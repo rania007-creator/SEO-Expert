@@ -1,17 +1,14 @@
-{{-- Alpine logic of the SEO Action Center (Module 9, static frontend). Classic inline script on purpose: it must exist before Alpine starts.
-     Everything runs on the sample data in `$ac`. Approving, rejecting, scheduling and the rest only change the working copy in the browser: nothing is
-     sent to the server, no website is changed, and every change vanishes on reload. --}}
+{{-- Alpine logic of the SEO Action Center (Module 9). Classic inline script on purpose: it must exist before Alpine starts.
+     The data comes from the server (`$ac`). Every decision is sent to the server, which checks the role, the status and the high-risk
+     confirmation again and answers with the fresh data; nothing changes in the browser before the server accepted it. --}}
 <script>
     window.googleChartsReady = window.googleChartsReady || new Promise(function (resolve) { window.__resolveGoogleCharts = resolve; });
 
-    window.actionCenter = function (data) {
+    window.actionCenter = function (data, urls) {
         var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
-        var cmp = function (a, b) { return typeof a === 'string' ? a.localeCompare(b) : a - b; };
-        var rank = { high: 3, medium: 2, low: 1 };
-        var stageRank = { recommended: 1, pending_approval: 2, approved: 3, scheduled: 4, executing: 5, completed: 6, failed: 7, rejected: 8 };
         var pad = function (n) { return (n < 10 ? '0' : '') + n; };
         var localNow = function () { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-        var roleUser = { owner: 'Sara Khan', manager: 'Omar Ali', editor: 'Lena Park', viewer: 'Ravi Rao' };
+        var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; };
         var blankModal = function () { return { kind: '', id: null, ids: [], text: '', phrase: '', when: '', who: '', errors: {} }; };
 
         // Word-level difference (longest common subsequence): returns the pieces to show on the current and on the proposed side.
@@ -34,36 +31,125 @@
 
         return {
             data: data,
-            // --- Preview-only switches (sample data): they imitate what the backend would report. ---
-            demo: { state: 'data', role: 'owner' },
-            tab: 'overview', toast: '', unwired: null, _t: null,
-            // --- Working copy: edits stay in the browser ---
-            items: clone(data.actions),
-            q: '', fStatus: '', fRisk: '', fType: '', fAssignee: '', fPrio: '', fDate: '', sort: { key: 'priority', dir: 'desc' }, page: 1, per: 10,
+            tab: 'overview', toast: '', _t: null, busy: false, urls: urls, token: null,
+            items: data.actions, pool: {}, extra: {}, loading: false, loadError: '', _seq: 0, _timer: null, _applied: '', _lastFilters: '',
+            q: data.meta.query.q, fStatus: data.meta.query.status, fRisk: data.meta.query.risk, fType: data.meta.query.type, fAssignee: data.meta.query.assignee, fPrio: data.meta.query.priority, fDate: data.meta.query.days ? String(data.meta.query.days) : '',
+            sort: { key: data.meta.query.sort, dir: data.meta.query.dir }, page: data.meta.pagination.page, per: data.meta.pagination.per_page,
             sel: [], detailId: null, modal: blankModal(), commentText: '', commentError: '',
+
+            // Filtering, sorting and paging are done by the server (ActionQuery). The page only keeps the state, asks for the matching page and shows it.
+            init() {
+                var self = this;
+                this.apply(this.data);
+                this.$watch('viewKey', function () { self.viewChanged(); });
+                this.$watch('detailId', function (id) { var r = id ? self.pool[id] : null; if (r) { self.extra[id] = r; } });
+            },
+            get filterKey() { return [this.q.trim(), this.fStatus, this.fRisk, this.fType, this.fAssignee, this.fPrio, this.fDate, this.sort.key, this.sort.dir, this.per].join('|'); },
+            get viewKey() { return this.filterKey + '|' + this.page; },
+            // The query string for the server: only what differs from the defaults (also used for the address bar and for every save, so the answer is the same page).
+            queryString() {
+                var p = new URLSearchParams(), m = { q: this.q.trim(), status: this.fStatus, risk: this.fRisk, type: this.fType, priority: this.fPrio, assignee: this.fAssignee, days: this.fDate };
+                Object.keys(m).forEach(function (k) { if (m[k]) { p.set(k, m[k]); } });
+                if (this.sort.key !== 'priority' || this.sort.dir !== 'desc') { p.set('sort', this.sort.key); p.set('dir', this.sort.dir); }
+                if (this.per !== 10) { p.set('per', this.per); }
+                if (this.page > 1) { p.set('page', this.page); }
+                return p.toString();
+            },
+            viewChanged() {
+                var self = this, f = this.filterKey, filtersChanged = f !== this._lastFilters;
+                if (this.viewKey === this._applied) { return; }
+                if (filtersChanged) { this._lastFilters = f; if (this.page !== 1) { this.page = 1; return; } }   // a new search or filter starts on page one (the page change re-enters here)
+                this.sel = []; this.loading = true; clearTimeout(this._timer);
+                this._timer = setTimeout(function () { self.reload(); }, filtersChanged ? 250 : 0);
+            },
+            reload() {
+                var self = this, seq = ++this._seq, qs = this.queryString();
+                this.loading = true; this.loadError = '';
+                return fetch(this.urls.data + (qs ? '?' + qs : ''), { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) {
+                    if (!r.ok) { return Promise.reject(r.status); }
+                    return r.json();
+                }).then(function (j) { if (seq === self._seq) { self.apply(j); self.loading = false; } }, function (st) {
+                    if (seq !== self._seq) { return; }
+                    self.loading = false;
+                    self.loadError = st === 403 || st === 404 ? @js(__('You no longer have access to these actions.')) : st === 419 ? @js(__('Your session expired. Reload the page.')) : @js(__('The list could not be loaded. Check your connection and try again.'));
+                });
+            },
+            gotoPage(n) { var last = this.pages; this.page = Math.max(1, Math.min(last, n)); },
+            openDetail(id) {
+                this.detailId = id;
+                if (!this.find(id)) { this.fetchOne(id); }
+            },
+            fetchOne(id) {
+                var self = this;
+                return fetch(this.urls.base + '/' + id, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                    .then(function (j) { self.extra[id] = j.action; }, function () { if (self.detailId === id) { self.detailId = null; self.say(@js(__('This action could not be opened. It may have been removed.'))); } });
+            },
 
             // --- Helpers ---
             say(msg) { var self = this; this.toast = msg; clearTimeout(this._t); this._t = setTimeout(function () { self.toast = ''; }, 5000); },
-            notWired(action, detail) { this.unwired = { action: action, detail: detail || '' }; },
-            closeAll() { if (this.modal.kind) { this.modal = blankModal(); } else if (this.unwired) { this.unwired = null; } else if (this.menu.open) { this.menu.open = false; } else { this.detailId = null; } },
+            // --- Server calls: the server decides; the page shows what it answers ---
+            apply(ac) {
+                if (!ac || !ac.actions) { return; }
+                var pool = {}, self = this;
+                this.data = ac; this.items = ac.actions;
+                ac.actions.concat(ac.awaiting || [], [].concat.apply([], Object.keys(ac.board || {}).map(function (k) { return ac.board[k]; }))).forEach(function (a) { pool[a.id] = a; });
+                this.pool = pool;
+                Object.keys(this.extra).forEach(function (k) { if (pool[k]) { self.extra[k] = pool[k]; } });
+                var m = ac.meta.query; this.page = ac.meta.pagination.page; this._lastFilters = this.filterKey; this._applied = this.viewKey;   // the server may have moved us to the last page
+                this.sel = this.sel.filter(function (id) { return pool[id] && self.can(pool[id], 'bulk'); });
+                if (this.detailId && !this.find(this.detailId)) { this.fetchOne(this.detailId); }
+                if (window.history && history.replaceState) { var qs = this.queryString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); }
+            },
+            call(method, path, body) {
+                var self = this, opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf(), 'Content-Type': 'application/json' } };
+                if (body !== undefined) { opts.body = JSON.stringify(body); }
+                this.busy = true;
+                return fetch(this.urls.base + path + (path.indexOf('?') === -1 && this.queryString() ? '?' + this.queryString() : ''), opts).then(function (r) {
+                    return r.json().catch(function () { return {}; }).then(function (j) {
+                        self.busy = false;
+                        if (j && j.ac) { self.apply(j.ac); }
+                        if (!r.ok) {
+                            var fields = j && j.errors ? Object.keys(j.errors).map(function (k) { return j.errors[k][0]; }) : [];
+                            var msg = (j && (fields[0] || j.message)) || (r.status === 403 ? @js(__('Your role does not allow this.')) : r.status === 419 ? @js(__('Your session expired. Reload the page.')) : r.status === 429 ? @js(__('Too many requests. Wait a moment and try again.')) : @js(__('Something went wrong. Nothing was changed. Try again.')));
+                            return Promise.reject({ message: msg, status: r.status });
+                        }
+                        return j;
+                    });
+                }, function () { self.busy = false; return Promise.reject({ message: @js(__('The server could not be reached. Nothing was changed.')), status: 0 }); });
+            },
+            // Runs a call, shows the server's message, reports failures in the open dialog (field) or as a message.
+            send(method, path, body, field) {
+                var self = this;
+                return this.call(method, path, body).then(function (j) { self.modal = blankModal(); self.say(j.message || ''); return j; }, function (e) {
+                    if (self.modal.kind && field) { var errs = {}; errs[field] = e.message; self.modal.errors = errs; } else { self.say(e.message); }
+                    return null;
+                });
+            },
+            sync() { if (this.busy) { return; } this.send('POST', '/sync', {}); },
+            get exportUrl() {
+                var p = new URLSearchParams(), m = { q: this.q.trim(), status: this.fStatus, risk: this.fRisk, type: this.fType, priority: this.fPrio, assignee: this.fAssignee, days: this.fDate };
+                Object.keys(m).forEach(function (k) { if (m[k]) { p.set(k, m[k]); } });
+                var q = p.toString(); return this.urls.export + (q ? '?' + q : '');
+            },
+            closeAll() { if (this.modal.kind) { this.modal = blankModal(); } else if (this.menu.open) { this.menu.open = false; } else { this.detailId = null; } },
             fmt(s) { if (!s) { return '—'; } return new Date(s).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); },
             label(map, key) { return (this.data[map] || {})[key] || key; },
             typeLabel(t) { return (this.data.types[t] || {}).label || t; },
-            find(id) { return this.items.filter(function (x) { return x.id === id; })[0] || null; },
+            find(id) { return this.pool[id] || this.extra[id] || null; },
             person(id) { var m = this.data.members.filter(function (p) { return p.id === id; })[0]; return m ? m.name : @js(__('Unassigned')); },
             prioTone(p) { return p === 'high' ? 'badge-danger' : p === 'medium' ? 'badge-warning' : 'badge-neutral'; },
             riskTone(r) { return r === 'high' ? 'badge-danger' : r === 'medium' ? 'badge-warning' : 'badge-success'; },
             statusTone(s) { return { recommended: 'badge-neutral', pending_approval: 'badge-warning', approved: 'badge-info', scheduled: 'badge-info', executing: 'badge-info', completed: 'badge-success', failed: 'badge-danger', rejected: 'badge-neutral' }[s] || 'badge-neutral'; },
-            get me() { return roleUser[this.demo.role]; },
+            get me() { return this.data.meta.user_name; },
 
-            // --- Preview state and roles (the server will enforce the same rules; the UI never offers a button the role cannot use) ---
-            get empty() { return this.demo.state === 'empty'; },
-            get canEdit() { return this.demo.role !== 'viewer'; },
-            get canDecide() { return this.demo.role === 'owner' || this.demo.role === 'manager'; },
+            // --- Roles come from the server (it enforces the same rules again; the UI never offers a button the role cannot use) ---
+            get empty() { return this.data.meta.total === 0; },
+            get canEdit() { return !!this.data.meta.can_edit; },
+            get canDecide() { return !!this.data.meta.can_decide; },
             can(a, what) {
                 var s = a.status, open = ['recommended', 'pending_approval', 'approved', 'scheduled'].indexOf(s) !== -1;
                 switch (what) {
-                    case 'submit': return this.canEdit && s === 'recommended' && !a.manual;
+                    case 'submit': return this.canEdit && s === 'recommended' && !a.manual && String(a.proposed).trim() !== '';
                     case 'approve': return this.canDecide && s === 'pending_approval' && !a.manual;
                     case 'reject': return this.canDecide && (s === 'pending_approval' || s === 'approved' || s === 'scheduled');
                     case 'edit': return this.canEdit && open;
@@ -79,34 +165,20 @@
                 return false;
             },
             anyAction(a) { var self = this; return ['submit', 'approve', 'reject', 'edit', 'schedule', 'unschedule', 'assign', 'complete', 'reopen', 'retry'].some(function (w) { return self.can(a, w); }); },
-            get visItems() { return this.empty ? [] : this.items; },
 
-            // --- Filters, sort, pagination ---
+            // --- Filters, sort, pagination (state only; the server does the work) ---
             get filterCount() { return [this.q.trim(), this.fStatus, this.fRisk, this.fType, this.fAssignee, this.fPrio, this.fDate].filter(Boolean).length; },
-            resetFilters() { this.q = ''; this.fStatus = ''; this.fRisk = ''; this.fType = ''; this.fAssignee = ''; this.fPrio = ''; this.fDate = ''; this.page = 1; this.say(@js(__('Filters reset.'))); },
-            matches(a, withStatus) {
-                var s = this.q.trim().toLowerCase();
-                if (withStatus && this.fStatus && a.status !== this.fStatus) { return false; }
-                if (s && (a.title + ' ' + a.page + ' ' + a.element).toLowerCase().indexOf(s) === -1) { return false; }
-                if (this.fRisk && a.risk !== this.fRisk) { return false; }
-                if (this.fType && a.type !== this.fType) { return false; }
-                if (this.fPrio && a.priority !== this.fPrio) { return false; }
-                if (this.fAssignee && String(a.assignee || 'none') !== this.fAssignee) { return false; }
-                if (this.fDate && (Date.now() - new Date(a.created).getTime()) > Number(this.fDate) * 86400000) { return false; }
-                return true;
-            },
-            val(a, key) { return { title: a.title, priority: rank[a.priority], risk: rank[a.risk], status: stageRank[a.status], created: a.created, page: a.page }[key]; },
-            get rows() {
-                var self = this, so = this.sort;
-                return this.visItems.filter(function (a) { return self.matches(a, true); }).sort(function (a, b) { var r = cmp(self.val(a, so.key), self.val(b, so.key)); return so.dir === 'asc' ? r : -r; });
-            },
-            get pages() { return Math.max(1, Math.ceil(this.rows.length / this.per)); },
-            get pageRows() { var p = Math.min(this.page, this.pages); return this.rows.slice((p - 1) * this.per, p * this.per); },
-            sortBy(key) { var s = this.sort; if (s.key === key) { s.dir = s.dir === 'asc' ? 'desc' : 'asc'; } else { s.key = key; s.dir = (key === 'title' || key === 'page') ? 'asc' : 'desc'; } this.page = 1; },
+            resetFilters() { this.q = ''; this.fStatus = ''; this.fRisk = ''; this.fType = ''; this.fAssignee = ''; this.fPrio = ''; this.fDate = ''; this.say(@js(__('Filters reset.'))); },
+            get pg() { return this.data.meta.pagination; },
+            get rows() { return this.items; },
+            get pages() { return this.pg.last_page; },
+            get pageRows() { return this.items; },
+            sortBy(key) { var s = this.sort; if (s.key === key) { s.dir = s.dir === 'asc' ? 'desc' : 'asc'; } else { s.key = key; s.dir = (key === 'title' || key === 'page') ? 'asc' : 'desc'; } },
             arrow(key) { return this.sort.key === key ? (this.sort.dir === 'asc' ? ' ▲' : ' ▼') : ''; },
             aria(key) { return this.sort.key === key ? (this.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'; },
-            countOf(status) { return this.visItems.filter(function (a) { return a.status === status; }).length; },
-            colItems(status) { var self = this; return this.visItems.filter(function (a) { return a.status === status && self.matches(a, false); }).sort(function (a, b) { return rank[b.priority] - rank[a.priority]; }); },
+            countOf(status) { return Number((this.data.meta.counts || {})[status] || 0); },   // real totals per status for the whole project
+            boardCount(status) { return Number((this.data.meta.board_counts || {})[status] || 0); },   // totals per status under the current search and filters
+            colItems(status) { return (this.data.board || {})[status] || []; },
 
             // --- Bulk selection: low-risk actions that wait for approval only; high-risk can never be bulk-approved ---
             get selectable() { var self = this; return this.pageRows.filter(function (a) { return self.can(a, 'bulk'); }); },
@@ -115,12 +187,12 @@
             toggle(id) { var i = this.sel.indexOf(id); if (i === -1) { this.sel.push(id); } else { this.sel.splice(i, 1); } },
 
             // --- Overview ---
-            get awaiting() { return this.visItems.filter(function (a) { return a.status === 'pending_approval'; }).sort(function (a, b) { return (rank[b.risk] + rank[b.priority]) - (rank[a.risk] + rank[a.priority]); }); },
+            get awaiting() { return this.data.awaiting || []; },
             get kpis() {
                 var c = this.countOf.bind(this);
                 return [
                     { label: @js(__('Pending approval')), value: c('pending_approval'), tone: 'warning', hint: @js(__('Waiting for a decision')) },
-                    { label: @js(__('High risk waiting')), value: this.awaiting.filter(function (a) { return a.risk === 'high'; }).length, tone: 'danger', hint: @js(__('Need a second confirmation')) },
+                    { label: @js(__('High risk waiting')), value: this.data.meta.high_risk_waiting, tone: 'danger', hint: @js(__('Need a second confirmation')) },
                     { label: @js(__('Approved')), value: c('approved'), tone: 'info', hint: @js(__('Waiting for an integration')) },
                     { label: @js(__('Scheduled')), value: c('scheduled'), tone: 'info', hint: @js(__('Set to run later')) },
                     { label: @js(__('Completed')), value: c('completed'), tone: 'success', hint: @js(__('Applied and recorded')) },
@@ -131,11 +203,7 @@
                 var self = this, keys = Object.keys(this.data.statuses);
                 return { type: 'bar', labels: keys.map(function (k) { return self.data.statuses[k]; }), datasets: [{ label: @js(__('Actions')), data: keys.map(function (k) { return self.countOf(k); }), colour: 0 }], axes: { y: @js(__('Actions')) } };
             },
-            get activity() {
-                var out = [];
-                this.visItems.forEach(function (a) { a.history.forEach(function (h) { if (h.status !== 'detected') { out.push({ id: a.id, title: a.title, status: h.status, by: h.by, at: h.at, note: h.note }); } }); });
-                return out.sort(function (x, y) { return y.at < x.at ? -1 : y.at > x.at ? 1 : 0; }).slice(0, 30);
-            },
+            get activity() { return this.data.activity || []; },
 
             // --- Detail drawer ---
             get sel1() { return this.detailId ? this.find(this.detailId) : null; },
@@ -146,59 +214,55 @@
                 if (a.type === 'meta_description') { return p.length + ' ' + @js(__('characters (about 160 fit in search results)')); }
                 return '';
             },
-            get stale() { return false; },
 
-            // --- State changes (browser only): one place, like the single ActionWorkflow class the backend will have ---
-            move(a, to, note) {
-                a.status = to;
-                a.history.push({ status: to, by: this.me, at: localNow(), note: note || null });
-            },
+            // --- Decisions: each one is a server call; the server enforces role, status and rules (ActionWorkflow) ---
             openModal(kind, a, extra) {
                 var m = blankModal(); m.kind = kind; m.id = a ? a.id : null;
                 if (kind === 'edit') { m.text = a.proposed; }
                 if (kind === 'assign') { m.who = a.assignee ? String(a.assignee) : ''; }
-                if (kind === 'schedule') { m.when = a.scheduled_at || ''; }
+                if (kind === 'schedule') { m.when = a.scheduled_at ? this.toLocal(a.scheduled_at) : ''; }
                 if (kind === 'bulk') { m.ids = this.sel.slice(); }
+                this.token = null;
                 this.modal = m; var self = this;
+                if (kind === 'approve' && a.risk === 'high') {
+                    // Step one of a high-risk approval: the server issues a one-time token (valid 10 minutes) for this action and user.
+                    this.call('POST', '/' + a.id + '/confirmation', {}).then(function (j) { self.token = j.token; }, function (e) { self.modal.errors = { phrase: e.message }; });
+                }
                 this.$nextTick(function () { var f = document.querySelector('[data-modal-focus]'); if (f) { f.focus(); } });
             },
+            toLocal(iso) { var d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); },
             get mAction() { return this.modal.id ? this.find(this.modal.id) : null; },
-            get bulkItems() { var ids = this.modal.ids, self = this; return this.items.filter(function (a) { return ids.indexOf(a.id) !== -1 && self.can(a, 'bulk'); }); },
+            get bulkItems() { var ids = this.modal.ids, self = this; return ids.map(function (i) { return self.find(i); }).filter(function (a) { return a && self.can(a, 'bulk'); }); },
             get minWhen() { return localNow(); },
             get maxWhen() { var d = new Date(Date.now() + this.data.meta.max_schedule_days * 86400000); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); },
 
-            submitApproval(a) { if (!this.can(a, 'submit')) { return; } this.move(a, 'pending_approval', @js(__('Sent for approval'))); this.say(@js(__('Sent for approval (this browser only).'))); },
+            submitApproval(a) { if (!this.can(a, 'submit') || this.busy) { return; } this.send('POST', '/' + a.id + '/submit', {}); },
             confirmModal() {
-                var m = this.modal, a = this.mAction, e = {}, self = this;
+                var m = this.modal, a = this.mAction, e = {};
+                if (this.busy) { return; }
                 switch (m.kind) {
                     case 'approve':
                         if (!a || !this.can(a, 'approve')) { return this.closeAll(); }
-                        if (a.risk === 'high' && m.phrase.trim() !== 'CONFIRM') { e.phrase = @js(__('Type CONFIRM exactly to approve a high-risk change.')); }
-                        if (!String(a.proposed).trim()) { e.phrase = @js(__('The proposed value is empty. Edit it before approving.')); }
+                        if (a.risk === 'high' && m.phrase.trim() !== this.data.meta.confirm_phrase) { e.phrase = @js(__('Type CONFIRM exactly to approve a high-risk change.')); }
+                        if (!String(a.proposed).trim() && a.type !== 'page_delete') { e.phrase = @js(__('The proposed value is empty. Edit it before approving.')); }
+                        if (a.risk === 'high' && !this.token && !e.phrase) { e.phrase = @js(__('The confirmation is not ready yet. Wait a moment and try again.')); }
                         if (Object.keys(e).length) { m.errors = e; return; }
-                        if (a.risk === 'high') { a.high_risk_confirmed_at = localNow(); }
-                        this.move(a, 'approved', a.manual ? null : @js(__('Waiting for a website integration (Module 10).')));
-                        this.say(a.risk === 'high' ? @js(__('Approved after confirmation (this browser only). Nothing was applied to the website.')) : @js(__('Approved (this browser only). Nothing was applied: connect a website integration to execute this action.')));
+                        this.send('POST', '/' + a.id + '/approve', { confirmation_token: this.token, phrase: m.phrase.trim(), comment: m.text.trim() }, 'phrase');
                         break;
                     case 'bulk':
-                        var list = this.bulkItems;
-                        if (!list.length) { m.errors = { phrase: @js(__('Nothing eligible is selected.')) }; return; }
-                        list.forEach(function (x) { self.move(x, 'approved', @js(__('Bulk approved (low risk). Waiting for a website integration (Module 10).'))); });
-                        this.sel = []; this.say(list.length + ' ' + @js(__('low-risk actions approved (this browser only). Nothing was applied.')));
+                        var ids = this.bulkItems.map(function (x) { return x.id; }), self = this;
+                        if (!ids.length) { m.errors = { phrase: @js(__('Nothing eligible is selected.')) }; return; }
+                        this.send('POST', '/bulk-approve', { ids: ids }, 'phrase').then(function (j) { if (j) { self.sel = []; } });
                         break;
                     case 'reject':
                         if (m.text.trim().length < 5) { m.errors = { text: @js(__('Give a reason of at least 5 characters.')) }; return; }
-                        this.move(a, 'rejected', m.text.trim()); a.reject_reason = m.text.trim(); a.scheduled_at = null; this.say(@js(__('Rejected (this browser only).')));
+                        this.send('POST', '/' + a.id + '/reject', { reason: m.text.trim() }, 'text');
                         break;
                     case 'edit':
-                        if (!m.text.trim()) { m.errors = { text: @js(__('The proposed value cannot be empty.')) }; return; }
+                        if (!m.text.trim() && a.type !== 'page_delete') { m.errors = { text: @js(__('The proposed value cannot be empty.')) }; return; }
                         if (m.text.length > 2000) { m.errors = { text: @js(__('Keep it under 2,000 characters.')) }; return; }
                         if (m.text === a.proposed) { m.errors = { text: @js(__('Nothing changed.')) }; return; }
-                        var reset = a.status === 'approved' || a.status === 'scheduled';
-                        a.proposed = m.text; a.edited = true; a.ai = false;
-                        if (reset) { a.scheduled_at = null; a.high_risk_confirmed_at = null; this.move(a, 'pending_approval', @js(__('Edited after approval: the approval no longer applies and a new decision is needed.'))); }
-                        else { a.history.push({ status: a.status, by: this.me, at: localNow(), note: @js(__('Proposed value edited')) }); }
-                        this.say(reset ? @js(__('Edited. The earlier approval was cancelled (this browser only).')) : @js(__('Proposed value updated (this browser only).')));
+                        this.send('PATCH', '/' + a.id, { value: m.text }, 'text');
                         break;
                     case 'schedule':
                         var t = new Date(m.when).getTime();
@@ -206,32 +270,28 @@
                         else if (t <= Date.now()) { e.when = @js(__('Pick a time in the future.')); }
                         else if (t > Date.now() + this.data.meta.max_schedule_days * 86400000) { e.when = @js(__('The latest allowed date is 90 days from now.')); }
                         if (Object.keys(e).length) { m.errors = e; return; }
-                        a.scheduled_at = m.when; this.move(a, 'scheduled', @js(__('Scheduled for')) + ' ' + this.fmt(m.when)); this.say(@js(__('Scheduled (this browser only). It will not run: no integration is connected.')));
+                        this.send('POST', '/' + a.id + '/schedule', { when: new Date(m.when).toISOString() }, 'when');
                         break;
                     case 'assign':
-                        a.assignee = m.who ? Number(m.who) : null; a.history.push({ status: a.status, by: this.me, at: localNow(), note: @js(__('Assigned to')) + ' ' + this.person(a.assignee) });
-                        this.say(a.assignee ? @js(__('Assigned (this browser only). No notification was sent.')) : @js(__('Assignee removed (this browser only).')));
+                        this.send('POST', '/' + a.id + '/assign', { user_id: m.who ? Number(m.who) : null }, 'who');
                         break;
                     case 'complete':
                         if (m.text.trim().length < 3) { m.errors = { text: @js(__('Add a short note about what was done.')) }; return; }
-                        if (a.status === 'recommended') { this.move(a, 'pending_approval', null); }
-                        if (a.status === 'pending_approval') { this.move(a, 'approved', null); }
-                        this.move(a, 'executing', null); this.move(a, 'completed', m.text.trim()); this.say(@js(__('Marked as completed by hand (this browser only).')));
+                        this.send('POST', '/' + a.id + '/complete', { note: m.text.trim() }, 'text');
                         break;
                     case 'retry':
-                        a.attempts++; a.error = null; this.move(a, 'approved', @js(__('Retry requested. Waiting for a website integration (Module 10).'))); this.say(@js(__('Retry requested (this browser only). Nothing ran.')));
+                        this.send('POST', '/' + a.id + '/retry', {}, 'text');
                         break;
                 }
-                this.modal = blankModal();
             },
-            unschedule(a) { if (!this.can(a, 'unschedule')) { return; } a.scheduled_at = null; this.move(a, 'approved', @js(__('Schedule removed'))); this.say(@js(__('Schedule removed. The action is approved again (this browser only).'))); },
-            reopen(a) { if (!this.can(a, 'reopen')) { return; } this.move(a, 'pending_approval', @js(__('Reopened'))); this.say(@js(__('Reopened for a new decision (this browser only).'))); },
+            unschedule(a) { if (!this.can(a, 'unschedule') || this.busy) { return; } this.send('POST', '/' + a.id + '/unschedule', {}); },
+            reopen(a) { if (!this.can(a, 'reopen') || this.busy) { return; } this.send('POST', '/' + a.id + '/reopen', {}); },
             addComment(a) {
-                var t = this.commentText.trim();
-                if (!this.can(a, 'comment')) { return; }
+                var t = this.commentText.trim(), self = this;
+                if (!this.can(a, 'comment') || this.busy) { return; }
                 if (t.length < 2) { this.commentError = @js(__('Write a comment first.')); return; }
                 if (t.length > 1000) { this.commentError = @js(__('Keep comments under 1,000 characters.')); return; }
-                a.comments.push({ by: this.me, at: localNow(), text: t }); this.commentText = ''; this.commentError = '';
+                this.call('POST', '/' + a.id + '/comments', { body: t }).then(function (j) { self.commentText = ''; self.commentError = ''; self.say(j.message); }, function (e) { self.commentError = e.message; });
             },
             copyAction(a) {
                 var text = '# ' + a.title + '\n' + a.page + ' · ' + a.element + '\n\n' + @js(__('Current')) + ': ' + a.current + '\n' + @js(__('Proposed')) + ': ' + a.proposed + '\n\n' + @js(__('Why')) + ': ' + a.reason, self = this;

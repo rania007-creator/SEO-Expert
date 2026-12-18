@@ -1,10 +1,8 @@
 {{--
-    Module 9 — SEO Action Center and Approval: STATIC FRONTEND.
-    Served by ActionCenterPreviewController (read-only, no queries). Every action, value, comment and history row below is sample data from mock.php.
-    Approve, reject, schedule, edit, assign and the other buttons only change a copy in the browser tab. Wiring later: pass `$ac` (same shape, see
-    docs/MODULE9_FRONTEND.md) and delete the `$ac ??=` line, the preview panel and the <x-google.not-wired> tags.
+    Module 9 — SEO Action Center and Approval. Served by ActionCenterController: `$ac` is built by ActionExplorer from the database (shape in
+    docs/MODULE9_FRONTEND.md). Every decision is saved on the server and enforced again there (ActionWorkflow); nothing here changes a website by itself.
 --}}
-@php($ac ??= require resource_path('views/actions/mock.php'))
+@php($urls = ['base' => route('actions.index', $project), 'data' => route('actions.data', $project), 'export' => route('actions.export', $project)])
 <x-app-layout>
     <x-slot name="header">
         <x-page-header :title="__('SEO Action Center')" :subtitle="$project->name.' · '.$ac['project']['domain']" icon="check-circle" />
@@ -13,22 +11,7 @@
     @include('actions.partials._script')
     @vite('resources/js/google-explorer.js')
 
-    <div x-data="actionCenter(@js($ac))" @keydown.escape.window="closeAll()" class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-
-        {{-- Static-preview notice and demo controls. Remove when the backend is connected. --}}
-        <x-crawls.panel tone="warning" icon="exclamation" :title="__('Static preview: sample data, nothing is applied to any website')" :subtitle="__('This page shows how Module 9 will look. The actions, values and comments are made-up examples. Approving, rejecting, scheduling and the other buttons only change this browser tab: nothing is saved, no approval is recorded and no website is changed.')">
-            <div class="grid gap-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
-                <div><label for="demo-state" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Preview state') }}</label>
-                    <select id="demo-state" class="input" x-model="demo.state" @change="page = 1; sel = []; detailId = null">
-                        <option value="data">{{ __('Actions available') }}</option>
-                        <option value="empty">{{ __('No actions yet') }}</option>
-                    </select></div>
-                <div><label for="demo-role" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Preview role') }}</label>
-                    <select id="demo-role" class="input" x-model="demo.role" @change="sel = []">
-                        <option value="owner">{{ __('Owner') }}</option><option value="manager">{{ __('SEO manager') }}</option><option value="editor">{{ __('Editor (can edit and assign, cannot approve)') }}</option><option value="viewer">{{ __('Viewer (read-only)') }}</option>
-                    </select></div>
-            </div>
-        </x-crawls.panel>
+    <div x-data="actionCenter(@js($ac), @js($urls))" @keydown.escape.window="closeAll()" class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
 
         {{-- Section tabs (same look as the Keywords, Competitors and AI Assistant tabs). --}}
         <nav class="flex flex-wrap gap-2" aria-label="{{ __('Action Center sections') }}" role="tablist">
@@ -50,7 +33,7 @@
 
         @include('actions.partials._dialogs')
 
-        {{-- Confirmation toast for browser-only changes. --}}
+        {{-- Result of the last action. --}}
         <div x-show="toast" x-cloak x-transition class="fixed bottom-4 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink shadow-card" role="status" aria-live="polite" x-text="toast"></div>
     </div>
 </x-app-layout>

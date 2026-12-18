@@ -1,12 +1,12 @@
-{{-- Overview: KPIs, status chart, the approval queue and the integration notice. Sample data only. --}}
+{{-- Overview: KPIs, status chart, the approval queue and the integration notice. Real data from the server. --}}
 <div class="space-y-6">
     <template x-if="empty">
         <x-crawls.panel tone="info" icon="check-circle" :title="__('No actions yet')" :subtitle="__('When recommendations from the AI Assistant can be applied to your website, they appear here as actions that wait for your approval.')">
-            <x-google.not-wired :what="__('Actions are created by the Module 8 and 9 backend')" />
+            <button type="button" class="btn-secondary mt-3" x-show="canDecide" :disabled="busy" @click="sync()"><x-icon name="reset" class="h-5 w-5" />{{ __('Create actions from recommendations') }}</button>
         </x-crawls.panel>
     </template>
 
-    <x-crawls.panel tone="warning" icon="link" :title="__('No website integration connected')" :subtitle="__('Approved actions wait: nothing is changed on your website until a WordPress or custom-site integration is connected (Module 10). You can still review, edit, approve and schedule actions.')" />
+    <x-crawls.panel x-show="!data.meta.integration" tone="warning" icon="link" :title="__('No website integration connected')" :subtitle="__('Approved actions wait: nothing is changed on your website until a WordPress or custom-site integration is connected (Module 10). You can still review, edit, approve and schedule actions.')" />
 
     <dl class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <template x-for="k in kpis" :key="k.label">
@@ -20,7 +20,7 @@
     </dl>
 
     <div class="grid gap-6 lg:grid-cols-2">
-        <x-crawls.panel tone="info" icon="chart" :title="__('Actions by Status')" :subtitle="__('Where every action is in the approval workflow (sample figures).')">
+        <x-crawls.panel tone="info" icon="chart" :title="__('Actions by Status')" :subtitle="__('Where every action is in the approval workflow .')">
             <x-google.chart :label="__('Actions by status')" config="statusChart" />
         </x-crawls.panel>
         <x-crawls.panel tone="warning" icon="check-circle" :title="__('Waiting for Your Decision')" :subtitle="__('High-risk changes come first. They need a second confirmation.')">
@@ -32,14 +32,14 @@
                 </template>
                 <li class="py-4 text-center text-muted" x-show="awaiting.length === 0">{{ __('Nothing is waiting for approval.') }}</li>
             </ul>
-            <button type="button" class="btn-secondary mt-4" @click="fStatus = 'pending_approval'; page = 1; tab = 'list'">{{ __('Open the approval queue') }}<x-icon name="arrow-right" class="h-5 w-5" /></button>
+            <button type="button" class="btn-secondary mt-4" @click="fStatus = 'pending_approval'; tab = 'list'">{{ __('Open the approval queue') }}<x-icon name="arrow-right" class="h-5 w-5" /></button>
         </x-crawls.panel>
     </div>
 
     <x-crawls.panel tone="neutral" icon="shield-check" :title="__('How an Action Moves')" :subtitle="__('Every change follows the same path. Only the workflow can change a status.')">
         <ol class="flex flex-wrap items-center gap-2 text-sm">
             <template x-for="(l, k) in data.statuses" :key="k">
-                <li class="flex items-center gap-2"><button type="button" class="badge" :class="statusTone(k)" @click="fStatus = k; page = 1; tab = 'list'" x-text="l + ' · ' + countOf(k)"></button><span class="text-muted" aria-hidden="true" x-show="k !== 'rejected'">→</span></li>
+                <li class="flex items-center gap-2"><button type="button" class="badge" :class="statusTone(k)" @click="fStatus = k; tab = 'list'" x-text="l + ' · ' + countOf(k)"></button><span class="text-muted" aria-hidden="true" x-show="k !== 'rejected'">→</span></li>
             </template>
         </ol>
     </x-crawls.panel>
