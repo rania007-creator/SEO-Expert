@@ -325,6 +325,13 @@ return [
         'max_retries' => (int) env('LLM_MAX_RETRIES', 2),
         'max_prompt_chars' => 12000,
         'temperature' => 0.2,
+        // Secret: .env only, never shown, logged or stored in the database (decision D3).
+        'api_key' => env('LLM_API_KEY'),
+        'timeout_seconds' => (int) env('LLM_TIMEOUT_SECONDS', 60),
+        'max_groups_per_run' => 20,          // recommendation subjects handled by one job run (the rest wait for the next run)
+        'fallback_confidence' => ['issue' => 85, 'opportunity' => 70, 'keyword_gap' => 65, 'content_gap' => 60],   // used only for rule-based advice (no model involved)
+        'links' => ['max_targets' => 30, 'per_target' => 2, 'max_per_source' => 3, 'min_similarity' => 0.12, 'max_pages' => 400],
+        'intent_batch' => 25,
     ],
 
     'actions' => [

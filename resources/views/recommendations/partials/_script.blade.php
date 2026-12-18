@@ -1,32 +1,28 @@
-{{-- Alpine logic of the AI Recommendations and Content Assistant pages (Module 8, static frontend). Classic inline script on purpose: it must exist before Alpine starts.
-     Everything runs on the sample data in `$ai`; the "generated" brief is built from a fixed template in the browser (no AI call). Changes live in the browser only and vanish on reload. --}}
+{{-- Alpine logic of the AI Recommendations and Content Assistant pages (Module 8). Classic inline script on purpose: it must exist before Alpine starts.
+     `data` is the server's page data (AiExplorer). Every change is saved on the server, which answers with the fresh page data; the browser then replaces its copy. --}}
 <script>
     window.googleChartsReady = window.googleChartsReady || new Promise(function (resolve) { window.__resolveGoogleCharts = resolve; });
 
-    window.aiModule = function (data) {
-        var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+    window.aiModule = function (data, urls) {
         var cmp = function (a, b) { return typeof a === 'string' ? a.localeCompare(b) : a - b; };
         var rank = { high: 3, medium: 2, low: 1 };
-        var cap = function (s) { return s.replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }); };
-        var hash = function (s) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 100003; } return h; };
         var blankForm = function () { return { keyword: '', url: '', type: 'blog_post', tone: 'clear', length: 'medium' }; };
+        var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; };
 
         return {
-            data: data,
-            // --- Preview-only switches (sample data): they imitate what the backend would report. ---
-            demo: { state: 'data', role: 'owner', limit: false },
-            tab: 'overview', toast: '', unwired: null, _t: null,
-            // --- Working copy: edits stay in the browser ---
-            recs: clone(data.recommendations), links: clone(data.links), intents: clone(data.intents), used: data.meta.used,
+            data: data, urls: urls,
+            tab: 'overview', toast: '', unwired: null, _t: null, _poll: null, pending: false,
+            // --- Working copy of the server data ---
+            recs: data.recommendations, links: data.links, intents: data.intents, used: data.meta.used, history: data.history,
             q: '', fCat: '', fPrio: '', fStatus: 'active', fSource: '', sort: { key: 'priority', dir: 'desc' }, rPage: 1, per: 10,
             recId: null, linkQ: '', linkStatus: 'active', intentFilter: 'all',
             // Content assistant
-            form: blankForm(), formErrors: {}, busy: false, result: null, history: [],
+            form: blankForm(), formErrors: {}, busy: false, result: null,
 
             // --- Helpers ---
             nf(n) { return new Intl.NumberFormat('en').format(n); },
             fmtDate(s) { return new Date(s + 'T00:00:00Z').toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }); },
-            say(msg) { var self = this; this.toast = msg; clearTimeout(this._t); this._t = setTimeout(function () { self.toast = ''; }, 4000); },
+            say(msg) { var self = this; this.toast = msg; clearTimeout(this._t); this._t = setTimeout(function () { self.toast = ''; }, 5000); },
             notWired(action, detail) { this.unwired = { action: action, detail: detail || '' }; },
             closeAll() { this.recId = null; this.unwired = null; this.menu.open = false; },
             prioTone(p) { return p === 'high' ? 'badge-danger' : p === 'medium' ? 'badge-warning' : 'badge-neutral'; },
@@ -36,20 +32,39 @@
             label(map, key) { return (this.data[map] || {})[key] || key; },
             find(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; },
 
-            // --- Preview state and roles ---
-            get empty() { return this.demo.state === 'empty'; },
-            get aiOff() { return this.demo.state === 'disabled'; },
-            get limitReached() { return this.demo.limit || this.used >= this.data.meta.monthly_limit; },
-            get canManage() { return this.demo.role === 'owner' || this.demo.role === 'manager'; },
-            get canGenerate() { return this.demo.role !== 'viewer' && !this.aiOff && !this.limitReached; },
-            get genBlockedReason() {
-                if (this.demo.role === 'viewer') { return @js(__('Viewers cannot generate content. Ask an owner, SEO manager or editor.')); }
-                if (this.aiOff) { return @js(__('AI is switched off for this project.')); }
-                if (this.limitReached) { return @js(__('The monthly AI limit has been reached.')); }
-                return '';
+            // --- Server calls: JSON in, JSON out. A failure shows its message and changes nothing. ---
+            call(method, url, body) {
+                var opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf(), 'Content-Type': 'application/json' } };
+                if (body !== undefined) { opts.body = JSON.stringify(body); }
+                var self = this;
+                return fetch(url, opts).then(function (r) {
+                    return r.json().catch(function () { return {}; }).then(function (j) {
+                        if (r.ok) { return j; }
+                        var msg = j.errors ? Object.values(j.errors)[0][0] : (j.message || @js(__('Something went wrong. Nothing was changed. Please try again.')));
+                        if (r.status === 403) { msg = @js(__('You do not have permission to do this.')); }
+                        if (r.status === 429) { msg = @js(__('Too many requests. Wait a minute and try again.')); }
+                        var e = new Error(msg); e.status = r.status; e.body = j; throw e;
+                    });
+                });
             },
-            get remaining() { return this.limitReached ? 0 : Math.max(0, this.data.meta.monthly_limit - this.used); },
-            get usedPct() { return this.limitReached ? 100 : Math.min(100, Math.round(this.used / this.data.meta.monthly_limit * 100)); },
+            apply(page) { this.data = page; this.recs = page.recommendations; this.links = page.links; this.intents = page.intents; this.used = page.meta.used; this.history = page.history; },
+            send(method, url, body, ok) {
+                var self = this; this.pending = true;
+                return this.call(method, url, body).then(function (page) { self.apply(page); if (ok) { self.say(ok); } return page; })
+                    .catch(function (e) { self.say(e.message); }).then(function (r) { self.pending = false; return r; });
+            },
+
+            // --- State and roles (from the server) ---
+            get empty() { return this.recs.length === 0; },
+            get aiOff() { return !this.data.meta.ai_enabled; },
+            get running() { return !!this.data.meta.running; },
+            get limitReached() { return this.data.meta.limit > 0 && this.used >= this.data.meta.limit; },
+            get canManage() { return !!this.data.meta.can_manage; },
+            get canEdit() { return !!this.data.meta.can_edit; },
+            get canGenerate() { return this.canEdit; },
+            get genBlockedReason() { return this.canEdit ? '' : @js(__('Viewers cannot generate content. Ask an owner, SEO manager or editor.')); },
+            get remaining() { return Math.max(0, this.data.meta.limit - this.used); },
+            get usedPct() { return this.data.meta.limit > 0 ? Math.min(100, Math.round(this.used / this.data.meta.limit * 100)) : 100; },
 
             // --- Row action menu (three dots): one menu for the page, fixed position so table scroll areas never clip it. ---
             menu: { open: false, kind: '', id: null, x: 0, y: 0, up: false },
@@ -69,7 +84,7 @@
             get menuIntent() { return this.menu.kind === 'intent' ? this.find(this.intents, this.menu.id) : null; },
 
             // --- Recommendations ---
-            get visRecs() { return this.empty ? [] : this.recs; },
+            get visRecs() { return this.recs; },
             get countNew() { return this.visRecs.filter(function (r) { return r.status === 'new'; }).length; },
             get filtersActive() { return !!(this.q.trim() || this.fCat || this.fPrio || this.fSource || this.fStatus !== 'active'); },
             get filterCount() { return [this.q.trim(), this.fCat, this.fPrio, this.fSource, this.fStatus !== 'active'].filter(Boolean).length; },
@@ -90,8 +105,29 @@
             aria(key) { return this.sort.key === key ? (this.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'; },
             get selectedRec() { return this.recId === null ? null : this.find(this.recs, this.recId); },
             setRec(r, status) {
-                r.status = status;
-                this.say(status === 'accepted' ? @js(__('Accepted (this browser only). Sending it to the Action Center needs Module 9.')) : status === 'done' ? @js(__('Marked as done (this browser only).')) : status === 'dismissed' ? @js(__('Dismissed (this browser only).')) : @js(__('Reopened (this browser only).')));
+                var msg = status === 'accepted' ? @js(__('Accepted. Sending it to the Action Center comes with Module 9.')) : status === 'done' ? @js(__('Marked as done.')) : status === 'dismissed' ? @js(__('Dismissed.')) : @js(__('Reopened.'));
+                this.send('PATCH', this.urls.recs + '/' + r.id, { status: status }, msg);
+            },
+            regenerate(r) { this.menu.open = false; this.recId = null; this.startRun(this.urls.recs + '/' + r.id + '/regenerate'); },
+            generateRecs() { this.startRun(this.urls.generate); },
+            // Starts the background run, then polls the page data until the server reports that it finished.
+            startRun(url) {
+                var self = this;
+                this.send('POST', url, {}, @js(__('Started. The advice appears here as soon as it is ready.'))).then(function (page) { if (!page) { return; } if (self.running) { self.poll(); } else { self.finished(); } });
+            },
+            poll() {
+                var self = this; clearInterval(this._poll); var n = 0;
+                if (!this.running) { return; }
+                this._poll = setInterval(function () {
+                    n++;
+                    self.call('GET', self.urls.data).then(function (page) { self.apply(page); if (!self.running || n > 300) { clearInterval(self._poll); self.finished(); } }).catch(function () { if (n > 300) { clearInterval(self._poll); } });
+                }, 3000);
+            },
+            finished() { var r = this.data.meta.run; if (r && r.message) { this.say(r.message); } },
+            exportCsv() {
+                var p = new URLSearchParams({ q: this.q.trim(), category: this.fCat, priority: this.fPrio, source: this.fSource, status: this.fStatus });
+                Array.from(p.keys()).forEach(function (k) { if (!p.get(k)) { p.delete(k); } });
+                window.location.href = this.urls.export + (p.toString() ? '?' + p.toString() : '');
             },
             copyRec(r) { this.copy('# ' + r.title + '\n\n' + r.problem + '\n\n' + @js(__('Why it matters')) + ': ' + r.why + '\n\n' + r.steps.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'), @js(__('Recommendation copied.'))); },
 
@@ -104,8 +140,8 @@
                     { label: @js(__('High priority')), value: open.filter(function (r) { return r.priority === 'high'; }).length, tone: 'danger', hint: @js(__('Fix these first')) },
                     { label: @js(__('Quick wins')), value: open.filter(function (r) { return r.effort === 'low' && r.impact !== 'low'; }).length, tone: 'success', hint: @js(__('Low effort, real impact')) },
                     { label: @js(__('Done')), value: v.filter(function (r) { return r.status === 'done'; }).length, tone: 'success', hint: @js(__('Completed advice')) },
-                    { label: @js(__('Link ideas')), value: this.empty ? 0 : this.linkCount, tone: 'warning', hint: @js(__('Waiting for a decision')) },
-                    { label: @js(__('AI requests left')), value: this.remaining, tone: this.limitReached ? 'danger' : 'info', hint: @js(__('This month')) },
+                    { label: @js(__('Link ideas')), value: this.linkCount, tone: 'warning', hint: @js(__('Waiting for a decision')) },
+                    { label: @js(__('AI requests left')), value: this.remaining, tone: this.limitReached ? 'danger' : 'info', hint: @js(__('Today')) },
                 ];
             },
             get quickWins() { return this.openRecs.filter(function (r) { return r.effort === 'low' && r.impact !== 'low'; }).sort(function (a, b) { return b.confidence - a.confidence; }).slice(0, 5); },
@@ -121,14 +157,14 @@
                 var self = this;
                 return { type: 'bar', labels: this.data.usage.weeks.map(function (w) { return self.fmtDate(w); }), datasets: [{ label: @js(__('AI requests')), data: this.data.usage.requests, colour: 0 }], axes: { y: @js(__('Requests per week')) } };
             },
-            get featureRows() { var u = this.data.usage.by_feature, max = Math.max.apply(null, Object.values(u)); return Object.keys(u).map(function (k) { return { label: k, count: u[k], pct: Math.round(u[k] / max * 100) }; }); },
+            get featureRows() { var u = this.data.usage.by_feature, max = Math.max(1, Math.max.apply(null, Object.values(u))); return Object.keys(u).map(function (k) { return { label: k, count: u[k], pct: Math.round(u[k] / max * 100) }; }); },
             get sourceRows() {
                 var self = this, v = this.visRecs, max = Math.max(1, v.length);
                 return Object.keys(this.data.sources).map(function (k) { var n = v.filter(function (r) { return r.source === k; }).length; return { key: k, label: self.data.sources[k], count: n, pct: Math.round(n / max * 100) }; });
             },
             get aiShare() { var v = this.visRecs; return v.length ? Math.round(v.filter(function (r) { return r.ai; }).length / v.length * 100) : 0; },
 
-            // --- Content assistant (sample output built from a template in the browser) ---
+            // --- Content assistant (the server writes the brief: AI when available, otherwise a rule-based template built from your own data) ---
             useExample(k) { this.form.keyword = k; this.formErrors = {}; },
             validateForm() {
                 var e = {}, k = this.form.keyword.trim(), u = this.form.url.trim();
@@ -142,42 +178,17 @@
                 if (!this.canGenerate) { this.say(this.genBlockedReason); return; }
                 if (!this.validateForm() || this.busy) { return; }
                 var self = this; this.busy = true; this.result = null;
-                setTimeout(function () {
-                    var r = self.buildBrief(self.form);
-                    self.result = r; self.busy = false; self.used++;
-                    self.history.unshift({ keyword: r.keyword, type: r.type_label, at: new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }), snapshot: r });
-                    self.history = self.history.slice(0, 5);
-                    self.say(@js(__('Sample brief built in your browser. No AI was called.')));
-                }, 900);
+                this.call('POST', this.urls.content, this.form).then(function (res) {
+                    self.result = res.brief; self.used = res.used; self.history = res.history; self.busy = false;
+                    self.say(res.brief.notice ? res.brief.notice : (res.brief.source === 'ai' ? @js(__('Brief written by the AI. Review it before you use it.')) : @js(__('Brief built from your own data.'))));
+                }).catch(function (e) {
+                    self.busy = false;
+                    if (e.status === 422 && e.body && e.body.errors) { var f = {}; Object.keys(e.body.errors).forEach(function (k) { f[k] = e.body.errors[k][0]; }); self.formErrors = f; } else { self.say(e.message); }
+                });
             },
-            buildBrief(f) {
-                var kw = f.keyword.trim().toLowerCase().replace(/\s+/g, ' '), K = cap(kw), a = this.data.assistant, h = hash(kw);
-                var suffix = { blog_post: 'What You Need to Know', guide: 'The Complete Guide', landing_page: 'Shop and Compare', comparison: 'Compared and Ranked', faq: 'Your Questions Answered' }[f.type];
-                var title = K + ': ' + suffix;
-                if (title.length > 60) { title = K + ': ' + { blog_post: 'Explained', guide: 'Guide', landing_page: 'Shop', comparison: 'Compared', faq: 'FAQ' }[f.type]; }
-                if (title.length > 60) { title = K.slice(0, 59).trim() + '…'; }
-                var meta = 'A ' + { clear: 'clear, practical', friendly: 'friendly', expert: 'expert', concise: 'short and direct' }[f.tone] + ' look at ' + kw + ': what matters, common mistakes and what to do next.';
-                if (meta.length < 120) { meta += ' Updated for this year.'; }
-                if (meta.length > 155) { meta = meta.slice(0, 152).trim() + '…'; }
-                var words = { short: 800, medium: 1500, long: 2500 }[f.length];
-                var outline = [
-                    { h2: @js(__('What :k means and who it is for', ['k' => '%%KW%%'])).replace('%%KW%%', kw), points: [@js(__('Define the topic in two sentences')), @js(__('Say who benefits and who does not'))] },
-                    { h2: @js(__('How to choose: the criteria that matter')), points: [@js(__('List 4–6 criteria in plain language')), @js(__('Add a short table comparing options')), @js(__('Point to the matching category page'))] },
-                    { h2: @js(__('Step-by-step: how to do it well')), points: [@js(__('Numbered steps with one tip each')), @js(__('A common mistake for each step'))] },
-                    { h2: @js(__('Mistakes to avoid')), points: [@js(__('Three mistakes seen most often')), @js(__('How to fix each one'))] },
-                    { h2: @js(__('Frequently asked questions')), points: [@js(__('Four questions with short answers; mark up with FAQ schema'))] },
-                ];
-                if (f.type === 'comparison') { outline.splice(2, 0, { h2: @js(__('Side-by-side comparison')), points: [@js(__('One row per option, same columns')), @js(__('A clear winner for each use case'))] }); }
-                var faqs = [@js(__('What is :k?', ['k' => '%%KW%%'])), @js(__('How much does it cost to get started with :k?', ['k' => '%%KW%%'])), @js(__('How long does :k take to show results?', ['k' => '%%KW%%'])), @js(__('What is the biggest mistake with :k?', ['k' => '%%KW%%']))].map(function (q) { return q.replace('%%KW%%', kw); });
-                var pool = a.link_pool.slice(), picks = [];
-                for (var i = 0; i < 3 && pool.length; i++) { picks.push(pool.splice((h + i) % pool.length, 1)[0]); }
-                var checks = [
-                    { ok: title.length <= 60, text: @js(__('Title is 60 characters or fewer')) + ' (' + title.length + ')' },
-                    { ok: meta.length >= 70 && meta.length <= 155, text: @js(__('Meta description is 70–155 characters')) + ' (' + meta.length + ')' },
-                    { ok: title.toLowerCase().indexOf(kw.slice(0, 20)) !== -1, text: @js(__('Keyword appears in the title')) },
-                    { ok: picks.length >= 2, text: @js(__('At least two internal links suggested')) },
-                ];
-                return { keyword: kw, type_label: a.content_types[f.type], tone_label: a.tones[f.tone], url: f.url.trim(), title: title, meta: meta, h1: K, words: words, outline: outline, faqs: faqs, links: picks, checks: checks };
+            saveBrief() {
+                var self = this, r = this.result; if (!r || !r.id) { return; }
+                this.call('PATCH', this.urls.content + '/' + r.id, { status: 'accepted' }).then(function (res) { r.status = 'accepted'; self.history = res.history; self.say(@js(__('Brief saved to this project.'))); }).catch(function (e) { self.say(e.message); });
             },
             resultText(r) { return @js(__('Title')) + ': ' + r.title + '\n' + @js(__('Meta description')) + ': ' + r.meta + '\nH1: ' + r.h1 + '\n\n' + r.outline.map(function (o) { return '## ' + o.h2 + '\n' + o.points.map(function (p) { return '- ' + p; }).join('\n'); }).join('\n\n') + '\n\n' + @js(__('FAQ')) + '\n' + r.faqs.map(function (q) { return '- ' + q; }).join('\n'); },
             copyResult() { this.copy(this.resultText(this.result), @js(__('Brief copied.'))); },
@@ -190,20 +201,18 @@
             // --- Internal linking ---
             get linkCount() { return this.links.filter(function (l) { return l.status === 'suggested'; }).length; },
             get lRows() {
-                if (this.empty) { return []; }
                 var s = this.linkQ.trim().toLowerCase(), f = this.linkStatus;
                 return this.links.filter(function (l) { return (f === 'all' || (f === 'active' ? l.status !== 'dismissed' : l.status === f)) && (!s || (l.source_url + l.target_url + l.anchor + l.source_title + l.target_title).toLowerCase().indexOf(s) !== -1); }).sort(function (a, b) { return b.relevance - a.relevance; });
             },
-            setLink(l, status) { l.status = status; this.say(status === 'accepted' ? @js(__('Accepted (this browser only). Adding the link to the page needs the execution module.')) : status === 'dismissed' ? @js(__('Dismissed (this browser only).')) : @js(__('Reopened (this browser only).'))); },
+            setLink(l, status) { this.send('PATCH', this.urls.links + '/' + l.id, { status: status }, status === 'accepted' ? @js(__('Accepted. Adding the link to the page comes with the execution module.')) : status === 'dismissed' ? @js(__('Dismissed.')) : @js(__('Reopened.'))); },
             linkSnippet(l) { return '<a href="' + l.target_url + '">' + l.anchor + '</a>'; },
 
             // --- Search intent ---
-            get iRows() { if (this.empty) { return []; } var f = this.intentFilter; return this.intents.filter(function (i) { return f === 'all' || (f === 'differs' ? i.rule !== i.ai : i.status === f); }); },
-            get differCount() { return this.empty ? 0 : this.intents.filter(function (i) { return i.rule !== i.ai; }).length; },
+            get iRows() { var f = this.intentFilter; return this.intents.filter(function (i) { return f === 'all' || (f === 'differs' ? (i.ai && i.rule !== i.ai) : i.status === f); }); },
+            get differCount() { return this.intents.filter(function (i) { return i.ai && i.rule !== i.ai; }).length; },
             chooseIntent(i, value) {
-                if (!value) { i.final = null; i.status = 'pending'; this.say(@js(__('Label cleared (this browser only).'))); return; }
-                i.final = value; i.status = value === i.ai ? 'confirmed' : 'overridden';
-                this.say(@js(__('Intent set to')) + ' ' + this.label('intent_labels', value) + ' ' + @js(__('(this browser only).')));
+                var self = this;
+                this.send('PATCH', this.urls.intents + '/' + i.id, { intent: value || null }, value ? @js(__('Intent saved.')) : @js(__('Decision cleared.')));
             },
         };
     };

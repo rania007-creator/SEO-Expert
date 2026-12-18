@@ -1,10 +1,10 @@
-{{-- Overview: KPIs, charts, quick wins and where the advice came from. Sample data only. --}}
+{{-- Overview: KPIs, charts, quick wins and where the advice came from. --}}
 <div class="space-y-6">
     <template x-if="empty">
         <x-crawls.panel tone="info" icon="check-circle" :title="__('No recommendations generated yet')" :subtitle="__('Recommendations turn your audit, on-page, keyword and competitor findings into clear next steps. Generate the first set to see them here.')">
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn-primary" :disabled="!canManage || aiOff || limitReached" @click="notWired(@js(__('Generate recommendations')), @js(__('Generating recommendations runs the AI pipeline on the Module 8 backend, which has not been built.')))"><x-icon name="plus" class="h-5 w-5" />{{ __('Generate recommendations') }}</button>
-                <x-google.not-wired :what="__('Needs the Module 8 backend')" />
+                <button type="button" class="btn-primary" :disabled="!canManage || running || pending" @click="generateRecs()"><x-icon name="plus" class="h-5 w-5" /><span x-text="running ? @js(__('Working…')) : @js(__('Generate recommendations'))"></span></button>
+                <span class="text-xs text-muted" x-show="!data.meta.has_crawl" x-cloak>{{ __('Run a site crawl first so there is something to analyse.') }}</span>
             </div>
             <p class="mt-3 text-sm text-muted" x-show="!canManage">{{ __('Only owners and SEO managers can generate recommendations.') }}</p>
         </x-crawls.panel>
@@ -22,7 +22,7 @@
     </dl>
 
     <div class="grid gap-6 lg:grid-cols-2">
-        <x-crawls.panel tone="info" icon="chart" :title="__('Recommendations by Category')" :subtitle="__('Dismissed advice is left out (sample figures).')">
+        <x-crawls.panel tone="info" icon="chart" :title="__('Recommendations by Category')" :subtitle="__('Dismissed advice is left out (from your recommendations).')">
             <x-google.chart :label="__('Recommendations by category')" config="catChart" />
         </x-crawls.panel>
         <x-crawls.panel tone="warning" icon="chart" :title="__('Recommendations by Priority')" :subtitle="__('How urgent the open and finished advice is.')">

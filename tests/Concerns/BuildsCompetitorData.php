@@ -19,6 +19,12 @@ trait BuildsCompetitorData
 {
     use BuildsAuditData, BuildsKeywordData, CrawlsFixtureSite;
 
+    /** Laravel runs this for every test class that uses the trait: competitor tests must not depend on CRAWLER_ALLOW_PRIVATE_HOSTS in .env / .env.testing (local QA sets it to true). */
+    protected function setUpBuildsCompetitorData(): void
+    {
+        config(['seo.crawler.allow_private_hosts' => false]);
+    }
+
     /** A competitor row for the project; its site is NOT registered with the fetcher (call serveSite). */
     protected function makeCompetitor(Project $project, string $domain, array $attributes = []): Competitor
     {

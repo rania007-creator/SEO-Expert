@@ -1,11 +1,11 @@
-{{-- Recommendations list: search, filters, sort, pagination, row menu. Sample data only. --}}
+{{-- Recommendations list: search, filters, sort, pagination, row menu. --}}
 <div class="card overflow-hidden">
     <div class="space-y-4 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 basis-full flex-1 sm:basis-auto sm:max-w-sm"><label for="rq" class="sr-only">{{ __('Search recommendations') }}</label><x-text-input id="rq" icon="search" x-model="q" @input="rPage = 1" :placeholder="__('Search title or page')" class="w-full" /></div>
             <span class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn-primary" :disabled="!canManage || aiOff || limitReached" @click="notWired(@js(__('Generate recommendations')), @js(__('Generating recommendations runs the AI pipeline on the Module 8 backend, which has not been built.')))"><x-icon name="plus" class="h-5 w-5" />{{ __('Generate') }}</button><x-google.not-wired :what="__('Needs the Module 8 backend')" />
-                <button type="button" class="btn-secondary" @click="notWired(@js(__('Export CSV')), @js(__('The file would contain the recommendations matching your filters.')))"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button><x-google.not-wired :what="__('CSV export needs the backend')" />
+                <button type="button" class="btn-primary" :disabled="!canManage || running || pending" @click="generateRecs()"><x-icon name="plus" class="h-5 w-5" /><span x-text="running ? @js(__('Working…')) : @js(__('Generate'))"></span></button>
+                <button type="button" class="btn-secondary" @click="exportCsv()"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button>
             </span>
         </div>
         <div class="rounded-xl border border-line bg-canvas p-4">

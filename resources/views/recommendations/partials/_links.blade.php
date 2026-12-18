@@ -1,4 +1,4 @@
-{{-- Internal linking suggestions (M8.8). Sample data only. --}}
+{{-- Internal linking suggestions (M8.8). --}}
 <div class="card overflow-hidden">
     <div class="space-y-4 p-5">
         <p class="text-sm text-muted">{{ __('Pages that should link to each other, with the anchor text and the reason. Accepting here only records your decision; adding the link to a page needs the execution module.') }}</p>
@@ -13,7 +13,7 @@
             <tbody>
                 <template x-for="l in lRows" :key="l.id">
                     <tr class="table-row align-top">
-                        <td class="px-4 py-3"><span class="break-words font-medium text-ink" x-text="l.source_title"></span><span class="block break-all text-xs text-muted" x-text="l.source_url"></span><span class="mt-1 block text-xs text-muted" x-text="l.reason"></span></td>
+                        <td class="px-4 py-3"><span class="break-words font-medium text-ink" x-text="l.source_title"></span><span class="block break-all text-xs text-muted" x-text="l.source_url"></span><span class="mt-1 block text-xs text-muted" x-text="l.reason"></span><span class="mt-1 block text-xs text-warning" x-show="l.needs_insertion">{{ __('The anchor text is not in this page yet: add the phrase to the text first.') }}</span></td>
                         <td class="px-3 py-3"><span class="break-words font-medium text-ink" x-text="l.target_title"></span><span class="block break-all text-xs text-muted" x-text="l.target_url"></span></td>
                         <td class="px-3 py-3"><span class="rounded-md border border-line px-2 py-1 text-xs text-ink" x-text="l.anchor"></span></td>
                         <td class="px-3 py-3 text-right"><span class="badge" :class="confTone(l.relevance)" x-text="l.relevance + '%'"></span></td>
@@ -21,7 +21,7 @@
                         <td class="px-3 py-3 text-right"><button type="button" class="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" :aria-label="@js(__('Actions for link to')) + ' ' + l.target_title" aria-haspopup="menu" :aria-expanded="menu.open && menu.kind === 'link' && menu.id === l.id" @click="openMenu($event, 'link', l.id)"><x-icon name="dots" /></button></td>
                     </tr>
                 </template>
-                <tr class="table-row" x-show="lRows.length === 0"><td colspan="6" class="px-5 py-10 text-center text-muted"><span x-show="empty">{{ __('No link ideas yet. They appear after the first analysis.') }}</span><span x-show="!empty">{{ __('No link ideas match this filter.') }}</span></td></tr>
+                <tr class="table-row" x-show="lRows.length === 0"><td colspan="6" class="px-5 py-10 text-center text-muted"><span x-show="links.length === 0">{{ __('No link ideas yet. They appear after you generate recommendations for a crawled site.') }}</span><span x-show="links.length > 0">{{ __('No link ideas match this filter.') }}</span></td></tr>
             </tbody>
         </table>
     </div>

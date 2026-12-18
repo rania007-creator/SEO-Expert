@@ -1,12 +1,6 @@
 # Module 8 — static frontend (AI Recommendation and Content Assistant)
 
-**Status: frontend only, sample data, not connected.** No model, migration, `LlmClient`, prompt builder, validator, job, content assistant service, linking engine or intent classifier exists for Module 8, and no AI provider is ever contacted. The only backend additions are the routing and view-rendering pieces needed to open the screens:
-
-- `routes/web.php`: `GET /projects/{project}/recommendations` (`recommendations.index`), inside the existing project-scoped group (`project.member`, `project.current`) with `project.verified` (same as Google Data, Keywords and Competitors), and `GET /recommendations` (`recommendations.overview`) for the project-less sidebar entry.
-- `app/Http/Controllers/Recommendations/RecommendationsPreviewController.php`: `authorize('view', $project)` and renders the view. No queries, no logic.
-- `app/Http/Controllers/Integrations/ProjectEntryController.php`: one added `recommendations()` method that calls the existing `enter()` (redirect to the current or only project, access empty state, or project picker).
-- `tests/Feature/Projects/AuthorizationMatrixTest.php`: one `recommendations` row (same statuses as `competitors`), because that test requires every `{project}` route to be listed.
-- `resources/views/layouts/sidebar.blade.php`: an **AI Assistant** link, same target rules as Google Data, Keywords and Competitors.
+**Status (2026-12-18): connected to the backend.** The screens below now read real data (`AiExplorer`) and save every action on the server; the backend, the LLM layer and the tests are described in `docs/module-reports/module-08.md`. The sample data (`mock.php`) and the preview panel were removed. The routing, controller and test notes in this file describe the original static build and are kept for the data shape; the controller is now `RecommendationsController`.
 
 ## What exists
 | File | Purpose |
@@ -20,7 +14,7 @@
 | `.../partials/_usage.blade.php` | Monthly usage meter, per-feature usage, weekly chart, provider card, what is sent to the AI (planned) |
 | `.../partials/_dialogs.blade.php` | Row action menu, recommendation detail drawer, "not available yet" dialog |
 | `.../partials/_script.blade.php` | Alpine logic (`aiModule`) |
-| `.../mock.php` | **All sample data** (the `$ai` array): 12 recommendations, 10 link ideas, 10 intent labels, usage figures, assistant options |
+| `.../mock.php` | Deleted 2026-12-18 (was the sample data). The `$ai` array now comes from `App\Services\Ai\AiExplorer`; extra keys: `meta.run`, `meta.running`, `meta.can_manage`, `meta.can_edit`, `meta.limit` (daily), `history`, `usage.failed_30d` |
 | `resources/js/google-explorer.js` | Reused Chart.js wrapper from Module 5 (unchanged) |
 
 ## What works in the browser (frontend only)

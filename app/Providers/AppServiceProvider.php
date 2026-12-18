@@ -5,10 +5,15 @@ namespace App\Providers;
 use App\Contracts\GoogleAnalytics;
 use App\Contracts\GoogleSearchConsole;
 use App\Contracts\HttpFetcher;
+use App\Contracts\LlmClient;
 use App\Contracts\PageSpeedClient;
 use App\Models\User;
 use App\Services\Admin\PlatformProblemService;
 use App\Services\Admin\SettingsRepository;
+use App\Services\Ai\AnthropicClient;
+use App\Services\Ai\FakeLlmClient;
+use App\Services\Ai\OpenAiCompatibleClient;
+use App\Services\Ai\UnconfiguredLlmClient;
 use App\Services\Audit\AuditLogger;
 use App\Services\Audit\PageSpeed\FakePageSpeedClient;
 use App\Services\Audit\PageSpeed\HttpPageSpeedClient;
@@ -78,6 +83,19 @@ class AppServiceProvider extends ServiceProvider
     private function registerAudit(): void
     {
         $this->app->singleton(RuleRegistry::class);
+
+        // Module 8: the language-model client is chosen by LLM_DRIVER (or the administrator's override) each time it is resolved. Tests get the fake;
+        // "fake" outside the testing environment is not a real provider, so it is treated as "not configured" and the rule-based fallback is used.
+        if ($this->app->environment('testing')) {
+            $this->app->singleton(LlmClient::class, fn () => new FakeLlmClient);
+            $this->app->singleton(FakeLlmClient::class, fn ($app) => $app->make(LlmClient::class));
+        } else {
+            $this->app->bind(LlmClient::class, fn ($app) => match ((string) config('seo.ai.driver')) {
+                'openai' => $app->make(OpenAiCompatibleClient::class),
+                'anthropic' => $app->make(AnthropicClient::class),
+                default => new UnconfiguredLlmClient,
+            });
+        }
 
         if ($this->app->environment('testing')) {
             $this->app->singleton(PageSpeedClient::class, fn () => new FakePageSpeedClient);
@@ -154,6 +172,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('competitors', function (Request $request) {
             $name = (string) $request->route()?->getName();
             $limits = ['competitors.store' => 20, 'competitors.refresh' => 5, 'competitors.refresh.one' => 10, 'competitors.suggestions.accept' => 20, 'competitors.export' => 30, 'competitors.update' => 60];
+            $project = $request->route('project');
+
+            return Limit::perMinute($limits[$name] ?? 120)->by($name.':'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));
+        });
+
+        // Module 8: AI actions are limited per user, project and route (guide M8.6: 10 generations a minute).
+        RateLimiter::for('ai', function (Request $request) {
+            $name = (string) $request->route()?->getName();
+            $limits = ['recommendations.generate' => 10, 'recommendations.content' => 10, 'recommendations.export' => 30];
             $project = $request->route('project');
 
             return Limit::perMinute($limits[$name] ?? 120)->by($name.':'.(Auth::id() ?? $request->ip()).':'.(is_object($project) ? $project->getKey() : $project));

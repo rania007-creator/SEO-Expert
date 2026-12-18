@@ -1,4 +1,4 @@
-{{-- Content assistant: brief form and a SAMPLE result built from a template in the browser (no AI call). --}}
+{{-- Content assistant: brief form and the result written by the server (AI, or a template built from your own data). --}}
 <div class="grid gap-6 lg:grid-cols-5">
     <div class="space-y-6 lg:col-span-2">
         <form class="card space-y-4 p-5 sm:p-6" @submit.prevent="generate()" novalidate>
@@ -19,16 +19,16 @@
             </div>
             <p class="rounded-xl border border-line bg-canvas p-3 text-sm text-muted" x-show="genBlockedReason" x-text="genBlockedReason" role="status"></p>
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-xs text-muted"><span x-text="remaining"></span> {{ __('AI requests left this month') }}</p>
+                <p class="text-xs text-muted"><span x-text="remaining"></span> {{ __('AI requests left today') }}</p>
                 <span class="flex gap-2"><button type="button" class="btn-secondary" @click="clearResult()" :disabled="busy">{{ __('Clear') }}</button>
                     <button type="submit" class="btn-primary" :disabled="!canGenerate || busy"><span x-show="!busy">{{ __('Generate brief') }}</span><span x-show="busy" x-cloak>{{ __('Working…') }}</span></button></span>
             </div>
         </form>
 
         <div class="card p-5 sm:p-6" x-show="history.length" x-cloak>
-            <h3 class="text-sm font-semibold text-ink">{{ __('Briefs from this session') }}</h3>
+            <h3 class="text-sm font-semibold text-ink">{{ __('Recent briefs') }}</h3>
             <ul class="mt-3 space-y-2">
-                <template x-for="(h, i) in history" :key="h.at + h.keyword + i">
+                <template x-for="h in history" :key="h.id">
                     <li><button type="button" class="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="result = h.snapshot">
                         <span class="min-w-0 break-words text-ink" x-text="h.keyword"></span><span class="shrink-0 text-xs text-muted" x-text="h.type + ' · ' + h.at"></span></button></li>
                 </template>
@@ -42,25 +42,27 @@
         <div x-show="!result && !busy" class="card flex min-h-[18rem] flex-col items-center justify-center gap-3 p-8 text-center">
             <span class="tint-icon flex h-12 w-12 items-center justify-center rounded-xl"><x-icon name="pencil" class="h-6 w-6" /></span>
             <h2 class="text-base font-semibold text-ink">{{ __('Your brief will appear here') }}</h2>
-            <p class="max-w-md text-sm text-muted">{{ __('Fill in the form and choose Generate brief. In this preview the result comes from a fixed template, so it shows the layout, not real AI advice.') }}</p>
+            <p class="max-w-md text-sm text-muted">{{ __('Fill in the form and choose Generate brief. It uses your keyword figures, content gaps, competitor pages and your real pages for internal links.') }}</p>
         </div>
         {{-- Busy --}}
         <div x-show="busy" x-cloak class="card flex min-h-[18rem] flex-col items-center justify-center gap-3 p-8 text-center" role="status" aria-live="polite">
             <span class="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-action" aria-hidden="true"></span>
-            <p class="text-sm text-muted">{{ __('Building the sample brief…') }}</p>
+            <p class="text-sm text-muted">{{ __('Writing the brief…') }}</p>
         </div>
         {{-- Result --}}
         <template x-if="result && !busy">
             <article class="card space-y-5 p-5 sm:p-6" aria-live="polite">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0"><h2 class="break-words text-base font-semibold text-ink" x-text="result.keyword"></h2>
-                        <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span class="badge badge-warning">{{ __('Sample output') }}</span><span x-text="result.type_label"></span><span aria-hidden="true">·</span><span x-text="result.tone_label"></span><span aria-hidden="true">·</span><span x-text="'~' + nf(result.words) + ' ' + @js(__('words'))"></span><template x-if="result.url"><span class="break-all" x-text="'· ' + result.url"></span></template></p></div>
+                        <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span class="badge" :class="result.source === 'ai' ? 'badge-info' : 'badge-neutral'" x-text="result.source === 'ai' ? @js(__('AI suggestion')) : @js(__('Template (no AI)'))"></span><span x-text="result.type_label"></span><span aria-hidden="true">·</span><span x-text="result.tone_label"></span><span aria-hidden="true">·</span><span x-text="'~' + nf(result.words) + ' ' + @js(__('words'))"></span><template x-if="result.url"><span class="break-all" x-text="'· ' + result.url"></span></template></p></div>
                     <span class="flex gap-2"><button type="button" class="btn-secondary" @click="copyResult()"><x-icon name="document" class="h-5 w-5" />{{ __('Copy brief') }}</button>
-                        <button type="button" class="btn-primary" x-show="canManage" @click="notWired(@js(__('Save brief')), @js(__('Saving a brief to the project and sending it for approval needs the Module 8 backend and the Action Center.')))">{{ __('Save brief') }}</button><x-google.not-wired x-show="canManage" :what="__('Needs the backend')" /></span>
+                        <button type="button" class="btn-primary" x-show="canEdit && result.id" :disabled="result.status === 'accepted'" @click="saveBrief()" x-text="result.status === 'accepted' ? @js(__('Saved')) : @js(__('Save brief'))"></button></span>
                 </div>
+                <p class="rounded-xl border border-line bg-canvas p-3 text-sm text-muted" x-show="result.notice" x-text="result.notice" role="status"></p>
+                <p class="text-xs text-muted" x-show="result.based_on && result.based_on.length"><span class="font-semibold text-ink">{{ __('Based on') }}:</span> <span x-text="result.based_on.join(' · ')"></span></p>
                 <dl class="grid gap-3">
                     <div class="rounded-xl border border-line p-3"><dt class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Title tag') }}<span class="normal-case tracking-normal tabular-nums" :class="result.title.length > 60 ? 'text-danger' : ''" x-text="result.title.length + ' / 60'"></span></dt><dd class="mt-1 break-words text-ink" x-text="result.title"></dd></div>
-                    <div class="rounded-xl border border-line p-3"><dt class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Meta description') }}<span class="normal-case tracking-normal tabular-nums" :class="result.meta.length > 155 ? 'text-danger' : ''" x-text="result.meta.length + ' / 155'"></span></dt><dd class="mt-1 break-words text-ink" x-text="result.meta"></dd></div>
+                    <div class="rounded-xl border border-line p-3"><dt class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Meta description') }}<span class="normal-case tracking-normal tabular-nums" :class="result.meta.length > 160 ? 'text-danger' : ''" x-text="result.meta.length + ' / 160'"></span></dt><dd class="mt-1 break-words text-ink" x-text="result.meta"></dd></div>
                     <div class="rounded-xl border border-line p-3"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">H1</dt><dd class="mt-1 break-words text-ink" x-text="result.h1"></dd></div>
                 </dl>
                 <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Suggested outline') }}</h3>
