@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Recommendations;
 
+use App\Events\InternalLinkAccepted;
 use App\Http\Controllers\Controller;
 use App\Jobs\Ai\GenerateRecommendationsJob;
 use App\Models\ContentSuggestion;
@@ -113,6 +114,9 @@ class RecommendationsController extends Controller
         $this->authorize('manage', $project);
         $row = InternalLinkSuggestion::query()->where('project_id', $project->id)->findOrFail($link);
         $row->update($request->validate(['status' => ['required', Rule::in(InternalLinkSuggestion::STATUSES)]]));
+        if ($row->status === 'accepted') {
+            InternalLinkAccepted::dispatch($row, $request->user());   // the Action Center listens and creates the action
+        }
 
         return response()->json($this->explorer->page($project, $request->user()));
     }

@@ -1,14 +1,14 @@
-{{-- Action list: status chips, filters, search, sort, pagination, bulk bar (low risk only), row menu. Sample data only. --}}
+{{-- Action list: status chips, filters, search, sort, pagination, bulk bar (low risk only), row menu. Real data from the server. --}}
 <div class="card overflow-hidden">
     <div class="space-y-4 p-5">
         <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('Filter by status') }}">
-            <button type="button" class="badge cursor-pointer" :class="fStatus === '' ? 'badge-info' : 'badge-neutral'" @click="fStatus = ''; page = 1">{{ __('All') }} · <span x-text="visItems.length"></span></button>
-            <template x-for="(l, k) in data.statuses" :key="k"><button type="button" class="badge cursor-pointer" :class="fStatus === k ? 'badge-info' : 'badge-neutral'" @click="fStatus = k; page = 1" x-text="l + ' · ' + countOf(k)"></button></template>
+            <button type="button" class="badge cursor-pointer" :class="fStatus === '' ? 'badge-info' : 'badge-neutral'" @click="fStatus = ''">{{ __('All') }} · <span x-text="data.meta.total"></span></button>
+            <template x-for="(l, k) in data.statuses" :key="k"><button type="button" class="badge cursor-pointer" :class="fStatus === k ? 'badge-info' : 'badge-neutral'" @click="fStatus = k" x-text="l + ' · ' + countOf(k)"></button></template>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0 basis-full flex-1 sm:basis-auto sm:max-w-sm"><label for="aq" class="sr-only">{{ __('Search actions') }}</label><x-text-input id="aq" icon="search" x-model="q" @input="page = 1" :placeholder="__('Search title, page or element')" class="w-full" /></div>
+            <div class="min-w-0 basis-full flex-1 sm:basis-auto sm:max-w-sm"><label for="aq" class="sr-only">{{ __('Search actions') }}</label><x-text-input id="aq" icon="search" x-model="q" :placeholder="__('Search title, page or element')" class="w-full" /></div>
             <span class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn-secondary" @click="notWired(@js(__('Export CSV')), @js(__('The file would contain the actions matching your filters.')))"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</button><x-google.not-wired :what="__('CSV export needs the backend')" />
+                <a class="btn-secondary" :href="exportUrl"><x-icon name="upload" class="h-5 w-5" />{{ __('Export CSV') }}</a>
             </span>
         </div>
         <div class="rounded-xl border border-line bg-canvas p-4">
@@ -16,15 +16,15 @@
                 <button type="button" class="btn-secondary" :disabled="filterCount === 0" @click="resetFilters()"><x-icon name="reset" class="h-5 w-5" />{{ __('Reset filters') }}</button></div>
             <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                 <div><label for="af-risk" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Risk') }}</label>
-                    <select id="af-risk" class="input" x-model="fRisk" @change="page = 1"><option value="">{{ __('Any risk') }}</option><template x-for="(l, k) in data.risks" :key="k"><option :value="k" x-text="l"></option></template></select></div>
+                    <select id="af-risk" class="input" x-model="fRisk"><option value="">{{ __('Any risk') }}</option><template x-for="(l, k) in data.risks" :key="k"><option :value="k" x-text="l"></option></template></select></div>
                 <div><label for="af-type" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Type') }}</label>
-                    <select id="af-type" class="input" x-model="fType" @change="page = 1"><option value="">{{ __('All types') }}</option><template x-for="(t, k) in data.types" :key="k"><option :value="k" x-text="t.label"></option></template></select></div>
+                    <select id="af-type" class="input" x-model="fType"><option value="">{{ __('All types') }}</option><template x-for="(t, k) in data.types" :key="k"><option :value="k" x-text="t.label"></option></template></select></div>
                 <div><label for="af-asg" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Assignee') }}</label>
-                    <select id="af-asg" class="input" x-model="fAssignee" @change="page = 1"><option value="">{{ __('Anyone') }}</option><option value="none">{{ __('Unassigned') }}</option><template x-for="m in data.members" :key="m.id"><option :value="String(m.id)" x-text="m.name"></option></template></select></div>
+                    <select id="af-asg" class="input" x-model="fAssignee"><option value="">{{ __('Anyone') }}</option><option value="none">{{ __('Unassigned') }}</option><template x-for="m in data.members" :key="m.id"><option :value="String(m.id)" x-text="m.name"></option></template></select></div>
                 <div><label for="af-prio" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Priority') }}</label>
-                    <select id="af-prio" class="input" x-model="fPrio" @change="page = 1"><option value="">{{ __('Any priority') }}</option><template x-for="(l, k) in data.priorities" :key="k"><option :value="k" x-text="l"></option></template></select></div>
+                    <select id="af-prio" class="input" x-model="fPrio"><option value="">{{ __('Any priority') }}</option><template x-for="(l, k) in data.priorities" :key="k"><option :value="k" x-text="l"></option></template></select></div>
                 <div><label for="af-date" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Created') }}</label>
-                    <select id="af-date" class="input" x-model="fDate" @change="page = 1"><option value="">{{ __('Any time') }}</option><option value="1">{{ __('Last 24 hours') }}</option><option value="3">{{ __('Last 3 days') }}</option><option value="7">{{ __('Last 7 days') }}</option></select></div>
+                    <select id="af-date" class="input" x-model="fDate"><option value="">{{ __('Any time') }}</option><option value="1">{{ __('Last 24 hours') }}</option><option value="3">{{ __('Last 3 days') }}</option><option value="7">{{ __('Last 7 days') }}</option></select></div>
             </div>
         </div>
 
@@ -36,7 +36,10 @@
         <p class="text-xs text-muted" x-show="canDecide">{{ __('Tick the boxes of low-risk actions that wait for approval to approve several at once.') }}</p>
     </div>
 
-    <div class="table-scroll overflow-y-hidden border-t border-line">
+    <div x-show="loadError" x-cloak class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas px-5 py-3 text-sm text-danger" role="alert">
+        <span x-text="loadError"></span><button type="button" class="btn-secondary" @click="reload()">{{ __('Try again') }}</button>
+    </div>
+    <div class="table-scroll overflow-y-hidden border-t border-line transition-opacity" :class="loading ? 'opacity-60' : ''" :aria-busy="loading">
         <table class="w-full text-sm">
             <thead class="table-head"><tr>
                 <th scope="col" class="w-10 px-4 py-3"><input type="checkbox" class="checkbox" :checked="allSelected" :disabled="selectable.length === 0" @change="toggleAll()" aria-label="{{ __('Select all eligible actions on this page') }}"></th>
@@ -64,15 +67,15 @@
                         <td class="px-3 py-3 text-right" @click.stop><button type="button" class="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" :aria-label="@js(__('Actions for')) + ' ' + a.title" aria-haspopup="menu" :aria-expanded="menu.open && menu.id === a.id" @click="openMenu($event, a.id)"><x-icon name="dots" /></button></td>
                     </tr>
                 </template>
-                <tr class="table-row" x-show="rows.length === 0"><td colspan="8" class="px-5 py-10 text-center text-muted">
-                    <span x-show="visItems.length === 0">{{ __('No actions yet. They appear here once recommendations are turned into actions.') }}</span>
-                    <span x-show="visItems.length > 0">{{ __('No actions match these filters.') }} <button type="button" class="font-semibold text-action hover:underline" @click="resetFilters()">{{ __('Reset filters') }}</button></span></td></tr>
+                <tr class="table-row" x-show="items.length === 0 && !loadError"><td colspan="8" class="px-5 py-10 text-center text-muted">
+                    <span x-show="data.meta.total === 0">{{ __('No actions yet. They appear here once recommendations are turned into actions.') }}</span>
+                    <span x-show="data.meta.total > 0">{{ __('No actions match these filters.') }} <button type="button" class="font-semibold text-action hover:underline" @click="resetFilters()">{{ __('Reset filters') }}</button></span></td></tr>
             </tbody>
         </table>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm text-muted">
-        <span><span x-text="rows.length"></span> {{ __('actions') }} · {{ __('page') }} <span x-text="Math.min(page, pages)"></span> / <span x-text="pages"></span></span>
-        <span class="flex items-center gap-2"><label for="af-per" class="sr-only">{{ __('Rows per page') }}</label><select id="af-per" class="input !w-auto" x-model.number="per" @change="page = 1"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select>
-            <button type="button" class="btn-secondary" :disabled="page <= 1" @click="page--">{{ __('Previous') }}</button><button type="button" class="btn-secondary" :disabled="page >= pages" @click="page++">{{ __('Next') }}</button></span>
+        <span aria-live="polite"><span x-show="pg.total > 0"><span x-text="pg.from"></span>–<span x-text="pg.to"></span> {{ __('of') }} </span><span x-text="pg.total"></span> {{ __('actions') }} · {{ __('page') }} <span x-text="pg.page"></span> / <span x-text="pages"></span><svg x-show="loading" x-cloak class="ml-2 inline h-4 w-4 animate-spin text-action" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
+        <span class="flex items-center gap-2"><label for="af-per" class="sr-only">{{ __('Rows per page') }}</label><select id="af-per" class="input !w-auto" x-model.number="per"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+            <button type="button" class="btn-secondary" :disabled="page <= 1" @click="gotoPage(page - 1)">{{ __('Previous') }}</button><button type="button" class="btn-secondary" :disabled="page >= pages" @click="gotoPage(page + 1)">{{ __('Next') }}</button></span>
     </div>
 </div>

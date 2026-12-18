@@ -3,7 +3,7 @@
     (shape in docs/MODULE8_FRONTEND.md). Every action is saved on the server; the AI only suggests and never changes a website.
 --}}
 @php($urls = ['data' => route('recommendations.data', $project), 'generate' => route('recommendations.generate', $project), 'content' => route('recommendations.content', $project), 'export' => route('recommendations.export', $project),
-    'recs' => route('recommendations.index', $project), 'links' => route('recommendations.index', $project).'/links', 'intents' => route('recommendations.index', $project).'/intents'])
+    'recs' => route('recommendations.index', $project), 'links' => route('recommendations.index', $project).'/links', 'intents' => route('recommendations.index', $project).'/intents', 'actions' => route('actions.index', $project)])
 <x-app-layout>
     <x-slot name="header">
         <x-page-header :title="__('AI Recommendations & Content Assistant')" :subtitle="$project->name.' · '.$ai['project']['domain']" icon="pencil" />

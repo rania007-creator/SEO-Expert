@@ -105,8 +105,13 @@
             aria(key) { return this.sort.key === key ? (this.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'; },
             get selectedRec() { return this.recId === null ? null : this.find(this.recs, this.recId); },
             setRec(r, status) {
-                var msg = status === 'accepted' ? @js(__('Accepted. Sending it to the Action Center comes with Module 9.')) : status === 'done' ? @js(__('Marked as done.')) : status === 'dismissed' ? @js(__('Dismissed.')) : @js(__('Reopened.'));
+                var msg = status === 'accepted' ? @js(__('Accepted. Use “Send to Action Center” to start the approval.')) : status === 'done' ? @js(__('Marked as done.')) : status === 'dismissed' ? @js(__('Dismissed.')) : @js(__('Reopened.'));
                 this.send('PATCH', this.urls.recs + '/' + r.id, { status: status }, msg);
+            },
+            // Module 9: turns the recommendation into an Action Center action (idempotent: sending it twice gives the same action).
+            sendToActions(r) {
+                var self = this; this.pending = true; this.menu.open = false;
+                this.call('POST', this.urls.actions + '/from-recommendation/' + r.id).then(function (j) { self.say(j.message + ' ' + @js(__('Open the Action Center to review it.'))); }, function (e) { self.say(e.message); }).then(function () { self.pending = false; });
             },
             regenerate(r) { this.menu.open = false; this.recId = null; this.startRun(this.urls.recs + '/' + r.id + '/regenerate'); },
             generateRecs() { this.startRun(this.urls.generate); },

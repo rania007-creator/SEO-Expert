@@ -32,9 +32,9 @@ trait BuildsAiData
     }
 
     /** A project with a completed crawl, two pages and two open META_MISSING issues. @return array{0: Project, 1: Crawl} */
-    protected function projectWithIssues(): array
+    protected function projectWithIssues(string $domain = 'example-shop.com'): array
     {
-        $project = $this->newProject();
+        $project = $domain === 'example-shop.com' ? $this->newProject() : $this->createProject(attributes: ['domain' => $domain, 'base_url' => 'https://'.$domain]);
         $crawl = $this->completedCrawl($project);
         $a = $this->addPage($crawl, '/products/a', ['title' => 'Product A', 'is_indexable' => true, 'status_code' => 200]);
         $b = $this->addPage($crawl, '/products/b', ['title' => 'Product B', 'is_indexable' => true, 'status_code' => 200]);

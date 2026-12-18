@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 60%** (136 / 225 tasks) [############........]
+**Overall progress: 66%** (149 / 225 tasks) [#############.......]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | In progress | 91% [##################..] | 11/12 |
 | Module 8 — AI Recommendation and Content Assistant | In progress | 66% [#############.......] | 10/15 |
-| Module 9 — SEO Action Center and Approval | Pending | 0% [....................] | 0/14 |
+| Module 9 — SEO Action Center and Approval | In progress | 92% [##################..] | 13/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
 | Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-18 08:10 UTC_
+_Last recalculated: 2026-12-18 11:21 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -45,7 +45,7 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Light and dark theme | Uses design tokens; **not verified** in a browser | Uses design tokens; design-system test passes; **not verified** in a browser |
 | Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | 51 Module 6 tests (11 unit, 40 feature); full suite 1578 passed on 2026-12-17 plus the entry-page tests; authorization-matrix rows; script syntax and state logic exercised in Node (2026-12-17) |
 | Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
-| Browser QA | **Not done** | Done by the project owner on 2026-12-17 |
+| Browser QA | Done 2026-12-18 in headless Chrome (scripted, Chrome only): list, server-side search/filter/sort/paging, approve/reject, high-risk, conflict, comment/assign/edit, roles, desktop/tablet/mobile, light/dark, loading, error and empty states; no console errors |
 | Remaining UI work | Browser QA at desktop, tablet and mobile | Only "Create recommendation" (needs Module 8) |
 | **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Only Create recommendation (Module 8). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
 
@@ -78,25 +78,22 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | AI | Provider-independent `LlmClient` (OpenAI-compatible and Anthropic adapters, fake in tests). **No live AI call has been made (no key).** Without a key: rule-based advice and template briefs, labelled on the page |
 | Automated checks | 74 Module 8 tests; full suite 1687 passed on 2026-12-18 (see `docs/module-reports/module-08.md`); page script exercised in Node against stubbed endpoints; authorization-matrix routes |
 | Browser QA | **Not done** for the connected page (no browser run, no responsive or dark-mode check after the change) |
-| **Not wired** | Send to Action Center (Module 9), Add link to page (Module 10). Not built: automatic run after a crawl, article-idea / expansion / refresh content modes, editing advice text |
+| **Not wired** | Add link to page (Module 10). (Send to Action Center is wired since Module 9, 2026-12-18.) Not built: automatic run after a crawl, article-idea / expansion / refresh content modes, editing advice text |
 
-**Module 9 — SEO Action Center and Approval (frontend only, 2026-12-13, branch `main` working tree, not committed):**
+**Module 9 — SEO Action Center and Approval (frontend 2026-12-13; backend connected 2026-12-18, working tree, not committed):**
 
 | Aspect | Module 9 — SEO Action Center |
 |---|---|
-| Route and sidebar link | Done: `/projects/{project}/actions`, sidebar "Action Center" (SEO tools group) |
-| Project-less entry page | Done: `/actions` (access empty state, redirect or picker) |
-| Implemented UI | Overview (integration notice, KPIs, status chart, approval queue), Actions table (status chips, filters, sort, pagination, bulk bar for low risk only), Board (one column per status), Activity, Approval rules (display only); detail drawer with current vs proposed diff, evidence, timeline, comments; approve / high-risk CONFIRM dialog / reject / edit / schedule / assign / complete / retry / reopen dialogs |
-| Data | Mock (`mock.php`, labelled on the page): 16 actions in all 8 statuses. **Nothing is persisted, approved or executed** |
-| Frontend interactions | Done (browser only): all decisions above with validation, role and status rules (viewer read-only; editor edits and assigns; owner and SEO manager decide), edit-after-approval cancels approval, preview states (no actions, four roles). Edits are lost on reload |
-| Responsive design | Checked in headless Chrome at 1440, 820 and 390 px: no horizontal page overflow on any of the five tabs |
-| Light and dark theme | Checked in headless Chrome (screenshots of tabs, drawer and dialog in both themes) |
-| Automated checks | Feature tests (render, sidebar, guests and non-members, entry page, read-only, sample-data shape), authorization-matrix row |
-| Integration | Sidebar, project switcher, project policies and the Module 5 chart wrapper reused; no existing module changed |
-| Browser QA | Partial: scripted headless Chrome run signed in as the demo owner (20 state-transition and validation checks, tabs, drawer, modal, no console errors); no manual click-through |
-| **Not wired (needs backend)** | Everything real: action creation, `ActionWorkflow`, approval and high-risk token, schedule, assign, comments, history, audit, notifications, execution contract, CSV export |
+| Route and sidebar link | Done: `/projects/{project}/actions`, sidebar "Action Center"; project-less entry `/actions` |
+| Implemented UI | Unchanged layout: Overview, Actions table, Board, Activity, Approval rules, detail drawer, decision dialogs. Now saved on the server |
+| Data | **Real** since 2026-12-18 (`ActionCenterController`, `ActionExplorer`, `ActionQuery`); search, filters, sort and paging run on the server (constant query count); `mock.php` and the preview panel were deleted |
+| Backend | `actions`, `action_status_history`, `action_comments`, `action_runs`; `ActionWorkflow` (only writer of status), `ApprovalService`, `ActionFactory`, high-risk one-time token, `ExecutionContract` + `PendingIntegrationExecutor`, `ExecuteActionJob` (queue `execution`), `actions:dispatch-due`, `ActionVerifier`, `ActionStaleness`, audit events, in-app notifications |
+| Module 8 link | `RecommendationCreated` / `InternalLinkAccepted` events create actions; "Send to Action Center" in the AI Assistant is wired |
+| Automated checks | 82 Module 9 tests in 8 files (unit, workflow, HTTP, execution, creation, lifecycle/end-to-end, pagination, architecture); full suite 1768 passed on 2026-12-18; Pint and PHPStan clean; `npm run build` ok; authorization-matrix routes (see `docs/module-reports/module-09.md`) |
+| Browser QA | **Not done** for the connected page (no browser run, no responsive or dark-mode check after the change) |
+| **Not real** | **Nothing is written to a website:** no WordPress or custom-API adapter exists (Module 10), so approved actions wait ("Connect a website integration"). The execute and verify path was tested only with a fake executor and fake fetcher. Rollback is in the contract but unused. Not built: owner notification of new pending approvals, a `cancelled` status (rejecting does that) |
 
-Backend written for Module 9 itself: none. Module 9 checklist items (M9.1–M9.10) stay unticked; the summary table is unchanged. See `docs/MODULE9_FRONTEND.md`.
+See `docs/module-reports/module-09.md` and `docs/MODULE9_FRONTEND.md`.
 
 **Module 12 — Dashboard and Report Generation (frontend only, 2026-12-13, branch `main` working tree, not committed):**
 
@@ -139,7 +136,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 
 ## Current focus
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
-- Module 9 — **frontend only** (static screens with sample data), done 2026-12-13 in the working tree (not committed). The Module 9 backend is not started and not approved. See `docs/MODULE9_FRONTEND.md`.
+- Module 9 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); no real website execution (Module 10 adapters); browser QA done 2026-12-18. See `docs/module-reports/module-09.md`.
 - Module 8 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); live AI unverified (no key), M8.6 / M8.7 / M8.10 partly built, M8.Q open. See `docs/module-reports/module-08.md`.
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
@@ -332,19 +329,19 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [ ] M8.G composer check green; committed; merged to main; tag pushed
 
 ## Module 9 — SEO Action Center and Approval
-- [ ] M9.1 Migrations/models
-- [ ] M9.2 `ActionWorkflow` (state machine, single source of truth)
-- [ ] M9.3 Action creation
-- [ ] M9.4 Decisions
-- [ ] M9.5 High-risk confirmation (FR-34)
-- [ ] M9.6 Execution contract (no real execution yet)
-- [ ] M9.7 Stale-approval support
-- [ ] M9.8 Notifications and audit
-- [ ] M9.9 UI
-- [ ] M9.10 Settings
-- [ ] M9.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M9.Q Manual QA checklist executed and defects fixed
-- [ ] M9.D Docs updated (docs/module-reports/module-09.md, README)
+- [x] M9.1 Migrations/models
+- [x] M9.2 `ActionWorkflow` (state machine, single source of truth)
+- [x] M9.3 Action creation
+- [x] M9.4 Decisions
+- [x] M9.5 High-risk confirmation (FR-34)
+- [x] M9.6 Execution contract (no real execution yet: the contract, job, dispatcher and verifier are built and tested with a fake executor; real adapters are Module 10)
+- [x] M9.7 Stale-approval support
+- [x] M9.8 Notifications and audit
+- [x] M9.9 UI
+- [x] M9.10 Settings
+- [x] M9.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M9.Q Manual QA checklist executed and defects fixed (scripted headless-Chrome QA, see module-09.md)
+- [x] M9.D Docs updated (docs/module-reports/module-09.md, README)
 - [ ] M9.G composer check green; committed; merged to main; tag pushed
 
 ## Module 10 — WordPress and Custom Website Execution

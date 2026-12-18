@@ -1,4 +1,4 @@
-{{-- Approval rules: display only in the MVP (guide M9.10). Nothing here can be changed. Sample data only. --}}
+{{-- Approval rules: display only in the MVP (guide M9.10). Nothing here can be changed. --}}
 <div class="space-y-6">
     <div class="grid gap-6 lg:grid-cols-2">
         <x-crawls.panel tone="success" icon="lock" :title="__('Approval Is Always Required')" :subtitle="__('Every action, including low-risk ones, needs a person to approve it before it can run.')">

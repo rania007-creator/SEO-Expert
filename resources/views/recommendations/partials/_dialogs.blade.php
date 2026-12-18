@@ -18,7 +18,7 @@
                 <button type="button" role="menuitem" class="{{ $item }}" x-show="menuRec.status === 'dismissed' || menuRec.status === 'done'" @click="act(function () { setRec(menuRec, 'new'); })"><x-icon name="reset" class="h-4 w-4 text-muted" />{{ __('Reopen') }}</button>
                 <button type="button" role="menuitem" class="{{ $item }}" :disabled="running || aiOff" @click="act(function () { regenerate(menuRec); })"><x-icon name="reset" class="h-4 w-4 text-muted" />{{ __('Regenerate advice') }}</button>
                 <div class="my-1 border-t border-line" role="separator"></div>
-                <button type="button" role="menuitem" class="{{ $item }}" @click="act(function () { notWired(@js(__('Send to Action Center')), @js(__('Turning a recommendation into an approved action needs the Module 9 backend.'))); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Send to Action Center') }}<x-google.not-wired class="ml-auto" :what="__('Comes with the Action Center (Module 9)')" /></button></div></template>
+                <button type="button" role="menuitem" class="{{ $item }}" @click="act(function () { sendToActions(menuRec); })"><x-icon name="arrow-right" class="h-4 w-4 text-muted" />{{ __('Send to Action Center') }}</button></div></template>
             <p class="px-3.5 py-2 text-xs text-muted" x-show="!canManage">{{ __('Read-only: only owners and SEO managers can change recommendations.') }}</p>
         </div>
     </template>
@@ -79,7 +79,7 @@
                         <button type="button" class="btn-secondary" x-show="selectedRec.status === 'new' || selectedRec.status === 'accepted'" @click="setRec(selectedRec, 'done')">{{ __('Mark as done') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedRec.status !== 'dismissed' && selectedRec.status !== 'done'" @click="setRec(selectedRec, 'dismissed')">{{ __('Dismiss') }}</button>
                         <button type="button" class="btn-secondary" x-show="selectedRec.status === 'dismissed' || selectedRec.status === 'done'" @click="setRec(selectedRec, 'new')">{{ __('Reopen') }}</button>
-                        <button type="button" class="btn-primary" @click="notWired(@js(__('Send to Action Center')), @js(__('Turning a recommendation into an approved action needs the Module 9 backend.')))">{{ __('Send to Action Center') }}</button></span></template>
+                        <button type="button" class="btn-primary" @click="sendToActions(selectedRec)" :disabled="pending || selectedRec.status === 'dismissed'">{{ __('Send to Action Center') }}</button></span></template>
                     <button type="button" class="btn-secondary" @click="recId = null">{{ __('Close') }}</button></div>
             </div>
         </template>

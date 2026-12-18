@@ -1,4 +1,4 @@
-{{-- Row action menu, action detail drawer, decision dialogs (approve, reject, edit, schedule, assign, complete, retry, bulk) and the "needs the backend" dialog. All browser-only. --}}
+{{-- Row action menu, action detail drawer, decision dialogs (approve, reject, edit, schedule, assign, complete, retry, bulk). Every button calls the server. --}}
 
 {{-- Row menu: shows only what the preview role may do with this action in its current status. --}}
 <div x-show="menu.open" x-cloak x-ref="menuPanel" @click.outside="menu.open = false" @keydown.escape.stop="menu.open = false" @scroll.capture.window="menu.open = false" @resize.window="menu.open = false"
@@ -35,7 +35,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0"><h2 id="ad-title" class="break-words text-lg font-semibold text-ink" x-text="sel1.title"></h2>
                         <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span class="badge" :class="statusTone(sel1.status)" x-text="label('statuses', sel1.status)"></span><span class="badge" :class="riskTone(sel1.risk)" x-text="label('risks', sel1.risk)"></span><span class="badge" :class="prioTone(sel1.priority)" x-text="label('priorities', sel1.priority) + ' ' + @js(__('priority'))"></span>
-                            <span class="badge badge-info" x-show="sel1.ai && !sel1.edited">{{ __('AI suggestion — review') }}</span><span class="badge badge-neutral" x-show="sel1.edited">{{ __('Edited by a person') }}</span></p></div>
+                            <span class="badge badge-info" x-show="sel1.ai && !sel1.edited">{{ __('AI suggestion — review') }}</span><span class="badge badge-warning" x-show="sel1.value_source === 'rule' && !sel1.edited">{{ __('Generated suggestion — review') }}</span><span class="badge badge-neutral" x-show="sel1.edited">{{ __('Edited by a person') }}</span></p></div>
                     <button type="button" class="rounded-lg p-1.5 text-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="detailId = null" aria-label="{{ __('Close') }}"><x-icon name="x" /></button>
                 </div>
 
@@ -48,21 +48,26 @@
 
                 <x-crawls.panel tone="warning" icon="exclamation" :title="__('This is a high-risk change')" :subtitle="__('It can change what search engines see. Approving needs a second confirmation, and it can never be approved in bulk.')" x-show="sel1.risk === 'high'" />
                 <x-crawls.panel tone="danger" icon="exclamation" :title="__('The last attempt failed')" x-show="sel1.status === 'failed'"><p class="text-ink" x-text="sel1.error"></p><p class="mt-1 text-xs text-muted" x-text="@js(__('Attempts used')) + ': ' + sel1.attempts + ' / ' + sel1.max_attempts"></p></x-crawls.panel>
-                <x-crawls.panel tone="info" icon="link" :title="__('Waiting for a website integration')" :subtitle="__('This action is approved, but nothing can be applied until a website integration is connected (Module 10).')" x-show="sel1.status === 'approved' && !sel1.manual" />
+                <x-crawls.panel tone="info" icon="link" :title="__('Waiting for a website integration')" :subtitle="__('This action is approved, but nothing can be applied until a website integration is connected (Module 10).')" x-show="sel1.status === 'approved' && !sel1.manual && !data.meta.integration" />
+                <x-crawls.panel tone="info" icon="bell" :title="__('Execution note')" x-show="sel1.execution_message && sel1.status !== 'completed'"><p class="text-ink" x-text="sel1.execution_message"></p></x-crawls.panel>
+                <x-crawls.panel tone="success" icon="check-circle" :title="__('Applied and verified')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'verified'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
+                <x-crawls.panel tone="warning" icon="exclamation" :title="__('Applied, but not verified')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'inconclusive'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
                 <x-crawls.panel tone="neutral" icon="minus-circle" :title="__('Rejected')" x-show="sel1.status === 'rejected'"><p class="text-ink" x-text="sel1.reject_reason"></p></x-crawls.panel>
-                <x-crawls.panel tone="info" icon="bell" :title="__('Scheduled')" x-show="sel1.status === 'scheduled'"><p class="text-ink" x-text="@js(__('Planned for')) + ' ' + fmt(sel1.scheduled_at) + ' (' + @js(__('your local time')) + '). ' + @js(__('It will not run until an integration is connected.'))"></p></x-crawls.panel>
+                <x-crawls.panel tone="info" icon="bell" :title="__('Scheduled')" x-show="sel1.status === 'scheduled'"><p class="text-ink" x-text="@js(__('Planned for')) + ' ' + fmt(sel1.scheduled_at) + ' (' + @js(__('your local time')) + ')' + (data.meta.integration ? '.' : '. ' + @js(__('It will not run until an integration is connected.')))"></p></x-crawls.panel>
 
                 {{-- Current vs proposed, with the differences marked --}}
                 <div>
                     <h3 class="mb-2 text-sm font-semibold text-ink">{{ __('What will change') }}</h3>
                     <div class="grid gap-3 md:grid-cols-2">
                         <div class="rounded-xl border border-line p-3"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Current value') }}</p>
-                            <p class="whitespace-pre-wrap break-words font-mono text-sm text-ink"><template x-if="!sel1.current"><span class="italic text-muted">{{ __('(empty)') }}</span></template><template x-for="(p, i) in diff(sel1).cur" :key="i"><span :class="p.c ? 'rounded bg-danger/15 text-danger line-through' : ''" x-text="p.t"></span></template></p></div>
+                            <p class="whitespace-pre-wrap break-words font-mono text-sm text-ink"><template x-if="!sel1.current"><span class="italic text-muted" x-text="sel1.current_known ? @js(__('(empty)')) : @js(__('(not known: this page was not in the crawl)'))"></span></template><template x-for="(p, i) in diff(sel1).cur" :key="i"><span :class="p.c ? 'rounded bg-danger/15 text-danger line-through' : ''" x-text="p.t"></span></template></p></div>
                         <div class="rounded-xl border border-line p-3"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Proposed value') }}</p>
                             <p class="whitespace-pre-wrap break-words font-mono text-sm text-ink"><template x-for="(p, i) in diff(sel1).pro" :key="i"><span :class="p.c ? 'rounded bg-success/15 font-semibold text-success' : ''" x-text="p.t"></span></template></p>
                             <p class="mt-2 text-xs text-muted" x-show="lenNote(sel1)" x-text="lenNote(sel1)"></p></div>
                     </div>
                     <p class="mt-2 text-xs text-muted" x-show="sel1.ai && !sel1.edited">{{ __('The proposed value was suggested by the AI. Review it before you approve.') }}</p>
+                    <p class="mt-2 text-xs text-muted" x-show="sel1.value_note && !sel1.edited && !sel1.ai" x-text="sel1.value_note"></p>
+                    <p class="mt-1 text-xs text-muted" x-show="!sel1.current_known && !sel1.current && sel1.status !== 'completed'">{{ __('The original value is read from the live page just before it is changed and stored for rollback.') }}</p>
                 </div>
 
                 <div><h3 class="mb-1 text-sm font-semibold text-ink">{{ __('Why') }}</h3><p class="text-sm text-ink" x-text="sel1.reason"></p></div>
@@ -133,10 +138,12 @@
                         <input id="md-phrase" data-modal-focus class="input" x-model="modal.phrase" autocomplete="off" autocapitalize="characters" :aria-invalid="!!modal.errors.phrase"></div>
                 </div></template>
                 <template x-if="mAction.risk !== 'high'"><div class="space-y-2">
-                    <p class="text-sm text-ink">{{ __('Approving records your decision. The change is not applied to your website until an integration is connected.') }}</p>
+                    <p class="text-sm text-ink" x-text="data.meta.integration ? @js(__('Approving records your decision. The change is queued and applied to your website, then the live page is checked.')) : @js(__('Approving records your decision. The change is not applied to your website until an integration is connected.'))"></p>
                     <div class="rounded-xl border border-line p-3 text-sm"><p class="break-words font-mono text-xs text-danger line-through" x-text="mAction.current || @js(__('(empty)'))"></p><p class="mt-1 break-words font-mono text-xs text-success" x-text="mAction.proposed"></p></div>
                     <p class="text-xs text-muted" x-show="mAction.ai && !mAction.edited">{{ __('AI suggestion — review it before you approve.') }}</p>
                 </div></template>
+                <div><label for="md-comment" class="mb-1 block text-sm font-medium text-ink">{{ __('Comment (optional)') }}</label>
+                    <input id="md-comment" class="input" x-model="modal.text" maxlength="500" autocomplete="off"></div>
                 <p class="text-sm text-danger" x-show="modal.errors.phrase" x-text="modal.errors.phrase" role="alert"></p>
             </div>
         </template>
@@ -145,7 +152,7 @@
             <div class="space-y-3">
                 <p class="text-sm text-ink"><span class="font-semibold" x-text="bulkItems.length"></span> {{ __('low-risk actions will be approved:') }}</p>
                 <ul class="max-h-48 space-y-1 overflow-y-auto text-sm"><template x-for="a in bulkItems" :key="a.id"><li class="rounded-lg border border-line px-3 py-1.5 text-ink" x-text="a.title"></li></template></ul>
-                <p class="text-xs text-muted">{{ __('Medium-risk and high-risk actions are never included. Nothing is applied to your website.') }}</p>
+                <p class="text-xs text-muted">{{ __('High-risk actions are never included in a bulk approval.') }}</p>
                 <p class="text-sm text-danger" x-show="modal.errors.phrase" x-text="modal.errors.phrase" role="alert"></p>
             </div>
         </template>
@@ -164,7 +171,7 @@
         <template x-if="modal.kind === 'schedule'"><div>
             <label for="md-when" class="mb-1 block text-sm font-medium text-ink">{{ __('Run on (your local time)') }}</label>
             <input id="md-when" data-modal-focus type="datetime-local" class="input" x-model="modal.when" :min="minWhen" :max="maxWhen" :aria-invalid="!!modal.errors.when">
-            <p class="mt-1 text-xs text-muted">{{ __('Up to 90 days ahead. The time is stored in UTC. It will not run until a website integration is connected.') }}</p>
+            <p class="mt-1 text-xs text-muted">{{ __('Up to 90 days ahead. The time is stored in UTC.') }}<span x-show="!data.meta.integration"> {{ __('It will not run until a website integration is connected.') }}</span></p>
             <p class="mt-1 text-sm text-danger" x-show="modal.errors.when" x-text="modal.errors.when" role="alert"></p></div></template>
 
         <template x-if="modal.kind === 'assign'"><div>
@@ -177,23 +184,16 @@
             <textarea id="md-text" data-modal-focus rows="3" class="input" x-model="modal.text" maxlength="500" :aria-invalid="!!modal.errors.text"></textarea>
             <p class="mt-1 text-sm text-danger" x-show="modal.errors.text" x-text="modal.errors.text" role="alert"></p></div></template>
 
-        <template x-if="modal.kind === 'retry' && mAction"><p class="text-sm text-ink">{{ __('The action goes back to Approved and is tried again once an integration can run it.') }} <span class="text-muted" x-text="@js(__('Attempts used')) + ': ' + mAction.attempts + ' / ' + mAction.max_attempts"></span></p></template>
+        <template x-if="modal.kind === 'retry' && mAction"><p class="text-sm text-ink">{{ __('The action goes back to Approved and is tried again as soon as it can run.') }} <span class="text-muted" x-text="@js(__('Attempts used')) + ': ' + mAction.attempts + ' / ' + mAction.max_attempts"></span></p></template>
 
         <div class="flex flex-wrap justify-end gap-2">
             <button type="button" class="btn-secondary" @click="modal = { kind: '', id: null, ids: [], text: '', phrase: '', when: '', who: '', errors: {} }">{{ __('Cancel') }}</button>
-            <button type="submit" class="btn-primary" x-text="{ approve: @js(__('Approve')), bulk: @js(__('Approve selected')), reject: @js(__('Reject')), edit: @js(__('Save')), schedule: @js(__('Schedule')), assign: @js(__('Assign')), complete: @js(__('Mark as completed')), retry: @js(__('Retry')) }[modal.kind] || ''"></button>
+            <button type="submit" class="btn-primary" :disabled="busy" x-text="{ approve: @js(__('Approve')), bulk: @js(__('Approve selected')), reject: @js(__('Reject')), edit: @js(__('Save')), schedule: @js(__('Schedule')), assign: @js(__('Assign')), complete: @js(__('Mark as completed')), retry: @js(__('Retry')) }[modal.kind] || ''"></button>
         </div>
     </form>
 </div>
 
-{{-- Needs the backend --}}
-<div x-show="unwired" x-cloak class="fixed inset-0 z-[65] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="unwired-title">
-    <div class="absolute inset-0 bg-scrim" @click="unwired = null"></div>
-    <div class="card relative w-full max-w-md space-y-3 p-6">
-        <div class="flex items-center gap-2"><x-google.not-wired />
-            <h2 id="unwired-title" class="text-base font-semibold text-ink"><span x-text="unwired?.action"></span>: {{ __('not available yet') }}</h2></div>
-        <p class="text-sm text-muted">{{ __('This button needs a backend that has not been built. Nothing was changed.') }}</p>
-        <p class="text-sm text-muted" x-show="unwired?.detail" x-text="unwired?.detail"></p>
-        <div class="flex justify-end"><button type="button" class="btn-primary" @click="unwired = null">{{ __('Understood') }}</button></div>
-    </div>
+{{-- Saving indicator: shown while a request to the server is running (all buttons that send are disabled meanwhile). --}}
+<div x-show="busy || loading" x-cloak x-transition.opacity class="fixed right-4 top-4 z-[75] flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink shadow-card" role="status" aria-live="polite">
+    <svg class="h-4 w-4 animate-spin text-action" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span x-text="busy ? @js(__('Saving…')) : @js(__('Loading…'))"></span>
 </div>

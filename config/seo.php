@@ -343,6 +343,8 @@ return [
             'manual_task' => 'low',
         ],
         'max_attempts' => 3,
+        'max_schedule_days' => 90,
+        'execution_timeout_minutes' => 15,   // an action stuck in "executing" longer than this is marked failed
         'backoff' => [60, 300, 900],
         'stale_check' => true,
     ],

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Actions\ActionCenterPreviewController;
+use App\Http\Controllers\Actions\ActionCenterController;
 use App\Http\Controllers\Admin\AdminAlertController;
 use App\Http\Controllers\Admin\AdminAuditController;
 use App\Http\Controllers\Admin\AdminHomeController;
@@ -137,8 +137,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('/{recommendation}', [RecommendationsController::class, 'update'])->whereNumber('recommendation')->name('recommendations.update');
         });
 
-        // Module 9 (static frontend preview): renders sample data only, reads no data, approves and executes nothing.
-        Route::get('/actions', ActionCenterPreviewController::class)->middleware('project.verified')->name('actions.index');
+        // Module 9: SEO Action Center. Read: every member. Edit, assign, comment, submit, complete by hand: editor and above. Approve, reject, schedule, reopen, retry: owner + SEO manager.
+        Route::middleware('project.verified')->prefix('/actions')->group(function () {
+            Route::get('/', [ActionCenterController::class, 'index'])->name('actions.index');
+            Route::get('/data', [ActionCenterController::class, 'data'])->name('actions.data');
+            Route::get('/export', [ActionCenterController::class, 'export'])->name('actions.export');
+            Route::get('/{action}', [ActionCenterController::class, 'show'])->whereNumber('action')->name('actions.show');
+            Route::post('/sync', [ActionCenterController::class, 'sync'])->middleware('throttle:30,1')->name('actions.sync');
+            Route::post('/bulk-approve', [ActionCenterController::class, 'bulkApprove'])->middleware('throttle:30,1')->name('actions.bulk-approve');
+            Route::post('/from-recommendation/{recommendation}', [ActionCenterController::class, 'fromRecommendation'])->whereNumber('recommendation')->name('actions.from-recommendation');
+            Route::post('/from-link/{link}', [ActionCenterController::class, 'fromLink'])->whereNumber('link')->name('actions.from-link');
+            Route::post('/{action}/submit', [ActionCenterController::class, 'submit'])->whereNumber('action')->name('actions.submit');
+            Route::post('/{action}/confirmation', [ActionCenterController::class, 'confirmation'])->whereNumber('action')->middleware('throttle:30,1')->name('actions.confirmation');
+            Route::post('/{action}/approve', [ActionCenterController::class, 'approve'])->whereNumber('action')->middleware('throttle:30,1')->name('actions.approve');
+            Route::post('/{action}/reject', [ActionCenterController::class, 'reject'])->whereNumber('action')->name('actions.reject');
+            Route::patch('/{action}', [ActionCenterController::class, 'edit'])->whereNumber('action')->name('actions.edit');
+            Route::post('/{action}/schedule', [ActionCenterController::class, 'schedule'])->whereNumber('action')->name('actions.schedule');
+            Route::post('/{action}/unschedule', [ActionCenterController::class, 'unschedule'])->whereNumber('action')->name('actions.unschedule');
+            Route::post('/{action}/assign', [ActionCenterController::class, 'assign'])->whereNumber('action')->name('actions.assign');
+            Route::post('/{action}/comments', [ActionCenterController::class, 'comment'])->whereNumber('action')->middleware('throttle:30,1')->name('actions.comment');
+            Route::post('/{action}/complete', [ActionCenterController::class, 'complete'])->whereNumber('action')->name('actions.complete');
+            Route::post('/{action}/reopen', [ActionCenterController::class, 'reopen'])->whereNumber('action')->name('actions.reopen');
+            Route::post('/{action}/retry', [ActionCenterController::class, 'retry'])->whereNumber('action')->name('actions.retry');
+        });
 
         // Module 12 (static frontend preview): SEO dashboard and reports with sample data only; reads no data, generates, shares and exports nothing.
         Route::get('/seo-dashboard', SeoDashboardPreviewController::class)->middleware('project.verified')->name('seo-dashboard.index');
