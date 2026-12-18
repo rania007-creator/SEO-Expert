@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-17 18:57 UTC_
+_Last recalculated: 2026-12-18 07:17 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -149,8 +149,8 @@ Last verified: full suite 1417 passed (2026-12-13).
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
-- Module 5 — frontend done and backend built (2026-12-16); M5.Q (manual QA with a real Google account) and M5.G (commit, merge, tag) are open.
-- Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section).
+- Module 5 — frontend done and backend built (2026-12-16); committed, merged to `main` (merge `6f42986`) and tag `module-05-complete` pushed (2026-12-17); M5.Q reported done by the project owner. Nothing open (corrected 2026-12-18 from Git history).
+- Module 4 — done 2026-12-16: implemented, manual QA done 2026-12-15, `composer check` green (1435 tests), tag `module-04-complete`. Automated tests verified 2026-12-15: Module 4 suites 211/211 pass; full suite 1435/1435 pass (see the Module 4 section). Re-verified 2026-12-18 on `main`: Module 4 suites 211 passed, 0 failed (1048 assertions); full suite 1617 passed, 2 failed (7566 assertions), the 2 failures being in Module 7 (see the Module 7 section). Commit `b43ddaf` is in `main` and `origin/main`; tag `module-04-complete` exists locally and on GitHub.
 - Module A1 — implemented and merged to main (PR #1); A1.5 (Super Admin profile tests), A1.Q (browser QA) and A1.G (tag) still open.
 - Requested, not started: email service for the places that need it (needs the owner's decision on backend changes, mail driver and which events).
 
@@ -222,6 +222,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 
 ## Module 4 — On-Page SEO and Content Analysis
 > **Audit and test verification (2026-12-15, no code changed):** Module 4 backend and UI were checked by reading the code; all 22 on-page and content rules, `PageAnalyzer`, `OnPageRunner`, `IntentClassifier`, the On-Page UI, keyword forms, CSV/PDF export and events are implemented and wired into `AuditRunner`. Open items are only M4.Q (manual QA) and M4.G (composer check, tag). Automated tests run against `seo_expert_test` (dev database untouched):
+> - **Re-verified 2026-12-18 (no code changed):** Module 4 suites 211 passed, 0 failed (1048 assertions); full suite on `main` 1617 passed, 2 failed (7566 assertions). Both failures are Module 7 tests (`tests/Feature/Competitors/CompetitorsHttpTest.php`), not Module 4. The figures below are the 2026-12-15 results and are kept as history.
 > - Module 4 suites (`tests/Feature/OnPage`, `tests/Unit/OnPage`, `tests/Unit/Content`, `AuditGroundTruthTest`): **211 passed, 0 failed, 0 skipped** (1048 assertions).
 > - Full suite: first run 1390 passed, 45 failed, all from a stale `public/build` Vite manifest missing `resources/js/google-explorer.js`. After `npm run build` (no source change): **1434 passed, 1 failed, 0 skipped** (1435 tests, 6497 assertions).
 > - The one remaining failure, `Projects\ProjectManagementTest::test_create_project_button_stays_visible_on_dashboard_and_projects_at_the_plan_limit`, never seeded the free plan, so `PlanLimits` treated the account as unlimited. Fixed in the test only (`$this->seed(PlanSeeder::class)`, assertions unchanged). Full suite after the fix: **1435 passed, 0 failed, 0 skipped** (6499 assertions).
@@ -246,7 +247,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M4.G composer check green; committed; merged to main; tag pushed
 
 ## Module 5 — Google Search Console and Analytics Integration
-> **Status (2026-12-16, uncommitted on `main`):** the backend is built and connected to the existing frontend: OAuth (owner only, read-only scopes), encrypted tokens with refresh and revocation handling, property choice with warnings, incremental sync job + daily scheduler + "Sync now", server-aggregated explorer endpoints, CSV export, page-detail search panel and the "impressions + crawl problems" list. Automated tests pass; **not yet done:** manual QA with a real Google account and in a browser (M5.Q), commit/merge/tag (M5.G). See `docs/module-reports/module-05.md`, `docs/MODULE5_FRONTEND.md` and `docs/INTEGRATIONS.md`.
+> **Status (corrected 2026-12-18 from Git history: merged to `main` in `6f42986`, tag `module-05-complete` pushed; M5.Q and M5.G are ticked below).** Earlier status text (2026-12-16, "uncommitted on `main`"): the backend is built and connected to the existing frontend: OAuth (owner only, read-only scopes), encrypted tokens with refresh and revocation handling, property choice with warnings, incremental sync job + daily scheduler + "Sync now", server-aggregated explorer endpoints, CSV export, page-detail search panel and the "impressions + crawl problems" list. Automated tests pass; **not yet done:** manual QA with a real Google account and in a browser (M5.Q), commit/merge/tag (M5.G). See `docs/module-reports/module-05.md`, `docs/MODULE5_FRONTEND.md` and `docs/INTEGRATIONS.md`.
 
 - [x] M5.1 Migrations/models
 - [x] M5.2 OAuth flow (owner only, verified project required)
@@ -291,6 +292,8 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M6.G composer check green; committed; merged to main; pushed (no tag was requested)
 
 ## Module 7 — Competitor and Content Gap Analysis
+> **Test status (verified 2026-12-18, documentation only, no Module 7 code changed):** 2 failing tests in `tests/Feature/Competitors/CompetitorsHttpTest.php`: `test_adding_is_validated` (line 119, expects HTTP 422, gets 201) and `test_suggestions_come_from_the_provider_and_can_be_accepted_or_dismissed` (line 272, array comparison differs). Not investigated or fixed yet. M7 task states below are unchanged.
+>
 > **Status (2026-12-18): backend built and connected to the existing frontend; not yet manually QA'd in a browser, not committed.** `/projects/{project}/competitors` is served by `CompetitorsController` (the old `CompetitorsPreviewController` and `mock.php` were removed). Competitors are crawled politely in the background; gaps come from stored crawl data and from the optional keyword-data provider (Semrush or Ahrefs, connected on the Keywords page). Without a provider there are no keyword gaps, no suggestions, no volumes (nothing is estimated); content gaps still work from the crawled pages. Details, tests and limits: `docs/module-reports/module-07.md`, `docs/MODULE7_FRONTEND.md`.
 >
 > | Piece | State |
@@ -457,7 +460,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 
 ## Notes after milestones (2026-12-12)
 - **Plan limit (data change, no code):** the Free plan's project limit was set to unlimited in the local database so owners and managers see the "New project" button again (it was hidden because each already owned 1 project on the 1-project Free plan from Module A1). `migrate:fresh --seed` resets it; edit it in Admin → Subscriptions.
-- **Open items:** Module 4 M4.Q and M4.G, Module A1 open tasks and Module 5 M5.Q / M5.G remain as listed above. Task counts in the summary table were not recalculated by this update.
+- **Open items (as written 2026-12-12; Module 4 M4.Q/M4.G and Module 5 M5.Q/M5.G were closed afterwards, see their sections):** Module A1 open tasks remain. Task counts in the summary table were not recalculated by this update.
 
 ## Manual invitation links (2026-12-13, email service not connected; uncommitted)
 Both flows work without email. No checklist item was ticked and the percentages above are unchanged (this extends finished Module 1 and Module A1 behaviour).
