@@ -14,6 +14,8 @@ use App\Services\Actions\ActionStaleness;
 use App\Services\Actions\ActionVerifier;
 use App\Services\Actions\ActionWorkflow;
 use App\Services\Actions\InvalidTransition;
+use App\Services\Monitoring\VerificationService;
+use App\Support\Sleeper;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -92,17 +94,38 @@ class ExecuteActionJob implements ShouldQueue
 
                 return;
             }
+            // Module 11: give the website a moment, then read the public page (fresh copy).
+            $delay = max(0, (int) config('seo.verification.delay_seconds', 5));
+            if ($delay > 0) {
+                app(Sleeper::class)->sleepMs(1000 * $delay);
+            }
             $check = $verifier->verify($action);
+            $observed = $check;   // what the live page showed now, before a cached page turns "failed" into "pending"
+            $recheck = false;
             if ($check['status'] === 'failed') {
-                $this->fail($workflow, $action, $run, __('The change was sent, but the live page does not show it. :n', ['n' => $check['note']]), $check);
+                if (! VerificationService::confirmedByWebsite($action, $run)) {
+                    $this->fail($workflow, $action, $run, __('The change was sent, but the live page does not show it. :n', ['n' => $check['note']]), $check);
 
-                return;
+                    return;
+                }
+                // The website confirmed it keeps the value, so the public page is most likely a cached copy: prove it later instead of failing now.
+                $check = ['status' => 'pending', 'note' => __('The website stored the change, but the public page still shows the old value (probably a cache). It is checked again automatically. :n', ['n' => $check['note']])];
+                $recheck = true;
+            } elseif ($check['status'] === 'inconclusive' && VerificationService::checkable($action)) {
+                $recheck = true;   // the page could not be read now: try again later
             }
             $workflow->transition($action, S::Completed, null, $result->message.' '.$check['note'], [
                 'completed_at' => now(), 'lock_token' => null, 'last_error' => null, 'execution_message' => $result->message,
                 'verification_status' => $check['status'], 'verification_note' => $check['note'], 'verified_at' => now(),
             ], 'action.completed', ['verification' => $check['status']]);
             $run->update(['status' => 'success', 'message' => $result->message, 'verification' => $check['status'], 'finished_at' => now()]);
+            // Module 11: the check just made goes to verification_checks (with its note), then the re-checks are planned. The change is applied
+            // and the action completed at this point, so a problem with this bookkeeping is reported but never turns the action into "failed".
+            try {
+                app(VerificationService::class)->recordExecutionCheck($action, $run, $observed, $check['status'], $recheck);
+            } catch (Throwable $e) {
+                report($e);
+            }
             $workflow->note($action, null, 'action.verified', __('Verification: :s. :n', ['s' => $check['status'], 'n' => $check['note']]), [], ['verification' => $check['status']]);
             $this->tell($action, 'completed', __('":t" was applied.', ['t' => $action->title]));
         } catch (Throwable $e) {

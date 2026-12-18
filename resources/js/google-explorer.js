@@ -1,6 +1,6 @@
 /*
- * Module 5 (static frontend): Chart.js wrapper for the Google performance pages.
- * Loaded only by resources/views/integrations/google/index.blade.php. Colours come from the design tokens (CSS variables), so the
+ * Module 5 (static frontend): Chart.js wrapper for the Google performance pages (Module 11 reuses it on the Monitoring page).
+ * Loaded by resources/views/integrations/google/index.blade.php and resources/views/monitoring/index.blade.php. Colours come from the design tokens (CSS variables), so the
  * chart follows the light/dark theme; `update` re-reads them. No network access, no data of its own.
  */
 import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend, Filler, BarController, BarElement } from 'chart.js';
@@ -14,7 +14,7 @@ function build(cfg) {
     const c = palette();
     const colours = [c.action, c.warning, c.success, c.muted];
     const datasets = cfg.datasets.map((d, i) => ({
-        type: cfg.type || 'line',
+        type: d.type || cfg.type || 'line',   // Module 11: a dataset may be bars (completed-action markers) inside a line chart
         label: d.label,
         data: d.data,
         yAxisID: d.axis || 'y',
@@ -25,6 +25,7 @@ function build(cfg) {
         pointRadius: 0,
         pointHoverRadius: 4,
         tension: 0.3,
+        maxBarThickness: 8,
     }));
     const scale = (id, position, title, grid, fmt) => ({
         type: 'linear', position, display: true, title: { display: !!title, text: title, color: c.muted },
@@ -33,6 +34,8 @@ function build(cfg) {
     });
     const scales = { x: { grid: { display: false }, border: { color: c.line }, ticks: { color: c.muted, maxTicksLimit: 8, autoSkip: true } }, y: scale('y', 'left', cfg.axes?.y, true) };
     if (cfg.axes?.y1) scales.y1 = scale('y1', 'right', cfg.axes.y1, false);
+    // Module 11: a hidden axis for marker bars, so they stand at the foot of the chart whatever the other values are.
+    if (cfg.axes?.markers) scales.markers = { ...scale('markers', 'right', '', false), display: false, max: cfg.axes.markers };
     return {
         data: { labels: cfg.labels, datasets },
         options: {

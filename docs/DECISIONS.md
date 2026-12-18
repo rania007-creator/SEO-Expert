@@ -58,3 +58,10 @@
 | 2026-12-16 | Only the two read-only scopes are requested; the account e-mail is therefore not shown | Guide asks for an exact scope list; an e-mail scope would add a third. |
 | 2026-12-16 | A property that does not match the project domain, is not listed, or has too low a permission level is refused on the server; changing a property deletes the old property's rows | Data of another website must never be mixed into a project. |
 | 2026-12-16 | Search appearance is fetched per day, best effort | The dimension cannot be combined with others; its failure must not fail the main import. |
+| 2026-12-18 | M11: a completed action whose later re-checks fail stays **Completed**; the failure is `verification_status = failed` plus a `verification_failed` alert | `completed → failed` is not an allowed Module 9 edge and the edge list is fixed by tests. The Action Center shows the failed verification clearly. |
+| 2026-12-18 | M11: new verification values `pending` (written, waiting for the live page) and `reverted` (was verified, now gone) | Caches and CDNs often show the new value minutes later; an immediate "failed" would be wrong. |
+| 2026-12-18 | M11: extra table `key_page_checks` (not in the guide's list) | Key-page problems between crawls must be remembered to raise and auto-resolve alerts. |
+| 2026-12-18 | M11: e-mail defaults to critical alerts for owners and SEO managers only; in-app for everyone; the daily digest switch is stored on the user's `*` preference row | Avoids e-mail noise for editors and viewers; every user can change it. |
+| 2026-12-18 | M11: `alerts.occurrences` counts new events (new week, new page set), not every hourly evaluation of the same condition | An hourly evaluator would otherwise inflate the count. |
+| 2026-12-18 | M11: the existing unused `AlertType` enum was extended (5 new cases) instead of adding a second enum | No duplicate types. |
+| 2026-12-18 | M11: traffic drop needs both a percentage drop and a statistical one (2 standard deviations of the 4-week baseline) and only complete 7-day windows | Weekend/seasonal noise must not raise alerts; missing days must not look like a drop. |

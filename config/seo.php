@@ -352,6 +352,26 @@ return [
     'alerts' => [
         'traffic_drop_pct' => 30, 'baseline_weeks' => 4, 'min_clicks_for_alert' => 50,
         'ranking_change_positions' => 5, 'grouping_window_minutes' => 60,
+        // Module 11 (thresholds of every rule are listed in docs/ARCHITECTURE.md, "Alert rules")
+        'traffic_sigma' => 2,                    // a traffic drop must also exceed this many standard deviations of the normal weekly variation
+        'ranking_min_impressions' => 50,         // keywords with fewer impressions in the two compared weeks are noise and ignored
+        'opportunity_min_score' => 70,           // new quick wins at or above this score raise an info alert
+        'score_drop_points' => 10,               // health score drop between two analysed crawls
+        'sync_failing_days' => 2,                // Google sync failing this long raises an integration alert
+        'storm_cap_per_hour' => 10,              // new alerts per project and hour; beyond it they are folded into existing alerts
+        'retention_days' => 180,                 // resolved alerts older than this are deleted by alerts:prune
+    ],
+
+    // Module 11: monitoring and verification of executed changes.
+    'monitoring' => [
+        'snapshot_recompute_days' => 4,          // Google data arrives late: the daily snapshot re-computes the last days
+        'key_pages' => 50,                       // top pages by clicks (28 days) checked daily between crawls, plus the home page
+        'key_page_delay_ms' => 1000,             // politeness delay between two key-page requests
+        'regression_days' => 30,                 // completed changes are re-checked daily for this many days
+    ],
+    'verification' => [
+        'delay_seconds' => (int) env('SEO_VERIFICATION_DELAY_SECONDS', 5),   // wait after a write before the first live check (0 = none, e.g. tests)
+        'recheck_minutes' => [10, 60, 1440],     // re-checks when the first check could not prove the change (cache, site down)
     ],
 
     'reports' => [

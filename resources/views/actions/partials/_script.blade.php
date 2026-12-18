@@ -35,7 +35,7 @@
             items: data.actions, pool: {}, extra: {}, loading: false, loadError: '', _seq: 0, _timer: null, _applied: '', _lastFilters: '',
             q: data.meta.query.q, fStatus: data.meta.query.status, fRisk: data.meta.query.risk, fType: data.meta.query.type, fAssignee: data.meta.query.assignee, fPrio: data.meta.query.priority, fDate: data.meta.query.days ? String(data.meta.query.days) : '',
             sort: { key: data.meta.query.sort, dir: data.meta.query.dir }, page: data.meta.pagination.page, per: data.meta.pagination.per_page,
-            sel: [], detailId: null, modal: blankModal(), commentText: '', commentError: '',
+            sel: [], detailId: null, modal: blankModal(), commentText: '', commentError: '', impact: { id: null, loading: false, result: null },
 
             // Filtering, sorting and paging are done by the server (ActionQuery). The page only keeps the state, asks for the matching page and shows it.
             init() {
@@ -164,10 +164,11 @@
                     case 'retry': return this.canDecide && s === 'failed' && a.attempts < a.max_attempts;
                     case 'comment': return this.canEdit;
                     case 'bulk': return this.canDecide && s === 'pending_approval' && a.risk === 'low' && !a.manual;
+                    case 'recheck': return this.canDecide && !!a.can_recheck;
                 }
                 return false;
             },
-            anyAction(a) { var self = this; return ['submit', 'approve', 'reject', 'edit', 'schedule', 'unschedule', 'assign', 'complete', 'reopen', 'retry'].some(function (w) { return self.can(a, w); }); },
+            anyAction(a) { var self = this; return ['submit', 'approve', 'reject', 'edit', 'schedule', 'unschedule', 'assign', 'complete', 'reopen', 'retry', 'recheck'].some(function (w) { return self.can(a, w); }); },
 
             // --- Filters, sort, pagination (state only; the server does the work) ---
             get filterCount() { return [this.q.trim(), this.fStatus, this.fRisk, this.fType, this.fAssignee, this.fPrio, this.fDate].filter(Boolean).length; },
@@ -286,6 +287,16 @@
                         this.send('POST', '/' + a.id + '/retry', {}, 'text');
                         break;
                 }
+            },
+            // Module 11: read the live page again now (manager+), and the before/after figures of a completed change (every member).
+            recheck(a) { if (!this.can(a, 'recheck') || this.busy) { return; } this.send('POST', '/' + a.id + '/recheck', {}); },
+            loadImpact(a) {
+                var self = this;
+                if (this.impact.loading) { return; }
+                this.impact = { id: a.id, loading: true, result: null };
+                fetch(this.urls.base + '/' + a.id + '/impact', { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw j; } return j; }); })
+                    .then(function (j) { self.impact = { id: a.id, loading: false, result: j }; }, function () { self.impact = { id: a.id, loading: false, result: { ok: false, message: @js(__('The figures could not be loaded. Try again.')) } }; });
             },
             unschedule(a) { if (!this.can(a, 'unschedule') || this.busy) { return; } this.send('POST', '/' + a.id + '/unschedule', {}); },
             reopen(a) { if (!this.can(a, 'reopen') || this.busy) { return; } this.send('POST', '/' + a.id + '/reopen', {}); },

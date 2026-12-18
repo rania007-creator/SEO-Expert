@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Actions;
 
 use App\Contracts\ExecutionContract;
+use App\Enums\ActionStatus;
 use App\Enums\ActionType;
 use App\Models\Action;
 use App\Models\ActionComment;
@@ -13,6 +14,7 @@ use App\Models\ActionStatusHistory;
 use App\Models\Project;
 use App\Models\Recommendation;
 use App\Models\User;
+use App\Models\VerificationCheck;
 use App\Services\Execution\Contracts\KnowsConnection;
 use Illuminate\Support\Collection;
 
@@ -63,12 +65,13 @@ class ActionExplorer
         $history = ActionStatusHistory::query()->whereIn('action_id', $ids)->orderBy('id')->get()->groupBy('action_id');
         $comments = ActionComment::query()->whereIn('action_id', $ids)->orderBy('id')->get()->groupBy('action_id');
         $runs = ActionRun::query()->whereIn('action_id', $ids)->orderByDesc('id')->get()->groupBy('action_id');
+        $checks = VerificationCheck::query()->whereIn('action_id', $ids)->orderByDesc('id')->get()->groupBy('action_id');
         $recs = Recommendation::query()->whereIn('id', $all->pluck('recommendation_id')->filter())->pluck('title', 'id');
         $members = $project->members()->orderBy('users.name')->get(['users.id', 'users.name']);
         $roles = $project->memberships()->pluck('role', 'user_id');
         $names = User::query()->whereIn('id', $history->flatten()->pluck('user_id')->merge($comments->flatten()->pluck('user_id'))->merge($activity->pluck('user_id'))->merge($all->pluck('approved_by'))->filter()->unique())->pluck('name', 'id');
         $can = fn (string $a) => $user?->can($a, $project) ?? false;
-        $row = fn (Action $a) => $this->row($a, $history->get($a->id, collect()), $comments->get($a->id, collect()), $runs->get($a->id, collect()), $names, $recs);
+        $row = fn (Action $a) => $this->row($a, $history->get($a->id, collect()), $comments->get($a->id, collect()), $runs->get($a->id, collect()), $names, $recs, $checks->get($a->id, collect()));
         $from = $total === 0 ? 0 : ($f['page'] - 1) * $f['per'] + 1;
 
         return [
@@ -91,7 +94,8 @@ class ActionExplorer
             'board' => $board->map(fn ($g) => $g->sort(fn (Action $x, Action $y) => [self::weight($y->priority), $y->id] <=> [self::weight($x->priority), $x->id])->map($row)->values()->all())->all(),
             'activity' => $activity->map(fn ($h) => ['id' => $h->action_id, 'title' => $h->title, 'status' => $h->to_status, 'by' => $h->user_id ? ($names[$h->user_id] ?? __('Former member')) : __('System'), 'at' => $h->created_at->toIso8601ZuluString(), 'note' => $h->note])->values()->all(),
             'audit_events' => ['action.created', 'action.submitted', 'action.approved', 'action.rejected', 'action.edited', 'action.scheduled', 'action.unscheduled', 'action.assigned', 'action.commented',
-                'action.completed_manually', 'action.high_risk_confirmed', 'action.execution_started', 'action.completed', 'action.failed', 'action.verified', 'action.reopened', 'action.retried'],
+                'action.completed_manually', 'action.high_risk_confirmed', 'action.execution_started', 'action.completed', 'action.failed', 'action.verified', 'action.reopened', 'action.retried',
+                'action.rolled_back', 'action.rollback_failed', 'action.verification_failed', 'action.verification_inconclusive', 'action.reverted', 'action.recheck_requested'],
         ];
     }
 
@@ -101,10 +105,12 @@ class ActionExplorer
      * @param  Collection<int, ActionRun>  $runs
      * @param  Collection<int|string, string>  $names
      * @param  Collection<int|string, string>  $recs
+     * @param  Collection<int, VerificationCheck>|null  $checks
      * @return array<string, mixed>
      */
-    private function row(Action $a, Collection $history, Collection $comments, Collection $runs, Collection $names, Collection $recs): array
+    private function row(Action $a, Collection $history, Collection $comments, Collection $runs, Collection $names, Collection $recs, ?Collection $checks = null): array
     {
+        $checks ??= collect();
         $iso = fn ($d) => $d?->toIso8601ZuluString();
         $path = $a->target_ref ? (preg_match('~^https?://~i', $a->target_ref) ? (parse_url($a->target_ref, PHP_URL_PATH) ?: '/') : $a->target_ref) : '(site-wide)';
 
@@ -118,6 +124,13 @@ class ActionExplorer
             'reject_reason' => $a->rejected_reason, 'execution_message' => $a->execution_message, 'approved_at' => $iso($a->approved_at), 'approved_by' => $a->approved_by ? ($names[$a->approved_by] ?? null) : null,
             'verification' => $a->verification_status ? ['status' => $a->verification_status, 'note' => (string) $a->verification_note, 'at' => $iso($a->verified_at)] : null,
             'runs' => $runs->take(5)->map(fn (ActionRun $r) => ['kind' => $r->kind, 'status' => $r->status, 'message' => $r->message, 'error' => $r->error, 'verification' => $r->verification, 'at' => $iso($r->started_at)])->values()->all(),
+            // Module 11: whether the change was rolled back (Module 10 sets actions.rolled_back_at), the live-page checks of the change (planned and done)
+            // and whether a person can ask for one now.
+            'rolled_back_at' => $iso($a->rolled_back_at),
+            'checks' => $checks->take(8)->map(fn (VerificationCheck $c) => ['kind' => $c->kind, 'status' => $c->status, 'at' => $iso($c->checked_at ?? $c->scheduled_for),
+                'planned' => $c->status === 'pending', 'note' => (string) ($c->result['note'] ?? '')])->values()->all(),
+            'can_recheck' => $a->status === ActionStatus::Completed && $a->rolled_back_at === null && ! in_array($a->type, [ActionType::UrlSlugChange, ActionType::ContentUpdate, ActionType::ManualTask], true)
+                && $runs->contains(fn (ActionRun $r) => $r->kind === 'execute' && $r->status === 'success'),
             'history' => $history->map(fn (ActionStatusHistory $h) => ['status' => $h->to_status, 'by' => $h->user_id ? ($names[$h->user_id] ?? __('Former member')) : __('System'), 'at' => $iso($h->created_at), 'note' => $h->note])->values()->all(),
             'comments' => $comments->map(fn (ActionComment $c) => ['by' => $c->user_id ? ($names[$c->user_id] ?? __('Former member')) : __('System'), 'at' => $iso($c->created_at), 'text' => $c->body])->values()->all(),
         ];
@@ -136,7 +149,8 @@ class ActionExplorer
         $runs = ActionRun::query()->where('action_id', $a->id)->orderByDesc('id')->get();
         $names = User::query()->whereIn('id', $history->pluck('user_id')->merge($comments->pluck('user_id'))->push($a->approved_by)->filter()->unique())->pluck('name', 'id');
         $recs = Recommendation::query()->whereIn('id', array_filter([$a->recommendation_id]))->pluck('title', 'id');
+        $checks = VerificationCheck::query()->where('action_id', $a->id)->orderByDesc('id')->get();
 
-        return $this->row($a, $history, $comments, $runs, $names, $recs);
+        return $this->row($a, $history, $comments, $runs, $names, $recs, $checks);
     }
 }

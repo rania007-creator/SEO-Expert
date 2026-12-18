@@ -52,6 +52,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $last_error
  * @property string|null $execution_message
  * @property-read Project $project
+ * @property string|null $verification_status
+ * @property Carbon|null $verified_at
+ * @property Carbon|null $completed_at
  */
 class Action extends Model
 {

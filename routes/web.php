@@ -31,6 +31,10 @@ use App\Http\Controllers\Integrations\GoogleConnectionController;
 use App\Http\Controllers\Integrations\GoogleController;
 use App\Http\Controllers\Integrations\ProjectEntryController;
 use App\Http\Controllers\Keywords\KeywordsController;
+use App\Http\Controllers\Monitoring\ActionMonitoringController;
+use App\Http\Controllers\Monitoring\AlertsController;
+use App\Http\Controllers\Monitoring\MonitoringController;
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -64,6 +68,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/actions', [ProjectEntryController::class, 'actions'])->name('actions.overview');
     Route::get('/seo-dashboard', [ProjectEntryController::class, 'seoDashboard'])->name('seo-dashboard.overview');
     Route::get('/reports', [ProjectEntryController::class, 'reports'])->name('reports.overview');
+    Route::get('/monitoring', [ProjectEntryController::class, 'monitoring'])->name('monitoring.overview');
+    // Module 11: the user's own in-app notifications (the header bell).
+    Route::get('/notifications', [NotificationsController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationsController::class, 'readAll'])->middleware('throttle:30,1')->name('notifications.read');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -161,6 +169,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/{action}/complete', [ActionCenterController::class, 'complete'])->whereNumber('action')->name('actions.complete');
             Route::post('/{action}/reopen', [ActionCenterController::class, 'reopen'])->whereNumber('action')->name('actions.reopen');
             Route::post('/{action}/retry', [ActionCenterController::class, 'retry'])->whereNumber('action')->name('actions.retry');
+            // Module 11: live re-check of a completed change (manager+) and its before/after impact (every member).
+            Route::post('/{action}/recheck', [ActionMonitoringController::class, 'recheck'])->whereNumber('action')->middleware('throttle:30,1')->name('actions.recheck');
+            Route::get('/{action}/impact', [ActionMonitoringController::class, 'impact'])->whereNumber('action')->middleware('throttle:60,1')->name('actions.impact');
+        });
+
+        // Module 11: monitoring trends and the alerts center (view: every member; acknowledge/resolve: owner and SEO manager).
+        Route::middleware('project.verified')->group(function () {
+            Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
+            Route::get('/alerts', [AlertsController::class, 'index'])->name('alerts.index');
+            Route::get('/alerts/preferences', [AlertsController::class, 'preferences'])->name('alerts.preferences');
+            Route::post('/alerts/preferences', [AlertsController::class, 'savePreferences'])->middleware('throttle:30,1')->name('alerts.preferences.save');
+            Route::post('/alerts/{alert}/acknowledge', [AlertsController::class, 'acknowledge'])->whereNumber('alert')->middleware('throttle:60,1')->name('alerts.acknowledge');
+            Route::post('/alerts/{alert}/resolve', [AlertsController::class, 'resolve'])->whereNumber('alert')->middleware('throttle:60,1')->name('alerts.resolve');
         });
 
         // Module 12 (static frontend preview): SEO dashboard and reports with sample data only; reads no data, generates, shares and exports nothing.
