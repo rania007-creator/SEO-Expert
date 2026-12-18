@@ -1,21 +1,43 @@
 <?php
 
+use App\Http\Controllers\Actions\ActionCenterPreviewController;
+use App\Http\Controllers\Admin\AdminAlertController;
+use App\Http\Controllers\Admin\AdminAuditController;
+use App\Http\Controllers\Admin\AdminHomeController;
+use App\Http\Controllers\Admin\AdminNotificationController;
+use App\Http\Controllers\Admin\AdminProblemController;
+use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\AdminProjectController;
+use App\Http\Controllers\Admin\AdminSettingsController;
+use App\Http\Controllers\Admin\AdminSetupController;
+use App\Http\Controllers\Admin\AdminSubscriptionController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Audit\AuditController;
 use App\Http\Controllers\Audit\AuditExportController;
+use App\Http\Controllers\Audit\AuditPdfExportController;
 use App\Http\Controllers\Audit\AuditSettingsController;
 use App\Http\Controllers\Audit\IssueController;
 use App\Http\Controllers\Audit\OnPageController;
 use App\Http\Controllers\Audit\OnPageExportController;
+use App\Http\Controllers\Audit\OnPagePdfExportController;
+use App\Http\Controllers\Competitors\CompetitorsController;
 use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
+use App\Http\Controllers\Dashboard\SeoDashboardPreviewController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Integrations\GoogleConnectionController;
+use App\Http\Controllers\Integrations\GoogleController;
+use App\Http\Controllers\Integrations\ProjectEntryController;
+use App\Http\Controllers\Keywords\KeywordsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\InvitationController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
 use App\Http\Controllers\Projects\VerificationController;
+use App\Http\Controllers\Recommendations\RecommendationsPreviewController;
+use App\Http\Controllers\Reports\ReportsPreviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,7 +46,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // The dashboard is the project list until Module 12 adds the real dashboard.
-    Route::get('/dashboard', [ProjectController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
@@ -32,6 +54,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/team', [TeamController::class, 'overview'])->name('team.index');
     Route::get('/crawls', [CrawlController::class, 'overview'])->name('crawls.overview');
+    // Project-less entry pages of the Google Data and Keywords sidebar links: redirect, access empty state or project picker.
+    Route::get('/google', [ProjectEntryController::class, 'google'])->name('google.overview');
+    // Module 5: Google redirects the owner back here after consent (the URL registered in Google Cloud; the state ties it to user and project).
+    Route::get('/integrations/google/callback', [GoogleConnectionController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
+    Route::get('/keywords', [ProjectEntryController::class, 'keywords'])->name('keywords.overview');
+    Route::get('/competitors', [ProjectEntryController::class, 'competitors'])->name('competitors.overview');
+    Route::get('/recommendations', [ProjectEntryController::class, 'recommendations'])->name('recommendations.overview');
+    Route::get('/actions', [ProjectEntryController::class, 'actions'])->name('actions.overview');
+    Route::get('/seo-dashboard', [ProjectEntryController::class, 'seoDashboard'])->name('seo-dashboard.overview');
+    Route::get('/reports', [ProjectEntryController::class, 'reports'])->name('reports.overview');
 
     // Every route below is project-scoped: membership is enforced by scoped route binding + middleware.
     Route::prefix('/projects/{project}')->middleware(['project.member', 'project.current'])->group(function () {
@@ -39,6 +71,66 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/settings', [ProjectController::class, 'edit'])->name('projects.edit');
         Route::patch('/settings', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('/', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+        // Module 5: Google Search Console and Analytics. Read: every member; connect, properties, disconnect: owner; sync now: owner + SEO manager.
+        Route::middleware('project.verified')->prefix('/google')->group(function () {
+            Route::get('/', [GoogleController::class, 'index'])->name('google.index');
+            Route::get('/data', [GoogleController::class, 'data'])->name('google.data');
+            Route::get('/rows', [GoogleController::class, 'rows'])->name('google.rows');
+            Route::get('/status', [GoogleController::class, 'status'])->name('google.status');
+            Route::get('/export', [GoogleController::class, 'export'])->middleware('throttle:30,1')->name('google.export');
+            Route::post('/connect', [GoogleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('google.connect');
+            Route::post('/sync', [GoogleConnectionController::class, 'sync'])->middleware('throttle:google-sync')->name('google.sync');
+            Route::post('/properties', [GoogleConnectionController::class, 'saveProperties'])->name('google.properties');
+            Route::post('/properties/refresh', [GoogleConnectionController::class, 'refreshProperties'])->middleware('throttle:10,1')->name('google.properties.refresh');
+            Route::delete('/', [GoogleConnectionController::class, 'disconnect'])->name('google.disconnect');
+        });
+
+        // Module 6: keywords, rankings and opportunities. Read: every member; add, import, edit, delete, refresh: owner + SEO manager; provider connection: owner.
+        Route::middleware('project.verified')->prefix('/keywords')->scopeBindings()->group(function () {
+            Route::get('/', [KeywordsController::class, 'index'])->name('keywords.index');
+            Route::get('/overview', [KeywordsController::class, 'overview'])->name('keywords.overview.data');
+            Route::get('/list', [KeywordsController::class, 'list'])->name('keywords.list');
+            Route::get('/opportunities', [KeywordsController::class, 'opportunities'])->name('keywords.opportunities');
+            Route::get('/export', [KeywordsController::class, 'export'])->middleware('throttle:keywords')->name('keywords.export');
+            Route::get('/export/pdf', [KeywordsController::class, 'exportPdf'])->middleware('throttle:keywords')->name('keywords.export.pdf');
+            Route::post('/', [KeywordsController::class, 'store'])->middleware('throttle:keywords')->name('keywords.store');
+            Route::post('/import', [KeywordsController::class, 'import'])->middleware('throttle:keywords')->name('keywords.import');
+            Route::post('/refresh', [KeywordsController::class, 'refresh'])->middleware('throttle:keywords')->name('keywords.refresh');
+            Route::post('/provider', [KeywordsController::class, 'connectProvider'])->middleware('throttle:keywords')->name('keywords.provider');
+            Route::delete('/provider', [KeywordsController::class, 'disconnectProvider'])->name('keywords.provider.disconnect');
+            Route::post('/provider/refresh', [KeywordsController::class, 'refreshProvider'])->middleware('throttle:keywords')->name('keywords.provider.refresh');
+            Route::get('/{keyword}', [KeywordsController::class, 'show'])->whereNumber('keyword')->name('keywords.show');
+            Route::get('/{keyword}/related', [KeywordsController::class, 'related'])->whereNumber('keyword')->middleware('throttle:keywords')->name('keywords.related');
+            Route::patch('/{keyword}', [KeywordsController::class, 'update'])->whereNumber('keyword')->middleware('throttle:keywords')->name('keywords.update');
+            Route::delete('/{keyword}', [KeywordsController::class, 'destroy'])->whereNumber('keyword')->name('keywords.destroy');
+        });
+
+        // Module 7: competitors, keyword gaps and content gaps. Read: every member; add, switch, remove, refresh, plan/dismiss: owner + SEO manager.
+        Route::middleware('project.verified')->prefix('/competitors')->group(function () {
+            Route::get('/', [CompetitorsController::class, 'index'])->name('competitors.index');
+            Route::get('/data', [CompetitorsController::class, 'data'])->name('competitors.data');
+            Route::get('/export/{kind}', [CompetitorsController::class, 'export'])->middleware('throttle:competitors')->name('competitors.export');
+            Route::post('/', [CompetitorsController::class, 'store'])->middleware('throttle:competitors')->name('competitors.store');
+            Route::post('/refresh', [CompetitorsController::class, 'refresh'])->middleware('throttle:competitors')->name('competitors.refresh');
+            Route::post('/suggestions/{suggestion}/accept', [CompetitorsController::class, 'acceptSuggestion'])->whereNumber('suggestion')->middleware('throttle:competitors')->name('competitors.suggestions.accept');
+            Route::delete('/suggestions/{suggestion}', [CompetitorsController::class, 'dismissSuggestion'])->whereNumber('suggestion')->name('competitors.suggestions.dismiss');
+            Route::patch('/keyword-gaps/{gap}', [CompetitorsController::class, 'updateKeywordGap'])->whereNumber('gap')->middleware('throttle:competitors')->name('competitors.keyword-gaps.update');
+            Route::patch('/content-gaps/{gap}', [CompetitorsController::class, 'updateContentGap'])->whereNumber('gap')->middleware('throttle:competitors')->name('competitors.content-gaps.update');
+            Route::patch('/{competitor}', [CompetitorsController::class, 'update'])->whereNumber('competitor')->middleware('throttle:competitors')->name('competitors.update');
+            Route::delete('/{competitor}', [CompetitorsController::class, 'destroy'])->whereNumber('competitor')->name('competitors.destroy');
+            Route::post('/{competitor}/refresh', [CompetitorsController::class, 'refreshOne'])->whereNumber('competitor')->middleware('throttle:competitors')->name('competitors.refresh.one');
+        });
+
+        // Module 8 (static frontend preview): renders sample data only, reads no data, calls no AI provider.
+        Route::get('/recommendations', RecommendationsPreviewController::class)->middleware('project.verified')->name('recommendations.index');
+
+        // Module 9 (static frontend preview): renders sample data only, reads no data, approves and executes nothing.
+        Route::get('/actions', ActionCenterPreviewController::class)->middleware('project.verified')->name('actions.index');
+
+        // Module 12 (static frontend preview): SEO dashboard and reports with sample data only; reads no data, generates, shares and exports nothing.
+        Route::get('/seo-dashboard', SeoDashboardPreviewController::class)->middleware('project.verified')->name('seo-dashboard.index');
+        Route::get('/reports', ReportsPreviewController::class)->middleware('project.verified')->name('reports.index');
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
@@ -68,6 +160,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::get('/', [AuditController::class, 'overview'])->name('audit.overview');
                 Route::get('/issues', [IssueController::class, 'index'])->name('audit.issues');
                 Route::get('/issues/export', AuditExportController::class)->name('audit.export');
+                Route::get('/issues/export/pdf', AuditPdfExportController::class)->name('audit.export.pdf');
                 Route::get('/issues/type/{rule}', [IssueController::class, 'rule'])->where('rule', '[A-Z0-9_]+')->name('audit.rule');
                 Route::post('/issues/type/{rule}/bulk', [IssueController::class, 'bulk'])->where('rule', '[A-Z0-9_]+')->name('audit.rule.bulk');
                 Route::post('/issues/{issue}/ignore', [IssueController::class, 'ignore'])->name('audit.issues.ignore');
@@ -77,6 +170,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 // Module 4: on-page and content analysis. Read: every member; target keyword of a page: owner, SEO manager, editor.
                 Route::get('/onpage', [OnPageController::class, 'index'])->name('onpage.index');
                 Route::get('/onpage/export', OnPageExportController::class)->name('onpage.export');
+                Route::get('/onpage/export/pdf', OnPagePdfExportController::class)->name('onpage.export.pdf');
                 Route::get('/crawls/{crawl}/onpage/{page}', [OnPageController::class, 'show'])->name('onpage.show');
                 Route::patch('/crawls/{crawl}/onpage/{page}/keyword', [OnPageController::class, 'keyword'])->name('onpage.keyword');
                 Route::patch('/keywords', [AuditSettingsController::class, 'keywords'])->name('audit.keywords.update');
@@ -87,12 +181,71 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
-    Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
-    Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 });
 
-Route::middleware(['auth', 'verified', 'super_admin'])->prefix('/admin')->group(function () {
+// Manual invitation link: public on purpose (the invited person has no account yet); the unguessable single-use token is the credential.
+Route::get('/invitations/{token}', [InvitationController::class, 'show'])->middleware('throttle:60,1')->name('invitations.show');
+Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->middleware('throttle:20,1')->name('invitations.accept');
+
+// Module A1: platform administration. Every route here needs a signed-in, verified Super Admin; it never opens /projects/{project}.
+// Only the project-summary and audit pages are reachable for projects, and neither has a write route.
+Route::middleware(['auth', 'verified', 'super_admin', 'throttle:admin'])->prefix('/admin')->group(function () {
+    Route::get('/', AdminHomeController::class)->name('admin.home');
+
     Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users');
+    Route::get('/users/inactive', [AdminUserController::class, 'inactive'])->name('admin.users.inactive');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('admin.users.show');
+    Route::get('/users/{user}/profile', [AdminUserController::class, 'profile'])->name('admin.users.profile');
+    Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->name('admin.users.approve');
+    Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->name('admin.users.reject');
+    Route::post('/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->name('admin.users.deactivate');
+    Route::post('/users/{user}/activate', [AdminUserController::class, 'activate'])->name('admin.users.activate');
+    Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->name('admin.users.unlock');
+    Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+    Route::patch('/users/{user}/memberships/{membership}', [AdminUserController::class, 'changeRole'])->name('admin.users.role');
+
+    Route::get('/settings', [AdminSettingsController::class, 'index'])->name('admin.settings');
+    Route::patch('/settings', [AdminSettingsController::class, 'updateGroup'])->name('admin.settings.group');
+    Route::delete('/settings', [AdminSettingsController::class, 'resetGroup'])->name('admin.settings.group.reset');
+    Route::patch('/settings/{key}', [AdminSettingsController::class, 'update'])->name('admin.settings.update');
+    Route::delete('/settings/{key}', [AdminSettingsController::class, 'reset'])->name('admin.settings.reset');
+
+    Route::get('/subscriptions', [AdminSubscriptionController::class, 'index'])->name('admin.subscriptions');
+    Route::post('/subscriptions/plans', [AdminSubscriptionController::class, 'storePlan'])->name('admin.subscriptions.plans.store');
+    Route::patch('/subscriptions/plans/{plan}', [AdminSubscriptionController::class, 'updatePlan'])->name('admin.subscriptions.plans.update');
+    Route::post('/subscriptions/plans/{plan}/deactivate', [AdminSubscriptionController::class, 'deactivatePlan'])->name('admin.subscriptions.plans.deactivate');
+    Route::post('/subscriptions/assign', [AdminSubscriptionController::class, 'assign'])->name('admin.subscriptions.assign');
+
+    // Read-only: GET only (asserted by a test).
+    Route::get('/projects', [AdminProjectController::class, 'index'])->name('admin.projects');
+    // {target}, not {project}: this is not a project-scoped route and must never be bound through membership.
+    Route::get('/projects/{target}/summary', [AdminProjectController::class, 'summary'])->whereNumber('target')->name('admin.projects.summary');
+    Route::post('/projects/{target}/status/{state}', [AdminProjectController::class, 'setStatus'])->whereNumber('target')->name('admin.projects.status');
+    Route::get('/projects/{target}', [AdminProjectController::class, 'show'])->whereNumber('target')->name('admin.projects.show');
+    Route::get('/audit', [AdminAuditController::class, 'index'])->name('admin.audit');
+    Route::get('/audit/export', [AdminAuditController::class, 'export'])->middleware('throttle:admin-export')->name('admin.audit.export');
+    Route::get('/audit/{log}', [AdminAuditController::class, 'show'])->whereNumber('log')->name('admin.audit.show');
+
+    Route::get('/problems', [AdminProblemController::class, 'index'])->name('admin.problems');
+    Route::get('/problems/{problem}', [AdminProblemController::class, 'show'])->name('admin.problems.show');
+    Route::post('/problems/{problem}/action', [AdminProblemController::class, 'action'])->name('admin.problems.action');
+
+    Route::get('/alerts', [AdminAlertController::class, 'index'])->name('admin.alerts');
+    Route::get('/alert-settings', [AdminAlertController::class, 'settings'])->name('admin.alert-settings');
+    Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications');
+    Route::post('/notifications/read-all', [AdminNotificationController::class, 'readAll'])->name('admin.notifications.read-all');
+    Route::post('/notifications/{id}/read', [AdminNotificationController::class, 'read'])->name('admin.notifications.read');
+    Route::delete('/notifications/{id}', [AdminNotificationController::class, 'destroy'])->name('admin.notifications.destroy');
+    Route::get('/profile', AdminProfileController::class)->name('admin.profile');
+    Route::patch('/alerts/preferences', [AdminAlertController::class, 'preferences'])->name('admin.alerts.preferences');
+    Route::post('/alerts/{alert}/acknowledge', [AdminAlertController::class, 'acknowledge'])->name('admin.alerts.acknowledge');
+    Route::post('/alerts/{alert}/resolve', [AdminAlertController::class, 'resolve'])->name('admin.alerts.resolve');
+});
+
+// First-start Super Admin setup link: signed + expiring + single use. Deliberately NOT under /admin (that prefix is Super Admin only).
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/setup/admin/{token}', [AdminSetupController::class, 'show'])->middleware('signed')->name('admin.setup.show');
+    Route::post('/setup/admin/{token}', [AdminSetupController::class, 'store'])->name('admin.setup.store');
 });
 
 Route::middleware('auth')->group(function () {

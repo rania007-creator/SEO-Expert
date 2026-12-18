@@ -1,0 +1,79 @@
+{{-- Content assistant: brief form and a SAMPLE result built from a template in the browser (no AI call). --}}
+<div class="grid gap-6 lg:grid-cols-5">
+    <div class="space-y-6 lg:col-span-2">
+        <form class="card space-y-4 p-5 sm:p-6" @submit.prevent="generate()" novalidate>
+            <div><h2 class="text-base font-semibold text-ink">{{ __('Content brief') }}</h2>
+                <p class="mt-1 text-sm text-muted">{{ __('Describe the page. The assistant suggests a title, meta description, outline, questions and internal links.') }}</p></div>
+            <div><label for="as-kw" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Keyword or topic') }}</label>
+                <input id="as-kw" type="text" class="input" x-model="form.keyword" maxlength="120" autocomplete="off" placeholder="{{ __('e.g. best trail running shoes for wide feet') }}" :aria-invalid="formErrors.keyword ? 'true' : 'false'" aria-describedby="as-kw-err">
+                <p id="as-kw-err" class="mt-1 text-sm text-danger" x-show="formErrors.keyword" x-text="formErrors.keyword" role="alert"></p>
+                <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">{{ __('Try') }}:<template x-for="k in data.assistant.examples" :key="k"><button type="button" class="rounded-md border border-line px-2 py-1 text-ink transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="useExample(k)" x-text="k"></button></template></p></div>
+            <div><label for="as-url" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Existing page (optional)') }}</label>
+                <input id="as-url" type="text" class="input" x-model="form.url" autocomplete="off" placeholder="/guides/trail-shoes" :aria-invalid="formErrors.url ? 'true' : 'false'" aria-describedby="as-url-err">
+                <p id="as-url-err" class="mt-1 text-sm text-danger" x-show="formErrors.url" x-text="formErrors.url" role="alert"></p>
+                <p class="mt-1 text-xs text-muted">{{ __('Leave empty to plan a new page.') }}</p></div>
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                <div><label for="as-type" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Content type') }}</label><select id="as-type" class="input" x-model="form.type"><template x-for="(l, k) in data.assistant.content_types" :key="k"><option :value="k" x-text="l"></option></template></select></div>
+                <div><label for="as-tone" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Tone') }}</label><select id="as-tone" class="input" x-model="form.tone"><template x-for="(l, k) in data.assistant.tones" :key="k"><option :value="k" x-text="l"></option></template></select></div>
+                <div><label for="as-len" class="mb-1.5 block text-sm font-medium text-ink">{{ __('Length') }}</label><select id="as-len" class="input" x-model="form.length"><template x-for="(l, k) in data.assistant.lengths" :key="k"><option :value="k" x-text="l"></option></template></select></div>
+            </div>
+            <p class="rounded-xl border border-line bg-canvas p-3 text-sm text-muted" x-show="genBlockedReason" x-text="genBlockedReason" role="status"></p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-muted"><span x-text="remaining"></span> {{ __('AI requests left this month') }}</p>
+                <span class="flex gap-2"><button type="button" class="btn-secondary" @click="clearResult()" :disabled="busy">{{ __('Clear') }}</button>
+                    <button type="submit" class="btn-primary" :disabled="!canGenerate || busy"><span x-show="!busy">{{ __('Generate brief') }}</span><span x-show="busy" x-cloak>{{ __('Working…') }}</span></button></span>
+            </div>
+        </form>
+
+        <div class="card p-5 sm:p-6" x-show="history.length" x-cloak>
+            <h3 class="text-sm font-semibold text-ink">{{ __('Briefs from this session') }}</h3>
+            <ul class="mt-3 space-y-2">
+                <template x-for="(h, i) in history" :key="h.at + h.keyword + i">
+                    <li><button type="button" class="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-action" @click="result = h.snapshot">
+                        <span class="min-w-0 break-words text-ink" x-text="h.keyword"></span><span class="shrink-0 text-xs text-muted" x-text="h.type + ' · ' + h.at"></span></button></li>
+                </template>
+            </ul>
+            <p class="mt-2 text-xs text-muted">{{ __('Kept in this browser tab only.') }}</p>
+        </div>
+    </div>
+
+    <div class="lg:col-span-3">
+        {{-- Placeholder --}}
+        <div x-show="!result && !busy" class="card flex min-h-[18rem] flex-col items-center justify-center gap-3 p-8 text-center">
+            <span class="tint-icon flex h-12 w-12 items-center justify-center rounded-xl"><x-icon name="pencil" class="h-6 w-6" /></span>
+            <h2 class="text-base font-semibold text-ink">{{ __('Your brief will appear here') }}</h2>
+            <p class="max-w-md text-sm text-muted">{{ __('Fill in the form and choose Generate brief. In this preview the result comes from a fixed template, so it shows the layout, not real AI advice.') }}</p>
+        </div>
+        {{-- Busy --}}
+        <div x-show="busy" x-cloak class="card flex min-h-[18rem] flex-col items-center justify-center gap-3 p-8 text-center" role="status" aria-live="polite">
+            <span class="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-action" aria-hidden="true"></span>
+            <p class="text-sm text-muted">{{ __('Building the sample brief…') }}</p>
+        </div>
+        {{-- Result --}}
+        <template x-if="result && !busy">
+            <article class="card space-y-5 p-5 sm:p-6" aria-live="polite">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0"><h2 class="break-words text-base font-semibold text-ink" x-text="result.keyword"></h2>
+                        <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted"><span class="badge badge-warning">{{ __('Sample output') }}</span><span x-text="result.type_label"></span><span aria-hidden="true">·</span><span x-text="result.tone_label"></span><span aria-hidden="true">·</span><span x-text="'~' + nf(result.words) + ' ' + @js(__('words'))"></span><template x-if="result.url"><span class="break-all" x-text="'· ' + result.url"></span></template></p></div>
+                    <span class="flex gap-2"><button type="button" class="btn-secondary" @click="copyResult()"><x-icon name="document" class="h-5 w-5" />{{ __('Copy brief') }}</button>
+                        <button type="button" class="btn-primary" x-show="canManage" @click="notWired(@js(__('Save brief')), @js(__('Saving a brief to the project and sending it for approval needs the Module 8 backend and the Action Center.')))">{{ __('Save brief') }}</button><x-google.not-wired x-show="canManage" :what="__('Needs the backend')" /></span>
+                </div>
+                <dl class="grid gap-3">
+                    <div class="rounded-xl border border-line p-3"><dt class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Title tag') }}<span class="normal-case tracking-normal tabular-nums" :class="result.title.length > 60 ? 'text-danger' : ''" x-text="result.title.length + ' / 60'"></span></dt><dd class="mt-1 break-words text-ink" x-text="result.title"></dd></div>
+                    <div class="rounded-xl border border-line p-3"><dt class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Meta description') }}<span class="normal-case tracking-normal tabular-nums" :class="result.meta.length > 155 ? 'text-danger' : ''" x-text="result.meta.length + ' / 155'"></span></dt><dd class="mt-1 break-words text-ink" x-text="result.meta"></dd></div>
+                    <div class="rounded-xl border border-line p-3"><dt class="text-xs font-semibold uppercase tracking-wider text-muted">H1</dt><dd class="mt-1 break-words text-ink" x-text="result.h1"></dd></div>
+                </dl>
+                <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Suggested outline') }}</h3>
+                    <ol class="space-y-3"><template x-for="(o, i) in result.outline" :key="o.h2"><li class="rounded-xl border border-line p-3"><p class="break-words font-medium text-ink"><span class="text-muted">H2</span> <span x-text="o.h2"></span></p>
+                        <ul class="mt-1 list-inside list-disc text-sm text-muted"><template x-for="p in o.points" :key="p"><li x-text="p"></li></template></ul></li></template></ol></div>
+                <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Questions to answer (FAQ)') }}</h3>
+                    <ul class="list-inside list-disc space-y-1 text-sm text-ink"><template x-for="q in result.faqs" :key="q"><li class="break-words" x-text="q"></li></template></ul></div>
+                <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Internal links to add') }}</h3>
+                    <ul class="space-y-1.5 text-sm"><template x-for="l in result.links" :key="l.url"><li class="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2"><span class="break-words text-ink" x-text="l.title"></span><span class="break-all text-xs text-muted" x-text="l.url"></span></li></template></ul></div>
+                <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Quality checks') }}</h3>
+                    <ul class="space-y-1.5 text-sm"><template x-for="c in result.checks" :key="c.text"><li class="flex items-start gap-2"><span class="badge shrink-0" :class="c.ok ? 'badge-success' : 'badge-danger'" x-text="c.ok ? @js(__('Pass')) : @js(__('Check'))"></span><span class="text-ink" x-text="c.text"></span></li></template></ul></div>
+                <p class="text-xs text-muted">{{ __('AI output is a draft: review facts, tone and claims before publishing. Nothing here changes your website.') }}</p>
+            </article>
+        </template>
+    </div>
+</div>

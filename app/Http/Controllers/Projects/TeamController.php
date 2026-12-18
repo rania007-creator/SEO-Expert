@@ -67,12 +67,12 @@ class TeamController extends Controller
         ]);
 
         try {
-            $this->invitations->invite($project, $data['email'], Role::from($data['role']), $request->user());
+            $invitation = $this->invitations->invite($project, $data['email'], Role::from($data['role']), $request->user());
         } catch (InvitationException $e) {
             return back()->withInput()->withErrors(['email' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Invitation sent to '.mb_strtolower($data['email']).'.');
+        return $this->withLink($invitation, 'Invitation created for '.$invitation->email.'.');
     }
 
     public function resend(Project $project, ProjectInvitation $invitation): RedirectResponse
@@ -86,7 +86,7 @@ class TeamController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Invitation resent.');
+        return $this->withLink($invitation, 'A new invitation link was generated.');
     }
 
     public function revoke(Project $project, ProjectInvitation $invitation): RedirectResponse
@@ -144,6 +144,17 @@ class TeamController extends Controller
         $request->session()->forget('current_project_id');
 
         return redirect()->route('projects.index')->with('success', 'You left the project.');
+    }
+
+    /** Flashes the one-time link for the modal on the team page (shown once, to this Owner only; only its hash is stored). */
+    private function withLink(ProjectInvitation $invitation, string $message): RedirectResponse
+    {
+        return back()->with('success', $message)->with('invitation_link', [
+            'url' => route('invitations.show', $invitation->plainToken),
+            'email' => $invitation->email,
+            'role' => $invitation->role->label(),
+            'expires' => $invitation->expires_at->format('Y-m-d'),
+        ]);
     }
 
     /** Membership rows are looked up inside the project so ids from other projects return 404. */

@@ -9,6 +9,7 @@ use App\Models\ProjectInvitation;
 use App\Models\ProjectUser;
 use App\Models\User;
 use App\Services\Access\PlanLimits;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesProjects;
@@ -274,12 +275,23 @@ class ProjectManagementTest extends TestCase
         $this->assertLessThanOrEqual(12, $queries, "projects list ran $queries queries");
     }
 
+    public function test_create_project_button_stays_visible_on_dashboard_and_projects_at_the_plan_limit(): void
+    {
+        $this->seed(PlanSeeder::class); // without plan rows nothing is limited (PlanLimits), so the free plan must exist
+        $owner = $this->createProject()->owner; // free plan allows 1 project and the owner now has it
+
+        foreach (['/dashboard', '/projects'] as $path) {
+            $this->actingAs($owner)->get($path)->assertOk()->assertSee('Create Project');
+        }
+        $this->get('/projects/create')->assertRedirect('/projects')->assertSessionHas('error');
+    }
+
     public function test_editors_viewers_and_managers_can_create_their_own_projects_and_keep_their_other_roles(): void
     {
         foreach ([Role::Viewer, Role::Editor, Role::SeoManager] as $role) {
             [$other, $user] = $this->projectWithRole($role);
 
-            $this->actingAs($user)->get('/projects')->assertOk()->assertSee('New project');
+            $this->actingAs($user)->get('/projects')->assertOk()->assertSee('Create Project');
             $this->get('/projects/create')->assertOk();
             $this->post('/projects', $this->valid(['website' => 'https://own-'.str_replace('_', '-', $role->value).'.com']))->assertSessionHasNoErrors();
 

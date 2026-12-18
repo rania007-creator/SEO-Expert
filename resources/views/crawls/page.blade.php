@@ -125,6 +125,34 @@
             </x-crawls.panel>
         @endif
 
+        @if ($searchMetrics)
+            <x-google.page-metrics :page="$searchMetrics" />
+        @endif
+
+        @if ($pageKeywords->isNotEmpty() || $pageOpportunities->isNotEmpty())
+            <x-crawls.panel tone="info" icon="search" :title="__('Keywords and opportunities')" :subtitle="__('Queries that rank with this page (last 28 days) and the opportunities found for it.')">
+                <div class="grid gap-6 lg:grid-cols-2">
+                    <ul class="space-y-2 text-sm">
+                        @forelse ($pageKeywords as $k)
+                            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5"><span class="break-words font-medium text-ink">{{ $k->keyword }}</span>
+                                <span class="tabular-nums text-muted">{{ __('pos') }} {{ $k->current_position === null ? '—' : number_format($k->current_position, 1) }} · {{ number_format($k->current_clicks) }} {{ __('clicks') }}</span></li>
+                        @empty
+                            <li class="text-muted">{{ __('No keyword ranks with this page yet.') }}</li>
+                        @endforelse
+                    </ul>
+                    <ul class="space-y-2 text-sm">
+                        @forelse ($pageOpportunities as $o)
+                            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5"><span class="break-words text-ink">{{ $o->query }} <span class="badge badge-neutral">{{ ucfirst(str_replace('_', ' ', $o->type)) }}</span></span>
+                                <span class="tabular-nums text-muted">{{ __('score') }} {{ $o->score }} · +{{ number_format($o->gain) }} {{ __('clicks') }}</span></li>
+                        @empty
+                            <li class="text-muted">{{ __('No opportunities for this page.') }}</li>
+                        @endforelse
+                    </ul>
+                </div>
+                <a href="{{ route('keywords.index', $project) }}" class="link mt-4 inline-block text-sm">{{ __('Open all keywords') }}</a>
+            </x-crawls.panel>
+        @endif
+
         <div class="grid gap-6 lg:grid-cols-2" data-keep-scroll>
             <div class="card overflow-hidden">
                 <x-crawls.tone-head tone="success" icon="arrow-left" :title="__('Pages linking here').' ('.$inbound->total().')'" :subtitle="__('Internal pages that point to this page.')" />

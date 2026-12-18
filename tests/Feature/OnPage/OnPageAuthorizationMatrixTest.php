@@ -15,7 +15,7 @@ class OnPageAuthorizationMatrixTest extends TestCase
 {
     use BuildsAuditedProject, RefreshDatabase;
 
-    public const ROUTE_NAMES = ['onpage.index', 'onpage.export', 'onpage.show', 'onpage.keyword', 'audit.keywords.update'];
+    public const ROUTE_NAMES = ['onpage.index', 'onpage.export', 'onpage.export.pdf', 'onpage.show', 'onpage.keyword', 'audit.keywords.update'];
 
     private const READ = ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404];
 
@@ -28,6 +28,7 @@ class OnPageAuthorizationMatrixTest extends TestCase
     private const MATRIX = [
         'index' => ['GET', self::READ],
         'export' => ['GET', self::READ],
+        'export_pdf' => ['GET', self::READ],
         'show' => ['GET', self::READ],
         'keyword' => ['PATCH', self::EDIT],
         'keywords' => ['PATCH', self::MANAGE],
@@ -56,6 +57,7 @@ class OnPageAuthorizationMatrixTest extends TestCase
         [$uri, $payload] = match ($route) {
             'index' => ["$base/onpage?crawl={$crawl->id}", []],
             'export' => ["$base/onpage/export?crawl={$crawl->id}", []],
+            'export_pdf' => ["$base/onpage/export/pdf?crawl={$crawl->id}", []],
             'show' => ["$base/crawls/{$crawl->id}/onpage/{$page->id}", []],
             'keyword' => ["$base/crawls/{$crawl->id}/onpage/{$page->id}/keyword", ['keyword' => 'web design']],
             'keywords' => ["$base/keywords", ['keywords' => "web design\nseo audit"]],
@@ -83,7 +85,7 @@ class OnPageAuthorizationMatrixTest extends TestCase
     {
         $project = $this->createProject(verified: false);
 
-        foreach (['/onpage', '/onpage/export'] as $path) {
+        foreach (['/onpage', '/onpage/export', '/onpage/export/pdf'] as $path) {
             $this->actingAs($project->owner)->get("/projects/{$project->id}/audit$path")->assertForbidden();
         }
         $this->actingAs($project->owner)->patch("/projects/{$project->id}/audit/keywords", ['keywords' => 'a b'])->assertForbidden();

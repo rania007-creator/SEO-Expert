@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string $verification_token
  * @property VerificationMethod|null $verification_method
  * @property Carbon|null $verified_at
+ * @property Carbon|null $deactivated_at set by a platform administrator; blocks crawls
  * @property string|null $verified_domain
  * @property Carbon|null $verification_checked_at
  * @property ProjectStatus $status
@@ -53,6 +54,7 @@ class Project extends Model
             'verification_method' => VerificationMethod::class,
             'status' => ProjectStatus::class,
             'verified_at' => 'datetime',
+            'deactivated_at' => 'datetime',
             'verification_checked_at' => 'datetime',
             'settings' => 'array',
         ];
@@ -119,6 +121,12 @@ class Project extends Model
         $value = $this->settings['auto_recrawl'] ?? 'off';
 
         return in_array($value, ['weekly', 'monthly'], true) ? $value : 'off';
+    }
+
+    /** @return HasMany<Keyword, $this> Module 6; also the parent relation that scope-binds the {keyword} route parameter. */
+    public function keywords(): HasMany
+    {
+        return $this->hasMany(Keyword::class);
     }
 
     public function isVerified(): bool

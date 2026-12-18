@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\ApplySystemSettings;
+use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureProjectMember;
 use App\Http\Middleware\EnsureProjectVerified;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -20,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'project.verified' => EnsureProjectVerified::class,
             'project.current' => SetCurrentProject::class,
             'super_admin' => EnsureSuperAdmin::class,
+            'account.active' => EnsureAccountActive::class,
+        ]);
+        $middleware->appendToGroup('web', [
+            ApplySystemSettings::class,
+            EnsureAccountActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

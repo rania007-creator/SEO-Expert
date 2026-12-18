@@ -10,6 +10,7 @@ use App\Http\Middleware\SetCurrentProject;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
 use App\Models\Project;
+use App\Services\Access\PlanLimits;
 use App\Services\Access\ProjectAccess;
 use App\Services\Access\ProjectService;
 use Illuminate\Http\RedirectResponse;
@@ -42,8 +43,11 @@ class ProjectController extends Controller
         return view('projects.index', ['projects' => $projects, 'search' => $search]);
     }
 
-    public function create(): View
+    public function create(Request $request): View|RedirectResponse
     {
+        if ($message = app(PlanLimits::class)->denialMessage($request->user(), 'projects')) {
+            return redirect()->route('projects.index')->with('error', $message);
+        }
         $this->authorize('create', Project::class);
 
         return view('projects.create', ['businessTypes' => BusinessType::cases()]);

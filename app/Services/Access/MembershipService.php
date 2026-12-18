@@ -17,9 +17,10 @@ class MembershipService
 {
     public function __construct(private AuditLogger $audit) {}
 
-    public function changeRole(Project $project, ProjectUser $membership, Role $newRole): ProjectUser
+    /** @param  array<string, mixed>  $meta  extra audit meta (e.g. by_super_admin for administrative corrections) */
+    public function changeRole(Project $project, ProjectUser $membership, Role $newRole, array $meta = []): ProjectUser
     {
-        return DB::transaction(function () use ($project, $membership, $newRole) {
+        return DB::transaction(function () use ($project, $membership, $newRole, $meta) {
             // Lock the membership rows of this project so two concurrent demotions cannot remove the last owner.
             $rows = ProjectUser::where('project_id', $project->id)->lockForUpdate()->get();
             $current = $rows->firstWhere('id', $membership->id);
@@ -42,7 +43,7 @@ class MembershipService
             $current->save();
 
             $this->audit->log('role.changed', $project, ['role' => $old->value], ['role' => $newRole->value],
-                ['member_id' => $current->user_id], $current);
+                ['member_id' => $current->user_id] + $meta, $current);
 
             return $current;
         });

@@ -1,0 +1,14 @@
+{
+  "accountSummaries": [
+    {
+      "name": "accountSummaries/100",
+      "account": "accounts/100",
+      "displayName": "Example Shop",
+      "propertySummaries": [
+        { "property": "properties/318204455", "displayName": "Example Shop - GA4", "propertyType": "PROPERTY_TYPE_ORDINARY" },
+        { "property": "properties/402991007", "displayName": "Example Shop - Staging" },
+        { "property": "not-a-property", "displayName": "Malformed" }
+      ]
+    }
+  ]
+}

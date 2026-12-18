@@ -283,9 +283,45 @@ return [
         'min_impressions' => 50, 'low_ctr_ratio' => 0.5,
         'decline_pct' => 20, 'rising_pct' => 20,
         'cannibalization_min_pages' => 2, 'cannibalization_min_impressions' => 30,
+        // Module 6 additions (documented in docs/module-reports/module-06.md)
+        'window_days' => 28,                 // the current window; the previous window is the same length directly before it
+        'quick_win_target_position' => 3,    // estimated gain assumes the keyword reaches this position
+        'low_ctr_max_position' => 10,        // the benchmark CTR curve is only meaningful on the first page
+        'trend_min_clicks' => 5,             // a declining keyword needs at least this many clicks in the previous window
+        'cannibalization_dominant_share' => 0.7, // one URL with at least this share of the impressions means no cannibalization
+        'auto_track_limit' => 500,           // keywords created from Search Console are tracked until this many are tracked
+        'max_per_project' => 50000,
+        'history_days' => 90,                // ranking history written when a keyword is tracked or first imported
+        'snapshot_days' => 10,               // days re-written by each daily refresh (covers the Search Console overlap)
+        'import_max_rows' => 1000, 'import_max_kb' => 1024,
+        'max_tags' => 10, 'provider_batch' => 100, 'provider_stale_days' => 7, 'provider_max_per_run' => 500,
+        'confidence' => ['base' => 0.5, 'crawl_and_search' => 0.2, 'deterministic' => 0.15],
+        // Ease per opportunity type (config('seo.opportunity.ease') values: easy 1.0, medium 0.6, hard 0.3).
+        'ease' => ['quick_win' => 'medium', 'low_ctr' => 'easy', 'declining' => 'medium', 'rising' => 'medium', 'cannibalization' => 'hard'],
+    ],
+
+    // Module 7: competitors and content gaps (documented in docs/module-reports/module-07.md).
+    'competitors' => [
+        'max_per_project' => 5,                  // used when the plan has no "competitors" limit
+        'crawl' => ['max_pages' => 50, 'max_depth' => 2, 'min_delay_ms' => 1000, 'max_body_kb' => 1024, 'max_crawl_delay_ms' => 10000, 'sitemap_seed' => 30],
+        'gap_similarity_threshold' => 0.35,      // a topic whose closest page of ours is less similar than this is "not covered"
+        'min_page_words' => 60,                  // shorter competitor pages (menus, thank-you pages) are not topics
+        'single_competitor_min_pages' => 2,      // one competitor alone counts as meaningful coverage from this many related pages
+        'group_similarity' => 0.4,               // competitor pages at least this similar (TF-IDF cosine) are one topic
+        'weak_page_ratio' => 0.6,                // our similar page with fewer than this share of the competitors' median words is "weak"
+        'keyword_limit' => 500,                  // ranking keywords read from the provider per competitor
+        'max_competitor_position' => 30,         // a competitor keyword ranking worse than this is not a gap
+        'our_min_position' => 50,                // we have no "meaningful ranking" when worse than this (or no impressions)
+        'topics_per_page' => 25, 'topics_per_competitor' => 12, 'headings_per_page' => 40,
+        'max_gaps' => 300, 'max_subtopics' => 6, 'suggestions_limit' => 10,
+        'refresh_cooldown_minutes' => 10, 'stale_after_minutes' => 90, 'refresh_days' => 7,
     ],
 
     'ai' => [
+        'driver' => env('LLM_DRIVER', 'fake'),
+        'model' => env('LLM_MODEL'),
+        'base_url' => env('LLM_BASE_URL'),
+        'daily_request_limit' => (int) env('LLM_DAILY_REQUEST_LIMIT', 1000),
         'max_retries' => (int) env('LLM_MAX_RETRIES', 2),
         'max_prompt_chars' => 12000,
         'temperature' => 0.2,
@@ -314,7 +350,16 @@ return [
         'retention_days' => 365,
     ],
 
-    'sync' => ['overlap_days' => 3, 'backfill_days' => 90],
+    'sync' => [
+        'overlap_days' => 3,
+        'backfill_days' => 90,
+        'max_backfill_days' => 486,   // 16 months, the Search Console retention
+        'chunk_days' => 7,
+        'lag_days' => 2,              // Search Console data is final about two days late
+        'batch_size' => 1000,         // rows per upsert
+        'page_size' => 25000,         // rows per Search Console request
+        'manual_cooldown_minutes' => 10,
+    ],
 
     'limits' => [
         'plans' => [
@@ -331,6 +376,35 @@ return [
     'admin' => [
         'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
+        // Module A1
+        'setup_link_hours' => 24,
+        'subscription_period_days' => 30,
+        'repeated_error_threshold' => 5,   // same failure this many times within an hour -> one "repeated error" problem
+        'alert_storm_cap_per_hour' => 20,  // more new alerts than this in an hour are folded into the latest one
+        // Failed jobs an administrator may restart. The execution queue is never listed (decision C8).
+        'retryable_queues' => ['crawl', 'sync', 'ai', 'reports', 'default'],
     ],
+
+    /*
+     * Module A1 settings registry (FR-48). Only keys listed here can be changed by the Super Admin.
+     * Never add: crawler.respect_robots, crawler.allow_private_hosts, SSRF settings, the action risk map,
+     * approval flags, audit settings or encryption keys. Secrets (LLM key, SMTP password) stay in .env (decision D3).
+     * 'config' = the configuration key the value overrides; the database override beats .env.
+     */
+    'admin_settings' => [
+        'crawler.max_pages' => ['group' => 'Crawler', 'label' => 'Maximum pages per crawl', 'type' => 'int', 'config' => 'seo.crawler.max_pages', 'min' => 10, 'max' => 5000, 'help' => 'Upper limit of pages one crawl may fetch (a plan can lower it further).'],
+        'crawler.max_depth' => ['group' => 'Crawler', 'label' => 'Maximum crawl depth', 'type' => 'int', 'config' => 'seo.crawler.max_depth', 'min' => 1, 'max' => 10, 'help' => 'How many link levels from the home page a crawl follows.'],
+        'crawler.delay_ms' => ['group' => 'Crawler', 'label' => 'Delay between requests (ms)', 'type' => 'int', 'config' => 'seo.crawler.delay_ms', 'min' => 100, 'max' => 10000, 'help' => 'Pause between two requests to the same website (politeness).'],
+        'alerts.email_enabled' => ['group' => 'Alerts and email', 'label' => 'Send alert emails', 'type' => 'bool', 'config' => 'seo.alerts.email_enabled', 'default' => true, 'help' => 'Master switch for alert emails. In-app alerts are always kept.'],
+        'alerts.grouping_window_minutes' => ['group' => 'Alerts and email', 'label' => 'Alert grouping window (minutes)', 'type' => 'int', 'config' => 'seo.alerts.grouping_window_minutes', 'min' => 5, 'max' => 1440, 'help' => 'The same alert inside this window is counted once instead of sent again.'],
+        'mail.from_name' => ['group' => 'Alerts and email', 'label' => 'Email sender name', 'type' => 'string', 'config' => 'mail.from.name', 'max_length' => 120, 'help' => 'Shown as the sender of platform emails.'],
+        'mail.from_address' => ['group' => 'Alerts and email', 'label' => 'Email sender address', 'type' => 'email', 'config' => 'mail.from.address', 'help' => 'Must be a valid email address.'],
+        'ai.driver' => ['group' => 'AI provider', 'label' => 'AI driver', 'type' => 'enum', 'config' => 'seo.ai.driver', 'options' => ['fake', 'openai', 'anthropic'], 'help' => 'Which AI adapter is used. The API key stays in .env.'],
+        'ai.model' => ['group' => 'AI provider', 'label' => 'AI model', 'type' => 'string', 'config' => 'seo.ai.model', 'max_length' => 120, 'help' => 'Model name sent to the provider.'],
+        'ai.base_url' => ['group' => 'AI provider', 'label' => 'AI base URL', 'type' => 'https_url', 'config' => 'seo.ai.base_url', 'help' => 'Must be an https URL. Leave unset for the provider default.'],
+        'ai.daily_request_limit' => ['group' => 'AI provider', 'label' => 'AI requests per day', 'type' => 'int', 'config' => 'seo.ai.daily_request_limit', 'min' => 0, 'max' => 100000, 'help' => '0 switches AI requests off.'],
+    ],
+    // Shown in the settings screen as "managed in .env" (decision D3).
+    'admin_secret_keys' => ['ai.api_key' => 'AI API key (LLM_API_KEY)', 'mail.smtp_password' => 'SMTP password (MAIL_PASSWORD)'],
 
 ];

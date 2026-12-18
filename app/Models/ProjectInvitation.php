@@ -27,6 +27,9 @@ class ProjectInvitation extends Model
 
     protected $guarded = [];
 
+    /** The unhashed token, set only on the instance that has just issued it (never stored, never serialized). */
+    public ?string $plainToken = null;
+
     protected $hidden = ['token_hash'];
 
     protected function casts(): array

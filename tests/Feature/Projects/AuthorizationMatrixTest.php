@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesProjects;
 use Tests\Feature\Audit\AuditAuthorizationMatrixTest;
+use Tests\Feature\Competitors\CompetitorsHttpTest;
 use Tests\Feature\Crawler\CrawlAuthorizationMatrixTest;
+use Tests\Feature\Google\GoogleConnectionTest;
+use Tests\Feature\Keywords\KeywordsHttpTest;
 use Tests\Feature\OnPage\OnPageAuthorizationMatrixTest;
 use Tests\TestCase;
 
@@ -37,6 +40,13 @@ class AuthorizationMatrixTest extends TestCase
         'revoke' => ['DELETE', ['owner' => 302, 'seo_manager' => 403, 'editor' => 403, 'viewer' => 403, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'role' => ['PATCH', ['owner' => 302, 'seo_manager' => 403, 'editor' => 403, 'viewer' => 403, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'remove' => ['DELETE', ['owner' => 302, 'seo_manager' => 403, 'editor' => 403, 'viewer' => 403, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'google' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'keywords' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'competitors' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'recommendations' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'actions' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'seo-dashboard' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
+        'reports' => ['GET', ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
         'leave' => ['POST', ['owner' => 302, 'seo_manager' => 302, 'editor' => 302, 'viewer' => 302, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404]],
     ];
 
@@ -79,6 +89,13 @@ class AuthorizationMatrixTest extends TestCase
             'role' => ["$base/team/members/{$membership->id}", ['role' => 'editor']],
             'remove' => ["$base/team/members/{$membership->id}", []],
             'leave' => ["$base/leave", []],
+            'google' => ["$base/google", []],
+            'keywords' => ["$base/keywords", []],
+            'competitors' => ["$base/competitors", []],
+            'recommendations' => ["$base/recommendations", []],
+            'actions' => ["$base/actions", []],
+            'seo-dashboard' => ["$base/seo-dashboard", []],
+            'reports' => ["$base/reports", []],
         };
 
         $user = match ($actor) {
@@ -103,13 +120,20 @@ class AuthorizationMatrixTest extends TestCase
     public function test_matrix_covers_every_project_scoped_route(): void
     {
         $covered = ['projects.show', 'projects.edit', 'projects.update', 'projects.destroy', 'projects.team', 'projects.team.invite',
-            'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave'];
+            'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave',
+            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index', 'seo-dashboard.index', 'reports.index']; // Module 5 (page), 6, 7, 8, 9 and 12 (Modules 8, 9 and 12 are static previews with sample data)
         // Module 2 routes are covered by tests/Feature/Crawler/CrawlAuthorizationMatrixTest.php.
         $covered = array_merge($covered, CrawlAuthorizationMatrixTest::ROUTE_NAMES);
+        // Module 6: the JSON/CSV endpoints and the write routes are covered role by role in tests/Feature/Keywords/KeywordsHttpTest.php.
+        $covered = array_merge($covered, KeywordsHttpTest::ROUTE_NAMES);
+        // Module 7: the JSON/CSV endpoints and the write routes are covered role by role in tests/Feature/Competitors/CompetitorsHttpTest.php.
+        $covered = array_merge($covered, CompetitorsHttpTest::ROUTE_NAMES);
         // Module 3 routes are covered by tests/Feature/Audit/AuditAuthorizationMatrixTest.php.
         $covered = array_merge($covered, AuditAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 4 routes are covered by tests/Feature/OnPage/OnPageAuthorizationMatrixTest.php.
         $covered = array_merge($covered, OnPageAuthorizationMatrixTest::ROUTE_NAMES);
+        // Module 5 routes (besides google.index above) are covered by tests/Feature/Google/GoogleConnectionTest.php.
+        $covered = array_merge($covered, GoogleConnectionTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))

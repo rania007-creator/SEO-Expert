@@ -12,13 +12,14 @@ use App\Jobs\Crawler\RunCrawlJob;
 use App\Models\Crawl;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Access\PlanLimits;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /** Creates a crawl (taking the per-project lock) and queues it. The only way a crawl is started. */
 class CrawlStarter
 {
-    public function __construct(private SsrfGuard $guard, private AuditLogger $audit, private CrawlerService $crawler) {}
+    public function __construct(private SsrfGuard $guard, private AuditLogger $audit, private CrawlerService $crawler, private PlanLimits $limits) {}
 
     /**
      * @param  array{max_pages?: int|string|null, max_depth?: int|string|null, include_sitemap?: bool|null}  $options
@@ -28,6 +29,12 @@ class CrawlStarter
      */
     public function start(Project $project, ?User $user, array $options = [], CrawlTrigger $trigger = CrawlTrigger::Manual): Crawl
     {
+        if ($user?->is_super_admin) {
+            throw new CrawlNotAllowedException('Super Admin accounts cannot start crawls.');
+        }
+        if ($project->deactivated_at !== null) {
+            throw new CrawlNotAllowedException('This project was deactivated by a platform administrator.');
+        }
         if (! $project->isVerified()) {
             throw new CrawlNotAllowedException('The website is not verified. Verify ownership before crawling.');
         }
@@ -73,10 +80,13 @@ class CrawlStarter
         return $crawl;
     }
 
-    /** The most pages a crawl of this project may fetch (the plan limits of Extension E3 will lower it). */
+    /** The most pages a crawl of this project may fetch: the platform cap, lowered by the plan of the project's owner (Module A1). */
     public function pageCap(Project $project): int
     {
-        return (int) config('seo.crawler.max_pages');
+        $cap = (int) config('seo.crawler.max_pages');
+        $plan = $this->limits->pageCapFor($project);
+
+        return $plan === null ? $cap : max(1, min($cap, $plan));
     }
 
     /** A crawl whose worker died without ever calling failed() must not block the project forever. */

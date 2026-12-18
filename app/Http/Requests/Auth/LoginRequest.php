@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\LoginThrottleTracker;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,10 +46,28 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+            LoginThrottleTracker::remember((string) $this->string('email'), $this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
+        }
+
+        if (Auth::user()->approval_status !== 'approved') {
+            $pending = Auth::user()->approval_status === 'pending';
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages(['email' => $pending
+                ? 'Your registration is waiting for administrator approval. You can sign in once it is approved.'
+                : 'Your registration was not approved. Contact a platform administrator.']);
+        }
+
+        if (Auth::user()?->suspended_at !== null) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages(['email' => 'This account has been deactivated. Contact a platform administrator.']);
         }
 
         RateLimiter::clear($this->throttleKey());

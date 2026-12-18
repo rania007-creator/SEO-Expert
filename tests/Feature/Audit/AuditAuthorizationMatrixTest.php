@@ -16,7 +16,7 @@ class AuditAuthorizationMatrixTest extends TestCase
 {
     use BuildsAuditedProject, RefreshDatabase;
 
-    public const ROUTE_NAMES = ['audit.overview', 'audit.issues', 'audit.rule', 'audit.export', 'audit.status', 'audit.notifications.dismiss', 'audit.issues.ignore',
+    public const ROUTE_NAMES = ['audit.overview', 'audit.issues', 'audit.rule', 'audit.export', 'audit.export.pdf', 'audit.status', 'audit.notifications.dismiss', 'audit.issues.ignore',
         'audit.issues.reopen', 'audit.rule.bulk', 'audit.analyze', 'audit.settings', 'audit.settings.update'];
 
     private const READ = ['owner' => 200, 'seo_manager' => 200, 'editor' => 200, 'viewer' => 200, 'non_member' => 404, 'guest' => 302, 'super_admin' => 404];
@@ -33,6 +33,7 @@ class AuditAuthorizationMatrixTest extends TestCase
         'rule' => ['GET', self::READ],
         'export_csv' => ['GET', self::READ],
         'export_json' => ['GET', self::READ],
+        'export_pdf' => ['GET', self::READ],
         'status' => ['GET', self::READ],
         'dismiss' => ['POST', self::POST_READ],
         'ignore' => ['POST', self::MANAGE],
@@ -72,6 +73,7 @@ class AuditAuthorizationMatrixTest extends TestCase
             'rule' => ["$base/issues/type/HTTP_4XX?crawl={$crawl->id}", []],
             'export_csv' => ["$base/issues/export?crawl={$crawl->id}", []],
             'export_json' => ["$base/issues/export?crawl={$crawl->id}&format=json", []],
+            'export_pdf' => ["$base/issues/export/pdf?crawl={$crawl->id}", []],
             'status' => ["$base/crawls/{$crawl->id}/status", []],
             'dismiss' => ["$base/notifications/dismiss", []],
             'ignore' => ["$base/issues/{$issue->id}/ignore", ['reason' => 'accepted by the team']],
@@ -104,7 +106,7 @@ class AuditAuthorizationMatrixTest extends TestCase
     {
         $project = $this->createProject(verified: false);
 
-        foreach (['', '/issues', '/issues/type/HTTP_4XX', '/issues/export', '/settings'] as $path) {
+        foreach (['', '/issues', '/issues/type/HTTP_4XX', '/issues/export', '/issues/export/pdf', '/settings'] as $path) {
             $this->actingAs($project->owner)->get("/projects/{$project->id}/audit$path")->assertForbidden();
         }
     }

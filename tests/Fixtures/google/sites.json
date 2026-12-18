@@ -1,0 +1,9 @@
+{
+  "siteEntry": [
+    { "siteUrl": "sc-domain:example-shop.com", "permissionLevel": "siteOwner" },
+    { "siteUrl": "https://www.example-shop.com/", "permissionLevel": "siteFullUser" },
+    { "siteUrl": "https://other-brand.net/", "permissionLevel": "siteOwner" },
+    { "siteUrl": "sc-domain:old-shop.org", "permissionLevel": "siteUnverifiedUser" },
+    { "permissionLevel": "siteOwner" }
+  ]
+}
