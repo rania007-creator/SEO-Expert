@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 68%** (154 / 225 tasks) [#############.......]
+**Overall progress: 68%** (155 / 225 tasks) [#############.......]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | In progress | 91% [##################..] | 11/12 |
-| Module 8 — AI Recommendation and Content Assistant | In progress | 93% [##################..] | 14/15 |
+| Module 8 — AI Recommendation and Content Assistant | DONE | 100% [####################] | 15/15 |
 | Module 9 — SEO Action Center and Approval | DONE | 100% [####################] | 14/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-18 12:48 UTC_
+_Last recalculated: 2026-12-18 12:56 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -137,7 +137,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 ## Current focus
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); no real website execution (Module 10 adapters); browser QA done 2026-12-18. See `docs/module-reports/module-09.md`.
-- Module 8 — frontend (2026-12-13), backend (2026-12-18) and the remaining non-LLM functionality (2026-12-19: automatic run after a crawl, content modes, advice editing, evidence links, Create recommendation buttons, Action Center link) done. **Live AI is intentionally deferred and has never been run (no key).** M8.Q: browser QA with real input events done 2026-12-18 (see the report); M8.G: closed by the Git milestone. See `docs/module-reports/module-08.md`.
+- Module 8 — frontend (2026-12-13), backend (2026-12-18) and the remaining non-LLM functionality (2026-12-19: automatic run after a crawl, content modes, advice editing, evidence links, Create recommendation buttons, Action Center link) done. **Live AI is intentionally deferred and has never been run (no key).** M8.Q: browser QA with real input events done 2026-12-18 (see the report); M8.G done (tag module-08-complete). See `docs/module-reports/module-08.md`.
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
@@ -326,7 +326,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M8.T Tests written and all passing (unit, feature, authorization, security, edge cases)
 - [x] M8.Q Manual QA checklist executed and defects fixed (2026-12-18: real Chrome 159 driven with genuine mouse and keyboard events over the DevTools protocol, dev DB project 4 85/85 and scratch DB 30/30; no defect found; the Content assistant and Create recommendation flows were exercised with mouse clicks; it was driven by a script, not typed by a person)
 - [x] M8.D Docs updated (docs/module-reports/module-08.md, README)
-- [ ] M8.G composer check green; committed; merged to main; tag pushed
+- [x] M8.G composer check green; committed; merged to main; tag pushed (commit a15e421, merge beb81aa, tag module-08-complete)
 
 ## Module 9 — SEO Action Center and Approval
 - [x] M9.1 Migrations/models
