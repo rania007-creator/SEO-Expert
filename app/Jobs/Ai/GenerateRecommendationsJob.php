@@ -9,6 +9,7 @@ use App\Services\Ai\AiRun;
 use App\Services\Ai\IntentLabeler;
 use App\Services\Ai\InternalLinkSuggester;
 use App\Services\Ai\RecommendationService;
+use App\Services\Ai\RecommendationSubjects;
 use App\Support\Queues;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -31,7 +32,7 @@ class GenerateRecommendationsJob implements ShouldQueue
 
     public int $timeout = 1800;
 
-    public function __construct(public int $projectId, public ?int $userId = null, public ?string $onlyHash = null, public bool $replace = false)
+    public function __construct(public int $projectId, public ?int $userId = null, public ?string $onlyHash = null, public bool $replace = false, public ?array $source = null)
     {
         $this->onQueue(Queues::AI);
     }
@@ -53,29 +54,37 @@ class GenerateRecommendationsJob implements ShouldQueue
         return [(new WithoutOverlapping('ai-run-'.$this->projectId))->releaseAfter(10)->expireAfter(1900)];
     }
 
-    public function handle(RecommendationService $recommendations, InternalLinkSuggester $links, IntentLabeler $intents): void
+    public function handle(RecommendationService $recommendations, InternalLinkSuggester $links, IntentLabeler $intents, RecommendationSubjects $subjects): void
     {
         $project = Project::query()->find($this->projectId);
         if ($project === null) {
             return;
         }
+        // A single source record (a "Create recommendation" button): the same pipeline for exactly that subject, whatever its rank.
+        $only = $this->source !== null ? $subjects->forSource($project, (string) $this->source['kind'], (int) $this->source['id']) : null;
+        if ($this->source !== null && $only === null) {
+            AiRun::set($project->id, 'done', __('Nothing to recommend: the item is no longer open.'));
+
+            return;
+        }
+        $onlyHash = $only['hash'] ?? $this->onlyHash;
         $created = $ai = $fallback = $skipped = 0;
         $notice = null;
         // Chunks of `ai.max_groups_per_run` subjects, so one huge audit never runs as one giant request series; at most 25 chunks per run.
         for ($chunk = 1; $chunk <= 25; $chunk++) {
             AiRun::set($project->id, 'running', $chunk === 1 ? __('Generating recommendations…') : __(':n written so far…', ['n' => $created]), ['created' => $created, 'ai' => $ai, 'fallback' => $fallback]);
-            $r = $recommendations->run($project, $this->userId, $this->onlyHash, $this->replace);
+            $r = $recommendations->run($project, $this->userId, $onlyHash, $this->replace, $only);
             $created += $r['created'];
             $ai += $r['ai'];
             $fallback += $r['fallback'];
             $skipped = max($skipped, $r['skipped']);
             $notice ??= $r['notice'];
-            if ($this->onlyHash !== null || $r['remaining'] === 0 || $r['created'] === 0) {
+            if ($onlyHash !== null || $r['remaining'] === 0 || $r['created'] === 0) {
                 break;
             }
         }
         $linkCount = $intentCount = 0;
-        if ($this->onlyHash === null) {
+        if ($onlyHash === null) {
             AiRun::set($project->id, 'running', __('Looking for internal links and labelling search intent…'), ['created' => $created, 'ai' => $ai, 'fallback' => $fallback]);
             $linkCount = $links->run($project);
             $intentCount = $intents->run($project, $this->userId);

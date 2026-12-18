@@ -42,7 +42,7 @@
                     <div class="mt-3 flex flex-wrap gap-2">
                         <button type="button" class="btn-secondary" @click="oppOpen = oppOpen === o.id ? null : o.id" :aria-expanded="oppOpen === o.id"><span x-text="oppOpen === o.id ? @js(__('Hide evidence')) : @js(__('Show evidence'))"></span></button>
                         <button type="button" class="btn-secondary" @click="open(o.keyword_id)">{{ __('Open keyword') }}</button>
-                        <span class="flex items-center gap-2" x-show="canManage"><button type="button" class="btn-secondary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations are built by Module 8, which has not been built yet. This opportunity is stored with its evidence and score, ready for it.')))">{{ __('Create recommendation') }}</button><x-google.not-wired :what="__('Needs Module 8')" /></span>
+                        <span class="flex items-center gap-2" x-show="canManage"><button type="button" class="btn-secondary" x-show="!recOf(o)" :disabled="recBusy" @click="createRec(o)">{{ __('Create recommendation') }}</button><a class="btn-secondary" x-show="recOf(o)" :href="recOf(o) && recOf(o).url">{{ __('View recommendation') }}</a></span>
                     </div>
                     <div class="mt-3 space-y-2 rounded-xl border border-line bg-canvas p-4 text-sm" x-show="oppOpen === o.id" x-cloak>
                         <p class="text-ink"><span class="font-semibold">{{ __('Evidence') }}:</span> <span x-text="o.evidence"></span></p>

@@ -20,14 +20,16 @@ class RecommendationService
     /**
      * @param  string|null  $onlyHash  regenerate one subject
      * @param  bool  $replace  overwrite an existing recommendation of that subject (only with $onlyHash)
+     * @param  array<string, mixed>|null  $only  one prepared subject (from RecommendationSubjects::forSource) instead of the whole project
      * @return array{created: int, ai: int, fallback: int, skipped: int, remaining: int, notice: string|null}
      */
-    public function run(Project $project, ?int $userId = null, ?string $onlyHash = null, bool $replace = false): array
+    public function run(Project $project, ?int $userId = null, ?string $onlyHash = null, bool $replace = false, ?array $only = null): array
     {
         $existing = Recommendation::query()->where('project_id', $project->id)->pluck('id', 'subject_hash')->all();
         $todo = [];
         $skipped = 0;
-        foreach ($this->subjects->all($project) as $s) {
+        // `$only`: one prepared subject (a Keywords / Competitors "Create recommendation" button), written by this same pipeline.
+        foreach ($only !== null ? [$only] : $this->subjects->all($project) as $s) {
             if ($onlyHash !== null && $s['hash'] !== $onlyHash) {
                 continue;
             }
@@ -64,7 +66,7 @@ class RecommendationService
             ];
             if ($replace && $onlyHash !== null) {
                 $rec = Recommendation::query()->where('project_id', $project->id)->where('subject_hash', $s['hash'])->first();
-                $rec !== null ? $rec->update($row + ['status' => 'new']) : $rec = Recommendation::create($row);
+                $rec !== null ? $rec->update($row + ['status' => 'new', 'advice_original' => null, 'edited_by' => null, 'edited_at' => null]) : $rec = Recommendation::create($row);
             } else {
                 $rec = Recommendation::updateOrCreate(['project_id' => $project->id, 'subject_hash' => $s['hash']], $row);
             }

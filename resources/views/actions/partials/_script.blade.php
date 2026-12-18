@@ -40,7 +40,10 @@
             // Filtering, sorting and paging are done by the server (ActionQuery). The page only keeps the state, asks for the matching page and shows it.
             init() {
                 var self = this;
+                // A link from the AI Assistant (?open=ID) opens that action's drawer. Read it first: apply() rewrites the address bar.
+                var open = new URLSearchParams(window.location.search).get('open');
                 this.apply(this.data);
+                if (open && /^[0-9]{1,12}$/.test(open)) { this.openDetail(parseInt(open, 10)); }
                 this.$watch('viewKey', function () { self.viewChanged(); });
                 this.$watch('detailId', function (id) { var r = id ? self.pool[id] : null; if (r) { self.extra[id] = r; } });
             },

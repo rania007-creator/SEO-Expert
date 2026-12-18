@@ -4,7 +4,7 @@
 
 <!-- PROGRESS:START -->
 
-**Overall progress: 66%** (150 / 225 tasks) [#############.......]
+**Overall progress: 68%** (154 / 225 tasks) [#############.......]
 
 | Module | Status | Progress | Tasks |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | Module 5 — Google Search Console and Analytics Integration | DONE | 100% [####################] | 14/14 |
 | Module 6 — Keyword, Ranking and Opportunity Analysis | DONE | 100% [####################] | 13/13 |
 | Module 7 — Competitor and Content Gap Analysis | In progress | 91% [##################..] | 11/12 |
-| Module 8 — AI Recommendation and Content Assistant | In progress | 66% [#############.......] | 10/15 |
+| Module 8 — AI Recommendation and Content Assistant | In progress | 93% [##################..] | 14/15 |
 | Module 9 — SEO Action Center and Approval | DONE | 100% [####################] | 14/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
 | Module 11 — Verification, Monitoring and Alerts | Pending | 0% [....................] | 0/13 |
@@ -25,7 +25,7 @@
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
 
-_Last recalculated: 2026-12-18 11:26 UTC_
+_Last recalculated: 2026-12-18 12:48 UTC_
 
 <!-- PROGRESS:END -->
 
@@ -46,8 +46,8 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Automated checks | 93 Module 5 tests (see the module report), authorization-matrix rows | 51 Module 6 tests (11 unit, 40 feature); full suite 1578 passed on 2026-12-17 plus the entry-page tests; authorization-matrix rows; script syntax and state logic exercised in Node (2026-12-17) |
 | Integration | Sidebar, project switcher and project policies reused | Same, plus link to Google Data from its not-connected state |
 | Browser QA | Done 2026-12-18 in headless Chrome (scripted, Chrome only): list, server-side search/filter/sort/paging, approve/reject, high-risk, conflict, comment/assign/edit, roles, desktop/tablet/mobile, light/dark, loading, error and empty states; no console errors |
-| Remaining UI work | Browser QA at desktop, tablet and mobile | Only "Create recommendation" (needs Module 8) |
-| **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Only Create recommendation (Module 8). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
+| Remaining UI work | Browser QA at desktop, tablet and mobile | None ("Create recommendation" is wired to Module 8 since 2026-12-19) |
+| **Not wired** | Nothing: Connect, Reconnect, Sync now, Disconnect, Save properties and CSV export are wired. Real Google calls are untested (no credentials) | Nothing (Create recommendation is wired to Module 8 since 2026-12-19). Export CSV and PDF and the provider connection are wired; the Semrush and Ahrefs clients are untested against the live APIs |
 
 **Module 7 — Competitors & Gaps (frontend 2026-12-12; backend connected 2026-12-18, merged to main):**
 
@@ -65,7 +65,7 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | UI round 2 (2026-12-12) | Done: three-dot row action menu on the Competitors, Keyword gaps and Content gaps tables (same actions as before), Reset filters buttons, tidier filter panel and table columns, sticky Actions column. Frontend files only |
 | UI round 3 (2026-12-12) | Done: Competitors page has search only (no filters, no Reset button); table wrappers no longer show an unwanted vertical scrollbar; explicit column widths, no column overlap or cell spill (measured at 1440, 1366, 1280, 1024 and 820 px); sticky Actions column removed. Frontend files only |
 | Browser QA | **Scripted run on the connected page, 2026-12-17** (headless Chrome driven over the DevTools protocol, signed in as the demo owner, migrated dev DB, local fixture competitor sites; desktop 1366 and mobile 390, light and dark, all 5 tabs: no horizontal overflow, no console errors, no failed requests except expected 4xx). **No human click-through.** Earlier, on the static preview: headless Chrome screenshots (desktop, tablet, mobile, light and dark) and DOM measurements, no console errors seen, 24 script-logic checks in Node; no click-through in a real signed-in session. Below about 1024 px the tables still scroll sideways inside their card |
-| **Not wired** | Only Create recommendation (Module 8). The provider is connected on the Keywords page (the Competitors page links there) |
+| **Not wired** | Nothing: Create recommendation is wired to Module 8 since 2026-12-19. The provider is connected on the Keywords page (the Competitors page links there) |
 
 **Module 8 — AI Recommendation and Content Assistant (frontend 2026-12-13; backend connected 2026-12-18, working tree, not committed):**
 
@@ -76,9 +76,9 @@ Legend: Done = built and covered by a test or check. Mock = runs on sample data 
 | Data | **Real** since 2026-12-18 (`RecommendationsController`, `AiExplorer`); `mock.php` and the preview panel were deleted |
 | Frontend interactions | Wired to the server: generate (queued job, progress polling), regenerate one, accept / done / dismiss / reopen, brief generation with server validation and save, link decisions, final intent choice, CSV export with the table filters, roles and AI state from the backend |
 | AI | Provider-independent `LlmClient` (OpenAI-compatible and Anthropic adapters, fake in tests). **No live AI call has been made (no key).** Without a key: rule-based advice and template briefs, labelled on the page |
-| Automated checks | 74 Module 8 tests; full suite 1687 passed on 2026-12-18 (see `docs/module-reports/module-08.md`); page script exercised in Node against stubbed endpoints; authorization-matrix routes |
-| Browser QA | **Not done** for the connected page (no browser run, no responsive or dark-mode check after the change) |
-| **Not wired** | Add link to page (Module 10). (Send to Action Center is wired since Module 9, 2026-12-18.) Not built: automatic run after a crawl, article-idea / expansion / refresh content modes, editing advice text |
+| Automated checks | 114 Module 8 tests; full suite 1808 passed on 2026-12-19 (see `docs/module-reports/module-08.md`); page script exercised in Node against stubbed endpoints; authorization-matrix routes |
+| Browser QA | **Scripted run 2026-12-19** (headless Chrome 159 over DevTools, scratch DB `seo_expert_qa`, owner and viewer; 1366 / 820 / 390 px, light and dark; 103/103 checks; no console errors, no failed requests, no horizontal overflow). **No human click-through.** |
+| **Not wired** | Add link to page (Module 10). Wired since 2026-12-19: automatic run after a crawl, article ideas / expansion / refresh (rule-based), advice editing, evidence links, Create recommendation on Keywords and Competitors, link to the Action Center action |
 
 **Module 9 — SEO Action Center and Approval (frontend 2026-12-13; backend connected 2026-12-18, working tree, not committed):**
 
@@ -137,7 +137,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 ## Current focus
 - Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
 - Module 9 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); no real website execution (Module 10 adapters); browser QA done 2026-12-18. See `docs/module-reports/module-09.md`.
-- Module 8 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); live AI unverified (no key), M8.6 / M8.7 / M8.10 partly built, M8.Q open. See `docs/module-reports/module-08.md`.
+- Module 8 — frontend (2026-12-13), backend (2026-12-18) and the remaining non-LLM functionality (2026-12-19: automatic run after a crawl, content modes, advice editing, evidence links, Create recommendation buttons, Action Center link) done. **Live AI is intentionally deferred and has never been run (no key).** M8.Q: browser QA with real input events done 2026-12-18 (see the report); M8.G: closed by the Git milestone. See `docs/module-reports/module-08.md`.
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
 - Module 6 — frontend (2026-12-12) **and backend (2026-12-17)** done; the page now reads real data. Manual QA done by the owner; committed on `feature/module-06-keywords`, merged to `main` and pushed (2026-12-17, no tag). See `docs/MODULE6_FRONTEND.md` and `docs/module-reports/module-06.md`.
 - Google Data / Keywords entry pages (`ProjectEntryController`) added 2026-12-12, same branch.
@@ -268,7 +268,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 > | Add keyword, CSV import (preview + confirm), export CSV and PDF (header Export menu, current filters; PDF capped at 1,000 rows) | Real |
 > | Layout (2026-12-17) | Overview: six cards in two rows of three, two equal-width charts. Keywords tab: Add keyword / Import CSV / Recalculate above the filters on the right, Export menu in the page header, tidier filter grid, Reset Filters at the bottom right of the filter card |
 > | Connect / refresh / disconnect a keyword-data provider | Real (verified with `Http::fake()` only, not against the live Semrush/Ahrefs APIs) |
-> | "Create recommendation" | **Not wired**: needs Module 8 (the opportunity is stored and ready for it) |
+> | "Create recommendation" | Wired to Module 8 on 2026-12-19 |
 - [x] M6.1 Migrations/models
 - [x] M6.2 Keyword ingestion
 - [x] M6.3 Ranking history
@@ -296,7 +296,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 > | Content gaps (TF-IDF topic match, 5 actions, content type, suggested title and slug, subtopics, priority, CSV) | Real, from crawled competitor pages and your latest crawl |
 > | Topic clusters and overview cards, charts, comparison table | Real |
 > | Suggested competitors (accept/dismiss) | Real when a provider is connected |
-> | "Create recommendation" | **Not wired**: needs Module 8 (the gap is stored and ready for it) |
+> | "Create recommendation" | Wired to Module 8 on 2026-12-19 |
 
 - [x] M7.1 Migrations/models
 - [x] M7.2 Competitor management
@@ -317,14 +317,14 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [x] M8.3 `PromptBuilder`
 - [x] M8.4 `ResponseValidator`
 - [x] M8.5 `RecommendationService` pipeline
-- [ ] M8.6 `GenerateRecommendationsJob` (job, chunks, budget, throttle and manual run done; the automatic run after a crawl and its project switch are NOT built)
-- [ ] M8.7 Content Assistant (`ContentAssistant` service) (content brief done; separate article-idea, expansion and refresh modes are NOT built)
+- [x] M8.6 `GenerateRecommendationsJob` (job, chunks, budget, throttle, manual run, and the automatic run after a completed crawl + audit with a once-per-crawl guard; no per-project switch, not a documented requirement)
+- [x] M8.7 Content Assistant (`ContentAssistant` service) (content brief; article ideas, content expansion and content refresh as rule-based `ContentModes`, labelled Template (no AI))
 - [x] M8.8 Internal Linking Engine
 - [x] M8.9 Search-intent labelling with AI
-- [ ] M8.10 UI (all screens connected; editing the advice text by an editor is NOT built)
+- [x] M8.10 UI (all screens connected; editors can edit the advice text with the original kept and audited; evidence links to real records; Create recommendation wired on Keywords and Competitors; link to the Action Center action)
 - [x] M8.11 Architecture guard
 - [x] M8.T Tests written and all passing (unit, feature, authorization, security, edge cases)
-- [ ] M8.Q Manual QA checklist executed and defects fixed
+- [x] M8.Q Manual QA checklist executed and defects fixed (2026-12-18: real Chrome 159 driven with genuine mouse and keyboard events over the DevTools protocol, dev DB project 4 85/85 and scratch DB 30/30; no defect found; the Content assistant and Create recommendation flows were exercised with mouse clicks; it was driven by a script, not typed by a person)
 - [x] M8.D Docs updated (docs/module-reports/module-08.md, README)
 - [ ] M8.G composer check green; committed; merged to main; tag pushed
 

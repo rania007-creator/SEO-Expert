@@ -25,3 +25,8 @@ Tabs; recommendation search, filters, sorting, pagination, detail drawer, accept
 
 ## Not wired (needs backend)
 Generate recommendations, Export CSV, Save brief, Send to Action Center (Module 9), Add link to page (Module 10). The assistant's output is a fixed template, not AI. The confidence, relevance and priority figures, evidence lines and every recommendation are made-up examples; real prompt building, response validation, template fallback, intent labelling and usage accounting are not implemented.
+
+## Additions of 2026-12-19 (data shape and UI)
+- `recommendations[]` rows also carry: `advice` (the editable advice text), `edited`, `edited_at`, `original` (`{recommendation, steps}` kept at the first edit), `evidence_items` (`[{text, href|null}]`, `href` only for a real stored record), `sources` (`[{label, href}]`) and `action` (`{id, status, href}` or null; the link opens the Action Center drawer through `?open=`).
+- `assistant.modes` = `brief | article_ideas | expansion | refresh`. A non-brief result is `{id, status, mode, mode_label, source: 'template', keyword, url, items: [{title, text, why, ref}], based_on, insufficient, message}`; `items[].title` and `.text` are editable (PATCH `content/{id}` with `items`).
+- New endpoints: `PATCH recommendations/{id}/advice` (`{recommendation, steps}` or `{restore: true}`), `POST recommendations/from-source` (`{kind, id}`), `POST recommendations/content` with `mode`. Keywords and Competitors pages call `from-source` from their "Create recommendation" buttons.

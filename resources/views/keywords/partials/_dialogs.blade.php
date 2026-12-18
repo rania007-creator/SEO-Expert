@@ -48,7 +48,7 @@
                     <p class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Best opportunity') }}</p>
                     <template x-if="topOpp(selected)"><div class="mt-1 space-y-1"><p><span class="badge" :class="'badge-' + typeTone[topOpp(selected).type]" x-text="label(topOpp(selected).type)"></span> <span class="ml-1 font-semibold tabular-nums" x-text="'{{ __('Score') }} ' + topOpp(selected).score + ' · +' + nf(topOpp(selected).gain) + ' {{ __('clicks') }}'"></span></p>
                         <p class="text-muted" x-text="topOpp(selected).evidence"></p>
-                        <span class="flex items-center gap-2 pt-1" x-show="canManage"><button type="button" class="btn-secondary" @click="notWired(@js(__('Create recommendation')), @js(__('Recommendations are built by Module 8, which has not been built yet. This opportunity is stored with its evidence and score, ready for it.')))">{{ __('Create recommendation') }}</button><x-google.not-wired :what="__('Needs Module 8')" /></span></div></template>
+                        <span class="flex items-center gap-2 pt-1" x-show="canManage"><button type="button" class="btn-secondary" x-show="!recOf(topOpp(selected))" :disabled="recBusy" @click="createRec(topOpp(selected))">{{ __('Create recommendation') }}</button><a class="btn-secondary" x-show="recOf(topOpp(selected))" :href="recOf(topOpp(selected)) && recOf(topOpp(selected)).url">{{ __('View recommendation') }}</a></span></div></template>
                 </div>
 
                 <div>

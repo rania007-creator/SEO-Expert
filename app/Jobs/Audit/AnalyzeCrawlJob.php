@@ -7,6 +7,7 @@ namespace App\Jobs\Audit;
 use App\Enums\AnalysisStatus;
 use App\Enums\CrawlStatus;
 use App\Models\Crawl;
+use App\Services\Ai\AutoRecommendations;
 use App\Services\Audit\AuditRunner;
 use App\Support\Queues;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -44,7 +45,7 @@ class AnalyzeCrawlJob implements ShouldBeUnique, ShouldQueue
         return [30, 120];
     }
 
-    public function handle(AuditRunner $runner): void
+    public function handle(AuditRunner $runner, ?AutoRecommendations $recommendations = null): void
     {
         $crawl = Crawl::find($this->crawlId);
         if ($crawl === null || $crawl->status !== CrawlStatus::Completed) {
@@ -52,6 +53,8 @@ class AnalyzeCrawlJob implements ShouldBeUnique, ShouldQueue
         }
 
         $runner->run($crawl);
+        // Module 8: queue the recommendation run on its own queue; nothing is awaited and a problem here never fails the audit.
+        $recommendations?->afterAnalysis($crawl);   // injected by the queue worker
     }
 
     public function failed(?Throwable $exception): void

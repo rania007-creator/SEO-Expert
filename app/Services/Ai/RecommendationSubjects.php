@@ -103,13 +103,31 @@ final class RecommendationSubjects
         return $e <= 1 ? 'low' : ($e === 2 ? 'medium' : 'high');
     }
 
+    /**
+     * The subject of ONE source record (the "Create recommendation" buttons of Modules 6 and 7), whatever its rank: same builder, no top-N cut.
+     * Null when the record is not open (a dismissed or planned item produces nothing).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function forSource(Project $project, string $kind, int $id): ?array
+    {
+        $rows = match ($kind) {
+            'opportunity' => $this->opportunities($project, $id),
+            'keyword_gap' => $this->keywordGaps($project, $id),
+            'content_gap' => $this->contentGaps($project, $id),
+            default => [],
+        };
+
+        return $rows[0] ?? null;
+    }
+
     /** @return list<array<string, mixed>> */
-    private function opportunities(Project $project): array
+    private function opportunities(Project $project, ?int $only = null): array
     {
         $labels = ['quick_win' => 'Move up a page-two keyword', 'low_ctr' => 'Improve a low click-through rate', 'declining' => 'Stop a ranking decline', 'rising' => 'Support a rising keyword', 'cannibalization' => 'Fix pages competing for one keyword'];
         $effort = ['quick_win' => 'low', 'low_ctr' => 'low', 'rising' => 'low', 'declining' => 'medium', 'cannibalization' => 'medium'];
         $out = [];
-        foreach (Opportunity::query()->where('project_id', $project->id)->where('status', 'open')->orderByDesc('score')->limit(30)->get() as $o) {
+        foreach (Opportunity::query()->where('project_id', $project->id)->where('status', 'open')->when($only !== null, fn ($q) => $q->whereKey($only))->orderByDesc('score')->limit($only !== null ? 1 : 30)->get() as $o) {
             $m = (array) $o->metrics;
             $scalars = [];
             foreach ($m as $k => $v) {
@@ -138,10 +156,10 @@ final class RecommendationSubjects
     }
 
     /** @return list<array<string, mixed>> */
-    private function keywordGaps(Project $project): array
+    private function keywordGaps(Project $project, ?int $only = null): array
     {
         $out = [];
-        foreach (KeywordGap::query()->where('project_id', $project->id)->where('status', 'open')->orderByDesc('score')->limit(15)->get() as $g) {
+        foreach (KeywordGap::query()->where('project_id', $project->id)->where('status', 'open')->when($only !== null, fn ($q) => $q->whereKey($only))->orderByDesc('score')->limit($only !== null ? 1 : 15)->get() as $g) {
             $n = count((array) $g->competitors);
             $ours = $g->our_position !== null ? 'you rank at position '.round((float) $g->our_position, 1) : 'you do not rank';
             $out[] = [
@@ -163,10 +181,10 @@ final class RecommendationSubjects
     }
 
     /** @return list<array<string, mixed>> */
-    private function contentGaps(Project $project): array
+    private function contentGaps(Project $project, ?int $only = null): array
     {
         $out = [];
-        foreach (ContentGap::query()->where('project_id', $project->id)->where('status', 'open')->orderByDesc('score')->limit(15)->get() as $g) {
+        foreach (ContentGap::query()->where('project_id', $project->id)->where('status', 'open')->when($only !== null, fn ($q) => $q->whereKey($only))->orderByDesc('score')->limit($only !== null ? 1 : 15)->get() as $g) {
             $n = count((array) $g->competitor_ids);
             $missing = array_slice((array) $g->missing, 0, 8);
             $act = ['create_new' => 'Create a page about', 'improve_existing' => 'Improve your page on', 'expand_subtopics' => 'Cover more subtopics of', 'refresh' => 'Refresh your content on', 'supporting' => 'Add supporting content for'][$g->action] ?? 'Cover';

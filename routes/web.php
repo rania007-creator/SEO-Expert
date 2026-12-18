@@ -129,6 +129,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/data', [RecommendationsController::class, 'data'])->name('recommendations.data');
             Route::get('/export', [RecommendationsController::class, 'export'])->middleware('throttle:ai')->name('recommendations.export');
             Route::post('/generate', [RecommendationsController::class, 'generate'])->middleware('throttle:ai')->name('recommendations.generate');
+            Route::post('/from-source', [RecommendationsController::class, 'fromSource'])->middleware('throttle:ai')->name('recommendations.from-source');
+            Route::patch('/{recommendation}/advice', [RecommendationsController::class, 'editAdvice'])->whereNumber('recommendation')->name('recommendations.advice');
             Route::post('/content', [RecommendationsController::class, 'content'])->middleware('throttle:ai')->name('recommendations.content');
             Route::patch('/content/{suggestion}', [RecommendationsController::class, 'updateContent'])->whereNumber('suggestion')->name('recommendations.content.update');
             Route::patch('/links/{link}', [RecommendationsController::class, 'updateLink'])->whereNumber('link')->name('recommendations.links.update');

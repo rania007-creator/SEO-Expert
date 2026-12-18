@@ -32,7 +32,7 @@ class RecommendationsHttpTest extends TestCase
 
     /** Every Module 8 project route besides the page itself (the authorization matrix test requires each one to be covered). */
     public const ROUTE_NAMES = ['recommendations.data', 'recommendations.export', 'recommendations.generate', 'recommendations.content', 'recommendations.content.update',
-        'recommendations.links.update', 'recommendations.intents.update', 'recommendations.regenerate', 'recommendations.update'];
+        'recommendations.links.update', 'recommendations.intents.update', 'recommendations.regenerate', 'recommendations.update', 'recommendations.from-source', 'recommendations.advice'];
 
     private function url(Project $p, string $path = ''): string
     {

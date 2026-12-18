@@ -6,7 +6,7 @@
     window.aiModule = function (data, urls) {
         var cmp = function (a, b) { return typeof a === 'string' ? a.localeCompare(b) : a - b; };
         var rank = { high: 3, medium: 2, low: 1 };
-        var blankForm = function () { return { keyword: '', url: '', type: 'blog_post', tone: 'clear', length: 'medium' }; };
+        var blankForm = function () { return { mode: 'brief', topic: '', keyword: '', url: '', type: 'blog_post', tone: 'clear', length: 'medium' }; };
         var csrf = function () { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.content : ''; };
 
         return {
@@ -17,7 +17,9 @@
             q: '', fCat: '', fPrio: '', fStatus: 'active', fSource: '', sort: { key: 'priority', dir: 'desc' }, rPage: 1, per: 10,
             recId: null, linkQ: '', linkStatus: 'active', intentFilter: 'all',
             // Content assistant
-            form: blankForm(), formErrors: {}, busy: false, result: null,
+            form: blankForm(), formErrors: {}, itemErrors: {}, busy: false, result: null,
+            // Advice editing (drawer): `adviceEdit` is null or { id, text, steps, error }
+            adviceEdit: null,
 
             // --- Helpers ---
             nf(n) { return new Intl.NumberFormat('en').format(n); },
@@ -111,8 +113,18 @@
             // Module 9: turns the recommendation into an Action Center action (idempotent: sending it twice gives the same action).
             sendToActions(r) {
                 var self = this; this.pending = true; this.menu.open = false;
-                this.call('POST', this.urls.actions + '/from-recommendation/' + r.id).then(function (j) { self.say(j.message + ' ' + @js(__('Open the Action Center to review it.'))); }, function (e) { self.say(e.message); }).then(function () { self.pending = false; });
+                this.call('POST', this.urls.actions + '/from-recommendation/' + r.id).then(function (j) { self.say(j.message + ' ' + @js(__('Open the Action Center to review it.'))); return self.call('GET', self.urls.data).then(function (page) { self.apply(page); }); }, function (e) { self.say(e.message); }).then(function () { self.pending = false; });
             },
+            startAdviceEdit(r) { this.adviceEdit = { id: r.id, text: r.advice || '', steps: (r.steps || []).join('\n'), error: '' }; },
+            saveAdvice() {
+                var self = this, a = this.adviceEdit; if (!a) { return; }
+                var steps = a.steps.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+                if (a.text.trim().length < 10) { a.error = @js(__('Write at least 10 characters.')); return; }
+                if (steps.length > 8) { a.error = @js(__('Use at most 8 steps.')); return; }
+                this.pending = true;
+                this.call('PATCH', this.urls.recs + '/' + a.id + '/advice', { recommendation: a.text.trim(), steps: steps }).then(function (page) { self.apply(page); self.adviceEdit = null; self.say(@js(__('Advice saved. The original text is kept.'))); }, function (e) { a.error = e.message; }).then(function () { self.pending = false; });
+            },
+            restoreAdvice(r) { var self = this; this.send('PATCH', this.urls.recs + '/' + r.id + '/advice', { restore: true }, @js(__('The original advice was restored.'))).then(function () { self.adviceEdit = null; }, function () {}); },
             regenerate(r) { this.menu.open = false; this.recId = null; this.startRun(this.urls.recs + '/' + r.id + '/regenerate'); },
             generateRecs() { this.startRun(this.urls.generate); },
             // Starts the background run, then polls the page data until the server reports that it finished.
@@ -171,8 +183,16 @@
 
             // --- Content assistant (the server writes the brief: AI when available, otherwise a rule-based template built from your own data) ---
             useExample(k) { this.form.keyword = k; this.formErrors = {}; },
+            get isBrief() { return this.form.mode === 'brief'; },
+            setMode(m) { this.form.mode = m; this.formErrors = {}; this.result = null; },
             validateForm() {
-                var e = {}, k = this.form.keyword.trim(), u = this.form.url.trim();
+                var e = {}, k = this.form.keyword.trim(), u = this.form.url.trim(), m = this.form.mode;
+                if (m !== 'brief') {
+                    if (m === 'article_ideas' && this.form.topic.trim().length > 80) { e.topic = @js(__('Use at most 80 characters.')); }
+                    if (m !== 'article_ideas' && !u) { e.url = @js(__('Enter the address of the page (for example /guides/trail-shoes).')); }
+                    else if (u && !/^(\/[^\s]*|https?:\/\/[^\s]+)$/i.test(u)) { e.url = @js(__('Enter a path such as /guides/trail-shoes or a full web address.')); }
+                    this.formErrors = e; return Object.keys(e).length === 0;
+                }
                 if (!k) { e.keyword = @js(__('Enter the keyword or topic the content is about.')); }
                 else if (k.length < 3) { e.keyword = @js(__('Use at least 3 characters.')); }
                 else if (k.length > 80) { e.keyword = @js(__('Use at most 80 characters.')); }
@@ -183,9 +203,10 @@
                 if (!this.canGenerate) { this.say(this.genBlockedReason); return; }
                 if (!this.validateForm() || this.busy) { return; }
                 var self = this; this.busy = true; this.result = null;
-                this.call('POST', this.urls.content, this.form).then(function (res) {
+                var body = this.isBrief ? Object.assign({}, this.form) : { mode: this.form.mode, topic: this.form.topic.trim(), url: this.form.url.trim() };
+                this.call('POST', this.urls.content, body).then(function (res) {
                     self.result = res.brief; self.used = res.used; self.history = res.history; self.busy = false;
-                    self.say(res.brief.notice ? res.brief.notice : (res.brief.source === 'ai' ? @js(__('Brief written by the AI. Review it before you use it.')) : @js(__('Brief built from your own data.'))));
+                    self.say(res.brief.insufficient ? res.brief.message : res.brief.notice ? res.brief.notice : (res.brief.source === 'ai' ? @js(__('Brief written by the AI. Review it before you use it.')) : @js(__('Built from your own data (template, no AI).'))));
                 }).catch(function (e) {
                     self.busy = false;
                     if (e.status === 422 && e.body && e.body.errors) { var f = {}; Object.keys(e.body.errors).forEach(function (k) { f[k] = e.body.errors[k][0]; }); self.formErrors = f; } else { self.say(e.message); }
@@ -193,11 +214,16 @@
             },
             saveBrief() {
                 var self = this, r = this.result; if (!r || !r.id) { return; }
-                this.call('PATCH', this.urls.content + '/' + r.id, { status: 'accepted' }).then(function (res) { r.status = 'accepted'; self.history = res.history; self.say(@js(__('Brief saved to this project.'))); }).catch(function (e) { self.say(e.message); });
+                var body = { status: 'accepted' };
+                if (r.items) { body.items = r.items.map(function (i) { return { title: i.title, text: i.text || '' }; }); }
+                this.call('PATCH', this.urls.content + '/' + r.id, body).then(function (res) { r.status = 'accepted'; self.history = res.history; self.itemErrors = {}; self.say(@js(__('Saved to this project.'))); }).catch(function (e) {
+                    if (e.status === 422 && e.body && e.body.errors) { var f = {}; Object.keys(e.body.errors).forEach(function (k) { f[k] = e.body.errors[k][0]; }); self.itemErrors = f; }
+                    self.say(e.message);
+                });
             },
-            resultText(r) { return @js(__('Title')) + ': ' + r.title + '\n' + @js(__('Meta description')) + ': ' + r.meta + '\nH1: ' + r.h1 + '\n\n' + r.outline.map(function (o) { return '## ' + o.h2 + '\n' + o.points.map(function (p) { return '- ' + p; }).join('\n'); }).join('\n\n') + '\n\n' + @js(__('FAQ')) + '\n' + r.faqs.map(function (q) { return '- ' + q; }).join('\n'); },
+            resultText(r) { if (r.items) { return r.mode_label + (r.keyword ? ': ' + r.keyword : '') + '\n\n' + r.items.map(function (i, n) { return (n + 1) + '. ' + i.title + (i.text ? '\n   ' + i.text : ''); }).join('\n'); } return @js(__('Title')) + ': ' + r.title + '\n' + @js(__('Meta description')) + ': ' + r.meta + '\nH1: ' + r.h1 + '\n\n' + r.outline.map(function (o) { return '## ' + o.h2 + '\n' + o.points.map(function (p) { return '- ' + p; }).join('\n'); }).join('\n\n') + '\n\n' + @js(__('FAQ')) + '\n' + r.faqs.map(function (q) { return '- ' + q; }).join('\n'); },
             copyResult() { this.copy(this.resultText(this.result), @js(__('Brief copied.'))); },
-            clearResult() { this.result = null; this.form = blankForm(); this.formErrors = {}; },
+            clearResult() { var m = this.form.mode; this.result = null; this.form = blankForm(); this.form.mode = m; this.itemErrors = {}; this.formErrors = {}; },
             copy(text, msg) {
                 var self = this, done = function () { self.say(msg); }, fail = function () { self.say(@js(__('Copy is not available in this browser. Select the text and copy it by hand.'))); };
                 if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); } else { fail(); }
