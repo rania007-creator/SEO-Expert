@@ -28,6 +28,11 @@ class ActionStaleness
             return null;   // unreachable page, error status or unreadable value: not proof of change
         }
 
+        // The page already shows the approved value (e.g. a write whose answer was lost): not stale; the executor then writes nothing.
+        if ($this->norm((string) $r['value']) === $this->norm((string) $action->effectiveValue())) {
+            return false;
+        }
+
         return $this->norm((string) $r['value']) !== $this->norm((string) $action->current_value);
     }
 

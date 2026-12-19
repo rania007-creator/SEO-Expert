@@ -73,7 +73,7 @@ class ActionExplorer
         return [
             'meta' => [
                 'approval_required' => true, 'max_schedule_days' => (int) config('seo.actions.max_schedule_days', 90), 'max_attempts' => (int) config('seo.actions.max_attempts', 3),
-                'integration' => ! ($this->executor instanceof PendingIntegrationExecutor), 'can_edit' => $can('edit'), 'can_decide' => $can('approve'),
+                'integration' => $this->executor instanceof \App\Services\Execution\Contracts\KnowsConnection ? $this->executor->connectedFor($project) : ! ($this->executor instanceof PendingIntegrationExecutor), 'can_edit' => $can('edit'), 'can_decide' => $can('approve'),
                 'total' => (int) $counts->sum(), 'counts' => $counts->all(), 'board_counts' => $boardCounts->all(), 'high_risk_waiting' => $highWaiting,
                 'pagination' => ['page' => $f['page'], 'per_page' => $f['per'], 'total' => $total, 'last_page' => $last, 'from' => $from, 'to' => $total === 0 ? 0 : min($total, $f['page'] * $f['per']), 'per_page_options' => ActionQuery::PER_PAGE],
                 'query' => $f, 'board_limit' => self::BOARD_LIMIT, 'user_id' => $user?->id, 'user_name' => (string) $user?->name,

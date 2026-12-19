@@ -140,6 +140,8 @@ class AuthorizationMatrixTest extends TestCase
         $covered = array_merge($covered, OnPageAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 5 routes (besides google.index above) are covered by tests/Feature/Google/GoogleConnectionTest.php.
         $covered = array_merge($covered, GoogleConnectionTest::ROUTE_NAMES);
+        // Module 10 routes are covered role by role in tests/Feature/Execution/WebsiteHttpTest.php.
+        $covered = array_merge($covered, \Tests\Feature\Execution\WebsiteHttpTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))

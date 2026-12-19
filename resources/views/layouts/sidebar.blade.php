@@ -47,6 +47,8 @@
             $items[] = $googleTarget
                 ? ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => 'actions.index', 'params' => ['project' => $googleTarget->id], 'active' => 'actions.*']
                 : ['label' => 'Action Center', 'icon' => 'check-circle', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'actions.overview', 'active' => 'actions.*'];
+            // Module 10 (Website): the website connection and the changes applied to it; same target rules as Google Data.
+            $items[] = $googleTarget ? ['label' => 'Website', 'icon' => 'globe', 'route' => 'website.index', 'params' => ['project' => $googleTarget->id], 'active' => 'website.*'] : ['label' => 'Website', 'icon' => 'globe', 'route' => auth()->user()->is_super_admin ? 'projects.index' : 'website.overview', 'active' => 'website.*'];
             // Module 12 (SEO Dashboard and Reports, static preview): same target rules as Google Data.
             $items[] = $googleTarget
                 ? ['label' => 'SEO Dashboard', 'icon' => 'home', 'route' => 'seo-dashboard.index', 'params' => ['project' => $googleTarget->id], 'active' => 'seo-dashboard.*']
@@ -72,6 +74,7 @@
         @php
             $sectionOf = ['Dashboard' => 'Dashboard', 'Projects' => 'Workspace', 'Team' => 'Workspace',
                 'Crawl & Audit' => 'SEO tools', 'Google Data' => 'SEO tools', 'Keywords' => 'SEO tools', 'Competitors & Gaps' => 'SEO tools', 'AI Assistant' => 'SEO tools', 'Action Center' => 'SEO tools', 'SEO Dashboard' => 'SEO tools', 'Reports' => 'SEO tools'];
+            $sectionOf['Website'] = 'SEO tools';   // Module 10
             $groups = ['Dashboard' => [], 'Workspace' => [], 'SEO tools' => [], 'Administration' => []];
             foreach ($items as $item) {
                 $item['is_active'] = request()->routeIs($item['active']) && ! request()->routeIs($item['except'] ?? []);
