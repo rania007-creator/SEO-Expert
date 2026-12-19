@@ -16,6 +16,7 @@ use Tests\Feature\Actions\ActionCenterHttpTest;
 use Tests\Feature\Audit\AuditAuthorizationMatrixTest;
 use Tests\Feature\Competitors\CompetitorsHttpTest;
 use Tests\Feature\Crawler\CrawlAuthorizationMatrixTest;
+use Tests\Feature\Execution\WebsiteHttpTest;
 use Tests\Feature\Google\GoogleConnectionTest;
 use Tests\Feature\Keywords\KeywordsHttpTest;
 use Tests\Feature\OnPage\OnPageAuthorizationMatrixTest;
@@ -141,7 +142,7 @@ class AuthorizationMatrixTest extends TestCase
         // Module 5 routes (besides google.index above) are covered by tests/Feature/Google/GoogleConnectionTest.php.
         $covered = array_merge($covered, GoogleConnectionTest::ROUTE_NAMES);
         // Module 10 routes are covered role by role in tests/Feature/Execution/WebsiteHttpTest.php.
-        $covered = array_merge($covered, \Tests\Feature\Execution\WebsiteHttpTest::ROUTE_NAMES);
+        $covered = array_merge($covered, WebsiteHttpTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))

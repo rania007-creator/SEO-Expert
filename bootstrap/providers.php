@@ -1,8 +1,9 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\WebsiteExecutionServiceProvider;
 
 return [
     AppServiceProvider::class,
-    App\Providers\WebsiteExecutionServiceProvider::class,
+    WebsiteExecutionServiceProvider::class,
 ];
