@@ -24,6 +24,14 @@
                                 @if ($openPlatformAlerts > 0)<span class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">{{ $openPlatformAlerts }}</span>@endif
                             </a>
                         @endif
+                        @unless (Auth::user()->is_super_admin)
+                            {{-- Module 11: the user's own notifications (alerts and action notices). --}}
+                            @php($unreadNotes = Auth::user()->unreadNotifications()->count())
+                            <a href="{{ route('notifications.index') }}" class="relative rounded-lg p-2 text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-action" aria-label="{{ __('Notifications: :n unread', ['n' => $unreadNotes]) }}">
+                                <x-icon name="bell" class="h-6 w-6" />
+                                @if ($unreadNotes > 0)<span class="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">{{ $unreadNotes > 99 ? '99+' : $unreadNotes }}</span>@endif
+                            </a>
+                        @endunless
                         <x-theme-toggle />
                         <x-dropdown align="right" width="56">
                             <x-slot name="trigger">

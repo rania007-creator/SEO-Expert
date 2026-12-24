@@ -52,6 +52,10 @@
                 <x-crawls.panel tone="info" icon="bell" :title="__('Execution note')" x-show="sel1.execution_message && sel1.status !== 'completed'"><p class="text-ink" x-text="sel1.execution_message"></p></x-crawls.panel>
                 <x-crawls.panel tone="success" icon="check-circle" :title="__('Applied and verified')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'verified'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
                 <x-crawls.panel tone="warning" icon="exclamation" :title="__('Applied, but not verified')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'inconclusive'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
+                {{-- Module 11: verification over time --}}
+                <x-crawls.panel tone="info" icon="bell" :title="__('Waiting for proof on the live page')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'pending'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
+                <x-crawls.panel tone="danger" icon="exclamation" :title="__('Change not visible on the website')" x-show="sel1.status === 'completed' && sel1.verification && sel1.verification.status === 'failed'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p><p class="mt-1 text-xs text-muted">{{ __('Clear the website or CDN cache, then use "Re-check now". If the change should not stay, roll it back.') }}</p></x-crawls.panel>
+                <x-crawls.panel tone="danger" icon="exclamation" :title="__('The change was undone on the website')" x-show="sel1.status === 'completed' && !sel1.rolled_back_at && sel1.verification && sel1.verification.status === 'reverted'"><p class="text-ink" x-text="sel1.verification && sel1.verification.note"></p></x-crawls.panel>
                 <x-crawls.panel tone="neutral" icon="minus-circle" :title="__('Rejected')" x-show="sel1.status === 'rejected'"><p class="text-ink" x-text="sel1.reject_reason"></p></x-crawls.panel>
                 <x-crawls.panel tone="info" icon="bell" :title="__('Scheduled')" x-show="sel1.status === 'scheduled'"><p class="text-ink" x-text="@js(__('Planned for')) + ' ' + fmt(sel1.scheduled_at) + ' (' + @js(__('your local time')) + ')' + (data.meta.integration ? '.' : '. ' + @js(__('It will not run until an integration is connected.')))"></p></x-crawls.panel>
 
@@ -86,6 +90,32 @@
                     </ol>
                     <p class="mt-2 text-xs text-muted" x-show="sel1.high_risk_confirmed_at">{{ __('High-risk confirmation recorded') }}: <span x-text="fmt(sel1.high_risk_confirmed_at)"></span></p></div>
 
+                {{-- Module 11: live-page checks of the change --}}
+                <div x-show="sel1.checks && sel1.checks.length"><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Live page checks') }}</h3>
+                    <ul class="space-y-1.5"><template x-for="(c, i) in sel1.checks" :key="i">
+                        <li class="rounded-lg border border-line px-3 py-2 text-sm"><span class="badge" :class="{ verified: 'badge-success', mismatch: 'badge-danger', unreachable: 'badge-warning', pending: 'badge-info' }[c.status] || 'badge-neutral'" x-text="{ verified: @js(__('Verified')), mismatch: @js(__('Not visible')), unreachable: @js(__('Not reachable')), pending: @js(__('Planned')), cancelled: @js(__('Not needed')) }[c.status] || c.status"></span>
+                            <span class="text-muted" x-text="(c.planned ? @js(__('planned for')) + ' ' : '') + fmt(c.at) + ' · ' + ({ recheck: @js(__('automatic re-check')), regression: @js(__('daily check')), manual: @js(__('requested by a person')) }[c.kind] || c.kind)"></span>
+                            <p class="mt-0.5 break-words text-xs text-muted" x-show="c.note" x-text="c.note"></p></li></template></ul></div>
+
+                {{-- Module 11: before/after figures of the page (correlation, not proof) --}}
+                <template x-if="impact.id === sel1.id && (impact.loading || impact.result)">
+                    <div class="rounded-xl border border-line p-3 text-sm" role="status" aria-live="polite">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-muted">{{ __('Search figures of this page, before and after the change') }}</p>
+                        <p class="mt-1 text-muted" x-show="impact.loading">{{ __('Loading…') }}</p>
+                        <template x-if="impact.result && !impact.result.ok"><p class="mt-1 text-muted" x-text="impact.result.message"></p></template>
+                        <template x-if="impact.result && impact.result.ok">
+                            <div class="mt-2 space-y-2">
+                                <div class="table-scroll"><table class="w-full text-sm"><thead class="table-head"><tr><th scope="col" class="px-2 py-1.5 text-left"></th><th scope="col" class="px-2 py-1.5 text-right">{{ __('Clicks') }}</th><th scope="col" class="px-2 py-1.5 text-right">{{ __('Impressions') }}</th><th scope="col" class="px-2 py-1.5 text-right">{{ __('CTR %') }}</th><th scope="col" class="px-2 py-1.5 text-right">{{ __('Position') }}</th></tr></thead>
+                                    <tbody>
+                                        <tr class="table-row"><th scope="row" class="px-2 py-1.5 text-left font-medium text-ink">{{ __('28 days before') }}</th><template x-for="k in ['clicks', 'impressions', 'ctr', 'position']" :key="k"><td class="px-2 py-1.5 text-right tabular-nums text-ink" x-text="impact.result.before ? impact.result.before[k] : '—'"></td></template></tr>
+                                        <tr class="table-row"><th scope="row" class="px-2 py-1.5 text-left font-medium text-ink" x-text="@js(__('After')) + ' (' + impact.result.after_days + ' ' + @js(__('days')) + ')'"></th><template x-for="k in ['clicks', 'impressions', 'ctr', 'position']" :key="k"><td class="px-2 py-1.5 text-right tabular-nums text-ink" x-text="impact.result.after ? impact.result.after[k] : '—'"></td></template></tr>
+                                    </tbody></table></div>
+                                <p class="text-xs text-muted" x-text="impact.result.note"></p>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
                 {{-- Comments --}}
                 <div><h3 class="mb-2 text-sm font-semibold text-ink">{{ __('Comments') }} (<span x-text="sel1.comments.length"></span>)</h3>
                     <ul class="space-y-2"><template x-for="(c, i) in sel1.comments" :key="i"><li class="rounded-xl border border-line px-3 py-2 text-sm"><p class="text-xs text-muted" x-text="c.by + ' · ' + fmt(c.at)"></p><p class="mt-0.5 whitespace-pre-wrap break-words text-ink" x-text="c.text"></p></li></template>
@@ -109,6 +139,8 @@
                     <button type="button" class="btn-secondary" x-show="can(sel1, 'unschedule')" @click="unschedule(sel1)">{{ __('Remove schedule') }}</button>
                     <button type="button" class="btn-secondary" x-show="can(sel1, 'reopen')" @click="reopen(sel1)">{{ __('Reopen') }}</button>
                     <button type="button" class="btn-secondary" x-show="can(sel1, 'retry')" @click="openModal('retry', sel1)">{{ __('Retry') }}</button>
+                    <button type="button" class="btn-secondary" x-show="can(sel1, 'recheck')" :disabled="busy" @click="recheck(sel1)">{{ __('Re-check now') }}</button>
+                    <button type="button" class="btn-secondary" x-show="sel1.status === 'completed' && !sel1.manual" :disabled="impact.loading" @click="loadImpact(sel1)">{{ __('Show before / after') }}</button>
                     <button type="button" class="btn-secondary" x-show="can(sel1, 'reject')" @click="openModal('reject', sel1)">{{ __('Reject') }}</button>
                     <button type="button" class="btn-primary" x-show="can(sel1, 'approve')" @click="openModal('approve', sel1)"><x-icon name="check-circle" class="h-5 w-5" />{{ __('Approve') }}</button>
                     <button type="button" class="btn-secondary" @click="detailId = null">{{ __('Close') }}</button>

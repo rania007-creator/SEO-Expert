@@ -19,7 +19,7 @@ class ActionVerifier
     /** @return array{status: string, note: string} */
     public function verify(Action $action): array
     {
-        $r = $this->reader->read($action);
+        $r = $this->reader->read($action, true);   // a fresh copy: a cached page must not hide (or fake) the change
         if (! $r['ok']) {
             return ['status' => 'inconclusive', 'note' => __('The website could not be checked: :why', ['why' => (string) $r['error']])];
         }
@@ -66,9 +66,12 @@ class ActionVerifier
         return false;
     }
 
-    private function norm(string $v): string
+    /** Whitespace, HTML entities and case do not count as a difference (Module 11 compare-normalizer). */
+    public function norm(string $v): string
     {
-        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $v)));
+        $v = html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return mb_strtolower(trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $v)));
     }
 
     private function path(string $url): string

@@ -27,3 +27,11 @@ Schedule::command('competitors:refresh')->weeklyOn(1, '07:30')->withoutOverlappi
 
 // Module 9: queue due scheduled actions every minute and fail executions that never finished.
 Schedule::command('actions:dispatch-due')->everyMinute()->withoutOverlapping();
+// Module 11: monitoring and alerts. Snapshots first (they trigger the alert rules), then key pages and the regression guard.
+Schedule::command('monitor:snapshot')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+Schedule::command('monitor:check-key-pages')->dailyAt('08:30')->withoutOverlapping()->onOneServer();
+Schedule::command('monitor:recheck-actions')->dailyAt('09:00')->withoutOverlapping()->onOneServer();
+Schedule::command('monitor:evaluate-alerts')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('verification:run-due')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('alerts:send-digests')->dailyAt('07:00')->withoutOverlapping()->onOneServer();
+Schedule::command('alerts:prune')->weeklyOn(0, '04:30')->withoutOverlapping()->onOneServer();

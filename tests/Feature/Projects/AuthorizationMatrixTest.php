@@ -19,6 +19,7 @@ use Tests\Feature\Crawler\CrawlAuthorizationMatrixTest;
 use Tests\Feature\Execution\WebsiteHttpTest;
 use Tests\Feature\Google\GoogleConnectionTest;
 use Tests\Feature\Keywords\KeywordsHttpTest;
+use Tests\Feature\Monitoring\MonitoringHttpTest;
 use Tests\Feature\OnPage\OnPageAuthorizationMatrixTest;
 use Tests\Feature\Recommendations\RecommendationsHttpTest;
 use Tests\TestCase;
@@ -143,6 +144,8 @@ class AuthorizationMatrixTest extends TestCase
         $covered = array_merge($covered, GoogleConnectionTest::ROUTE_NAMES);
         // Module 10 routes are covered role by role in tests/Feature/Execution/WebsiteHttpTest.php.
         $covered = array_merge($covered, WebsiteHttpTest::ROUTE_NAMES);
+        // Module 11 routes are covered role by role in tests/Feature/Monitoring/MonitoringHttpTest.php.
+        $covered = array_merge($covered, MonitoringHttpTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))

@@ -73,3 +73,32 @@ See CLAUDE_CODE_IMPLEMENTATION_GUIDE.md §4.7 for the folder layout.
 - **Providers (`app/Services/Keywords/Providers`):** contract `App\Contracts\KeywordDataProvider`; `SemrushProvider`, `AhrefsProvider` (Http, covered with `Http::fake()` only), `FakeKeywordDataProvider`; `KeywordProviderManager` stores the owner's API key encrypted in `integrations` (one provider per project) and `KeywordMetricsService` / `EnrichKeywordsJob` fill volume and difficulty. No provider: the figures stay null ("not available").
 - **Commands:** `keywords:refresh`, `demo:seed-search-data {project}` (synthetic Search Console rows, empty local projects only).
 - **Links:** the crawl page detail lists the keywords and opportunities of that page (`PageController`).
+
+## Verification, monitoring and alerts (Module 11)
+- **Data:** `metric_snapshots` (one row per project and day, unique `(project_id, date)`; null = no data that day, never 0), `alerts` (grouped by `fingerprint` = sha1(type|cause); status open → acknowledged → resolved), `alert_preferences` (per user, project and type; type `*` = the user's default and holds the digest switch), `verification_checks` (planned and done live-page checks of completed actions: `recheck` / `regression` / `manual`), `key_page_checks` (latest status of each key page).
+- **Verification (`VerificationService`):** after a write `ExecuteActionJob` waits `seo.verification.delay_seconds`, reads the live page without cache (`Cache-Control: no-cache`) and compares. Proven → `verification_status = verified`. Not visible yet, but the website API confirmed the write → `pending` and re-checks at `seo.verification.recheck_minutes` (+10 min, +1 h, +24 h). All re-checks fail → `failed` + alert `verification_failed`; page unreachable each time → `inconclusive`. A verified change that later disappears → `reverted` + alert `action_reverted`. The action status stays Completed (no Module 9 edge from completed). Slug, content and manual actions are not checkable from the page.
+- **Regression guard:** `monitor:recheck-actions` (daily 09:00) re-reads every verified change completed in the last `seo.monitoring.regression_days` (30).
+- **Snapshots (`SnapshotService`, `TakeSnapshotJob`):** daily 08:00 (`monitor:snapshot`), the last `snapshot_recompute_days` (4) days are recomputed because Google data arrives late; idempotent (`updateOrCreate`). `monitor:backfill {project} --days=90` fills history.
+- **Key pages (`KeyPageMonitor`):** home page + top `seo.monitoring.key_pages` (50) pages by clicks (28 days), fetched daily 08:30 without following redirects through the crawler's SSRF-safe fetcher, `key_page_delay_ms` apart.
+- **Alerts (`AlertEvaluator` → `AlertService` → `AlertNotifier`):** each rule returns findings; one unresolved alert per fingerprint (a repeated evaluation only updates `last_triggered_at`; `occurrences` counts new events); a cause that comes back within `grouping_window_minutes` reopens the resolved alert (no flapping); more than `storm_cap_per_hour` new alerts per project are folded into the latest open alert of the same type; causes that disappear are auto-resolved. Notifications: in-app (database) and e-mail (queued), per user/type preferences; e-mail by default only for critical alerts to owners and SEO managers; optional daily digest (07:00).
+
+### Alert rules
+All thresholds are in `config/seo.php` (`alerts`, `monitoring`, `verification`). A rule that throws is reported and skipped; the others still run.
+
+| Type | Class | Triggers when | Severity | Resolves when |
+|---|---|---|---|---|
+| `traffic_drop` | `TrafficDropRule` | last 7 days of clicks (complete snapshots only) are more than `traffic_drop_pct` (30 %) **and** more than `traffic_sigma` (2) standard deviations below the mean of the previous `baseline_weeks` (4) weeks, and the baseline mean is at least `min_clicks_for_alert` (50) | warning; critical at 2 × pct | the condition is gone |
+| `errors_404_spike` | `New404Rule` | a page that returned 200 in the previous analysed crawl returns 404/410, or a key page check finds it | warning; critical if the page has clicks | page fixed |
+| `errors_5xx_spike` | `New5xxRule` | same as above for 5xx | warning; critical with clicks | page fixed |
+| `noindex_detected` | `NoindexRule` | an indexable page became noindex (meta or `X-Robots-Tag`) | warning; critical with clicks | page indexable again |
+| `ranking_drop` / `ranking_gain` | `RankingDropRule` / `RankingGainRule` | a tracked keyword's average position over 7 days moved by at least `ranking_change_positions` (5) versus the 7 days before; keywords under `ranking_min_impressions` (50) are ignored | warning / info | movement gone |
+| `new_opportunity` | `NewOpportunityRule` | a quick win with score ≥ `opportunity_min_score` (70) detected in the last 7 days | info | opportunity dismissed or gone |
+| `new_technical_issue` | `NewTechnicalIssueRule` | a new or regressed critical/high audit issue in the latest crawl | critical if any is critical, else warning | issue fixed |
+| `score_drop` | `ScoreDropRule` | health score fell by ≥ `score_drop_points` (10) between the last two analysed crawls | warning | score recovers |
+| `crawl_failed` | `CrawlFailedRule` | the latest crawl failed | warning | a later crawl succeeds |
+| `execution_failed` | `ExecutionFailedRule` | an action is in status failed | warning; critical for high risk | retried, cancelled or completed |
+| `verification_failed` | `VerificationFailedRule` | all re-checks of a completed change failed | warning; critical for high risk | the change is proven or rolled back |
+| `action_reverted` | `ActionRevertedRule` | a verified change is no longer on the live page | warning; critical for high risk | proven again or rolled back |
+| `integration_error` | `IntegrationErrorRule` | a connection is revoked (critical) or in error (warning), or Google sync failed for `sync_failing_days` (2) days (warning) | see trigger | connection healthy |
+
+**Add a rule:** create a class implementing `AlertRule` (return `AlertFinding`s with a stable seed), add an `AlertType` case with a label, add the class to `AlertEvaluator::RULES`, put thresholds in `config/seo.php`, and write a test.

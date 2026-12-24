@@ -28,7 +28,7 @@ class HttpClientFetcher extends AbstractFetcher
 
         $started = hrtime(true);
         try {
-            $response = Http::withHeaders([
+            $response = Http::withHeaders($options->headers + [
                 'User-Agent' => (string) config('seo.crawler.user_agent'),
                 'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             ])

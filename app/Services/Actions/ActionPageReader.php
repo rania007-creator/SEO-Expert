@@ -19,13 +19,14 @@ class ActionPageReader
     /**
      * @return array{ok: bool, status: ?int, value: ?string, error: ?string, final_url: ?string, redirected: bool}
      */
-    public function read(Action $action): array
+    public function read(Action $action, bool $fresh = false): array
     {
         $url = $this->url($action);
         if ($url === null) {
             return ['ok' => false, 'status' => null, 'value' => null, 'error' => 'The page address is unknown.', 'final_url' => null, 'redirected' => false];
         }
-        $r = $this->http->fetch($url, new FetchOptions);
+        // $fresh (verification after a write): ask caches and CDNs for a fresh copy instead of a stored one.
+        $r = $this->http->fetch($url, new FetchOptions(headers: $fresh ? ['Cache-Control' => 'no-cache', 'Pragma' => 'no-cache'] : []));
         if ($r->error !== null || $r->status === null) {
             return ['ok' => false, 'status' => $r->status, 'value' => null, 'error' => $r->errorMessage ?? $r->error ?? 'The website could not be reached.', 'final_url' => $r->finalUrl, 'redirected' => false];
         }
