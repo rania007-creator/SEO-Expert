@@ -1,4 +1,4 @@
-{{-- Report builder: title, period (preset or custom), sections, notes. Validation runs in the browser; the server will repeat every check. --}}
+{{-- Report builder: title, period (preset or custom), sections, notes. Validation runs in the browser first; the server repeats every check. --}}
 <form @submit.prevent="generate()" novalidate class="grid gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">
         <x-crawls.panel tone="info" icon="document" :title="__('Report details')" :subtitle="__('A PDF report built from the same numbers as the dashboard.')">
@@ -40,7 +40,7 @@
     </div>
 
     <div class="space-y-6">
-        <x-crawls.panel tone="success" icon="check-circle" :title="__('Ready to generate')" :subtitle="__('Reports are built in the background and kept for 90 days.')">
+        <x-crawls.panel tone="success" icon="check-circle" :title="__('Ready to generate')" :subtitle="__('Reports are built in the background and kept for :days days.', ['days' => $rp['meta']['retention_days']])">
             <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Sections') }}</dt><dd class="font-semibold text-ink" x-text="form.sections.length"></dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Period') }}</dt><dd class="text-right font-semibold text-ink" x-text="periodDays ? periodDays + ' ' + @js(__('days')) : '—'"></dd></div>
@@ -48,7 +48,7 @@
             </dl>
             <p class="mt-3 text-sm text-danger" x-show="form.errors.limit" x-text="form.errors.limit" role="alert"></p>
             <div class="mt-4 flex flex-wrap gap-2">
-                <button type="submit" class="btn-primary" :disabled="!canManage"><x-icon name="document" class="h-5 w-5" />{{ __('Generate report') }}</button>
+                <button type="submit" class="btn-primary" :disabled="!canManage || busy"><x-icon name="document" class="h-5 w-5" /><span x-text="busy ? @js(__('Queuing…')) : @js(__('Generate report'))"></span></button>
                 <button type="button" class="btn-secondary" @click="openLive()"><x-icon name="eye" class="h-5 w-5" />{{ __('Preview layout') }}</button>
                 <button type="button" class="btn-secondary" :disabled="!canManage" @click="resetForm()"><x-icon name="reset" class="h-5 w-5" />{{ __('Reset') }}</button>
             </div>
