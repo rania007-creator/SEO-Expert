@@ -25,8 +25,9 @@ use App\Http\Controllers\Crawls\CrawlController;
 use App\Http\Controllers\Crawls\CrawlExportController;
 use App\Http\Controllers\Crawls\CrawlPdfExportController;
 use App\Http\Controllers\Crawls\PageController;
-use App\Http\Controllers\Dashboard\SeoDashboardPreviewController;
+use App\Http\Controllers\Dashboard\SeoDashboardController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Exports\ExportsController;
 use App\Http\Controllers\Integrations\GoogleConnectionController;
 use App\Http\Controllers\Integrations\GoogleController;
 use App\Http\Controllers\Integrations\ProjectEntryController;
@@ -41,7 +42,10 @@ use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TeamController;
 use App\Http\Controllers\Projects\VerificationController;
 use App\Http\Controllers\Recommendations\RecommendationsController;
-use App\Http\Controllers\Reports\ReportsPreviewController;
+use App\Http\Controllers\Reports\ReportBrandingController;
+use App\Http\Controllers\Reports\ReportSchedulesController;
+use App\Http\Controllers\Reports\ReportsController;
+use App\Http\Controllers\Reports\SharedReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -151,7 +155,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('project.verified')->prefix('/actions')->group(function () {
             Route::get('/', [ActionCenterController::class, 'index'])->name('actions.index');
             Route::get('/data', [ActionCenterController::class, 'data'])->name('actions.data');
-            Route::get('/export', [ActionCenterController::class, 'export'])->name('actions.export');
+            Route::get('/export', [ActionCenterController::class, 'export'])->middleware('throttle:exports')->name('actions.export');
             Route::get('/{action}', [ActionCenterController::class, 'show'])->whereNumber('action')->name('actions.show');
             Route::post('/sync', [ActionCenterController::class, 'sync'])->middleware('throttle:30,1')->name('actions.sync');
             Route::post('/bulk-approve', [ActionCenterController::class, 'bulkApprove'])->middleware('throttle:30,1')->name('actions.bulk-approve');
@@ -184,9 +188,37 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/alerts/{alert}/resolve', [AlertsController::class, 'resolve'])->whereNumber('alert')->middleware('throttle:60,1')->name('alerts.resolve');
         });
 
-        // Module 12 (static frontend preview): SEO dashboard and reports with sample data only; reads no data, generates, shares and exports nothing.
-        Route::get('/seo-dashboard', SeoDashboardPreviewController::class)->middleware('project.verified')->name('seo-dashboard.index');
-        Route::get('/reports', ReportsPreviewController::class)->middleware('project.verified')->name('reports.index');
+        // Module 12: SEO dashboard, reports and exports. View and download: every member. Generate, regenerate, delete, share, schedule, branding: owner + SEO manager.
+        // Named rate limiters (ReportingServiceProvider), so these routes never share a counter with the numeric throttles of other modules.
+        Route::middleware('project.verified')->group(function () {
+            Route::get('/seo-dashboard', [SeoDashboardController::class, 'index'])->name('seo-dashboard.index');
+            Route::get('/seo-dashboard/data', [SeoDashboardController::class, 'data'])->middleware('throttle:dashboard-read')->name('seo-dashboard.data');
+            Route::get('/seo-dashboard/trend', [SeoDashboardController::class, 'trend'])->middleware('throttle:dashboard-read')->name('seo-dashboard.trend');
+            Route::post('/seo-dashboard/refresh', [SeoDashboardController::class, 'refresh'])->middleware('throttle:dashboard-refresh')->name('seo-dashboard.refresh');
+
+            Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
+            Route::get('/reports/data', [ReportsController::class, 'data'])->middleware('throttle:reports-read')->name('reports.data');
+            Route::post('/reports', [ReportsController::class, 'store'])->middleware('throttle:report-generate')->name('reports.store');
+            Route::post('/reports/subscription', [ReportsController::class, 'subscription'])->middleware('throttle:reports-write')->name('reports.subscription');
+            Route::get('/reports/{report}/download', [ReportsController::class, 'download'])->whereNumber('report')->middleware('throttle:report-download')->name('reports.download');
+            Route::post('/reports/{report}/regenerate', [ReportsController::class, 'regenerate'])->whereNumber('report')->middleware('throttle:report-generate')->name('reports.regenerate');
+            Route::delete('/reports/{report}', [ReportsController::class, 'destroy'])->whereNumber('report')->middleware('throttle:reports-write')->name('reports.destroy');
+            Route::post('/reports/{report}/share', [ReportsController::class, 'share'])->whereNumber('report')->middleware('throttle:reports-write')->name('reports.share');
+            Route::delete('/reports/{report}/share', [ReportsController::class, 'revokeShare'])->whereNumber('report')->middleware('throttle:reports-write')->name('reports.share.revoke');
+            Route::post('/reports/schedules', [ReportSchedulesController::class, 'store'])->middleware('throttle:reports-write')->name('reports.schedules.store');
+            Route::patch('/reports/schedules/{schedule}', [ReportSchedulesController::class, 'update'])->whereNumber('schedule')->middleware('throttle:reports-write')->name('reports.schedules.update');
+            Route::delete('/reports/schedules/{schedule}', [ReportSchedulesController::class, 'destroy'])->whereNumber('schedule')->middleware('throttle:reports-write')->name('reports.schedules.destroy');
+            Route::post('/reports/branding', [ReportBrandingController::class, 'update'])->middleware('throttle:reports-write')->name('reports.branding.update');
+            Route::get('/reports/branding/logo', [ReportBrandingController::class, 'logo'])->middleware('throttle:reports-read')->name('reports.branding.logo');
+            Route::post('/reports/branding/logo', [ReportBrandingController::class, 'storeLogo'])->middleware('throttle:report-logo')->name('reports.branding.logo.store');
+            Route::delete('/reports/branding/logo', [ReportBrandingController::class, 'destroyLogo'])->middleware('throttle:reports-write')->name('reports.branding.logo.destroy');
+
+            Route::middleware('throttle:exports')->prefix('/exports')->group(function () {
+                Route::get('/dashboard', [ExportsController::class, 'dashboard'])->name('exports.dashboard');
+                Route::get('/alerts', [ExportsController::class, 'alerts'])->name('exports.alerts');
+                Route::get('/opportunities', [ExportsController::class, 'opportunities'])->name('exports.opportunities');
+            });
+        });
 
         Route::get('/team', [TeamController::class, 'index'])->name('projects.team');
         Route::post('/team/invitations', [TeamController::class, 'invite'])
@@ -207,7 +239,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/crawls/{crawl}', [CrawlController::class, 'show'])->middleware('project.verified')->name('crawls.show');
             Route::get('/crawls/{crawl}/progress', [CrawlController::class, 'progress'])->middleware('project.verified')->name('crawls.progress');
             Route::post('/crawls/{crawl}/cancel', [CrawlController::class, 'cancel'])->name('crawls.cancel');
-            Route::get('/crawls/{crawl}/export', CrawlExportController::class)->middleware('project.verified')->name('crawls.export');
+            Route::get('/crawls/{crawl}/export', CrawlExportController::class)->middleware(['project.verified', 'throttle:exports'])->name('crawls.export');
             Route::get('/crawls/{crawl}/export/pdf', CrawlPdfExportController::class)->middleware('project.verified')->name('crawls.export.pdf');
             Route::get('/crawls/{crawl}/pages/{page}', [PageController::class, 'show'])->middleware('project.verified')->name('crawls.pages.show');
 
@@ -215,7 +247,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::middleware('project.verified')->prefix('/audit')->group(function () {
                 Route::get('/', [AuditController::class, 'overview'])->name('audit.overview');
                 Route::get('/issues', [IssueController::class, 'index'])->name('audit.issues');
-                Route::get('/issues/export', AuditExportController::class)->name('audit.export');
+                Route::get('/issues/export', AuditExportController::class)->middleware('throttle:exports')->name('audit.export');
                 Route::get('/issues/export/pdf', AuditPdfExportController::class)->name('audit.export.pdf');
                 Route::get('/issues/type/{rule}', [IssueController::class, 'rule'])->where('rule', '[A-Z0-9_]+')->name('audit.rule');
                 Route::post('/issues/type/{rule}/bulk', [IssueController::class, 'bulk'])->where('rule', '[A-Z0-9_]+')->name('audit.rule.bulk');
@@ -225,7 +257,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::patch('/settings', [AuditSettingsController::class, 'update'])->name('audit.settings.update');
                 // Module 4: on-page and content analysis. Read: every member; target keyword of a page: owner, SEO manager, editor.
                 Route::get('/onpage', [OnPageController::class, 'index'])->name('onpage.index');
-                Route::get('/onpage/export', OnPageExportController::class)->name('onpage.export');
+                Route::get('/onpage/export', OnPageExportController::class)->middleware('throttle:exports')->name('onpage.export');
                 Route::get('/onpage/export/pdf', OnPagePdfExportController::class)->name('onpage.export.pdf');
                 Route::get('/crawls/{crawl}/onpage/{page}', [OnPageController::class, 'show'])->name('onpage.show');
                 Route::patch('/crawls/{crawl}/onpage/{page}/keyword', [OnPageController::class, 'keyword'])->name('onpage.keyword');
@@ -242,6 +274,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Manual invitation link: public on purpose (the invited person has no account yet); the unguessable single-use token is the credential.
 Route::get('/invitations/{token}', [InvitationController::class, 'show'])->middleware('throttle:60,1')->name('invitations.show');
 Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->middleware('throttle:20,1')->name('invitations.accept');
+
+// Module 12: a shared report. Public on purpose: the random token (stored hashed, expiring, revocable) is the credential; view-only, rate limited.
+Route::get('/shared-reports/{token}', SharedReportController::class)->where('token', '[A-Za-z0-9]{20,100}')->middleware('throttle:share-download')->name('reports.shared');
 
 // Module A1: platform administration. Every route here needs a signed-in, verified Super Admin; it never opens /projects/{project}.
 // Only the project-summary and audit pages are reachable for projects, and neither has a write route.

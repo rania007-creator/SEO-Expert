@@ -10,22 +10,32 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesProjects;
 use Tests\TestCase;
 
-/** Module 12 static frontend preview (SEO dashboard): the page renders sample data for members and is not reachable otherwise. */
+/**
+ * Module 12 SEO dashboard page (formerly the static frontend preview): it renders the project's own data for members and is not reachable otherwise.
+ * Module 12 replaced only the sample-data assertions of the first test (the page now shows real data); the other checks are unchanged.
+ */
 class SeoDashboardPreviewTest extends TestCase
 {
     use CreatesProjects, RefreshDatabase;
 
-    public function test_member_sees_the_preview_with_sample_data_notice(): void
+    public function test_member_sees_the_dashboard_with_the_project_real_data(): void
     {
         $project = $this->createProject();
         $viewer = $this->userWithRole($project, Role::Viewer);
 
-        $this->actingAs($viewer)->get("/projects/{$project->id}/seo-dashboard")
+        $response = $this->actingAs($viewer)->get("/projects/{$project->id}/seo-dashboard")
             ->assertOk()
-            ->assertSee('Static preview: sample data, not your real numbers')
+            ->assertDontSee('Static preview: sample data, not your real numbers')
             ->assertSee('seoDashboard', false)
             ->assertSee('SEO Health Score')
-            ->assertSee('example-shop.com');
+            ->assertSee($project->domain)
+            ->assertDontSee('example-shop.com');
+        $sd = $response->viewData('sd');
+        $this->assertSame($project->domain, $sd['project']['domain']);
+        $this->assertSame('empty', $sd['state']); // a new project has no crawl and no Google data yet
+        $this->assertNull($sd['health']['score']);
+        $this->assertSame([], $sd['daily']);
+        $this->assertFalse($sd['can_manage']); // a viewer cannot generate reports
     }
 
     public function test_sidebar_links_to_the_dashboard_and_reports(): void

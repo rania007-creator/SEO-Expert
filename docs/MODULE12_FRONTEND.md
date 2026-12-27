@@ -1,5 +1,7 @@
 # Module 12 — static frontend (SEO Dashboard and Report Generation)
 
+> **Update 2026-12-26 — backend connected (branch `module/12-dashboard-reports`, not committed).** The pages now read real data: `SeoDashboardController` passes `$sd` (from `DashboardService`) and `ReportsController` passes `$rp`; the `$sd ??=` / `$rp ??=` lines, the preview panels, the demo switches and every `<x-google.not-wired>` tag were removed from these views. The preview controllers and `mock.php` files are kept (not deleted) but no route uses them. See `docs/module-reports/module-12.md`. The text below describes the earlier static frontend.
+
 **Status: frontend only, sample data, not connected.** No `reports` or `dashboard_summaries` table, no `Report` model, `DashboardService`, `ReportBuilder`, PDF generation, `GenerateReportJob`, share-token logic, scheduler entry, email, `ExportService` or logo storage exists for Module 12. Nothing is aggregated, generated, stored, shared, scheduled or exported. The only backend additions are routing and view-rendering pieces:
 
 - `routes/web.php`: `GET /projects/{project}/seo-dashboard` (`seo-dashboard.index`) and `GET /projects/{project}/reports` (`reports.index`) inside the existing project-scoped group (`project.member`, `project.current`) with `project.verified`; and the project-less entry routes `GET /seo-dashboard` (`seo-dashboard.overview`) and `GET /reports` (`reports.overview`).

@@ -22,6 +22,7 @@ use Tests\Feature\Keywords\KeywordsHttpTest;
 use Tests\Feature\Monitoring\MonitoringHttpTest;
 use Tests\Feature\OnPage\OnPageAuthorizationMatrixTest;
 use Tests\Feature\Recommendations\RecommendationsHttpTest;
+use Tests\Feature\Reports\ReportsHttpTest;
 use Tests\TestCase;
 
 /**
@@ -125,7 +126,7 @@ class AuthorizationMatrixTest extends TestCase
     {
         $covered = ['projects.show', 'projects.edit', 'projects.update', 'projects.destroy', 'projects.team', 'projects.team.invite',
             'projects.team.resend', 'projects.team.revoke', 'projects.team.role', 'projects.team.remove', 'projects.leave',
-            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index', 'seo-dashboard.index', 'reports.index']; // Module 5 (page), 6, 7, 8, 9 and 12 (Module 12 is a static preview with sample data)
+            'google.index', 'keywords.index', 'competitors.index', 'recommendations.index', 'actions.index', 'seo-dashboard.index', 'reports.index']; // Module 5 (page), 6, 7, 8, 9 and 12
         // Module 2 routes are covered by tests/Feature/Crawler/CrawlAuthorizationMatrixTest.php.
         $covered = array_merge($covered, CrawlAuthorizationMatrixTest::ROUTE_NAMES);
         // Module 6: the JSON/CSV endpoints and the write routes are covered role by role in tests/Feature/Keywords/KeywordsHttpTest.php.
@@ -146,6 +147,8 @@ class AuthorizationMatrixTest extends TestCase
         $covered = array_merge($covered, WebsiteHttpTest::ROUTE_NAMES);
         // Module 11 routes are covered role by role in tests/Feature/Monitoring/MonitoringHttpTest.php.
         $covered = array_merge($covered, MonitoringHttpTest::ROUTE_NAMES);
+        // Module 12 routes (besides seo-dashboard.index and reports.index above) are covered role by role in tests/Feature/Reports/ReportsHttpTest.php.
+        $covered = array_merge($covered, ReportsHttpTest::ROUTE_NAMES);
 
         $scoped = collect(app('router')->getRoutes()->getRoutesByName())
             ->filter(fn ($route) => str_contains($route->uri(), '{project}'))
