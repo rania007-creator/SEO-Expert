@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\CrawlAnalyzed;
 use App\Services\Audit\AuditRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\BuildsAuditedProject;
 use Tests\TestCase;
 
@@ -124,6 +125,8 @@ class AuditSecurityTest extends TestCase
         foreach ($evil as $value) {
             foreach (['q', 'severity', 'group', 'status', 'rule', 'sort', 'dir', 'change'] as $key) {
                 $this->actingAs($project->owner)->get("/projects/{$project->id}/audit/issues?".http_build_query([$key => $value]))->assertOk();
+                // 48 exports in one test exceed the 30/min `exports` limiter (Module 12); reset only that counter
+                RateLimiter::clear(md5('exports'.'exports:'.$project->owner->id));
                 $this->actingAs($project->owner)->get("/projects/{$project->id}/audit/issues/export?".http_build_query([$key => $value, 'crawl' => $crawl->id]))->assertOk();
             }
         }

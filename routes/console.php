@@ -35,3 +35,8 @@ Schedule::command('monitor:evaluate-alerts')->hourly()->withoutOverlapping()->on
 Schedule::command('verification:run-due')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('alerts:send-digests')->dailyAt('07:00')->withoutOverlapping()->onOneServer();
 Schedule::command('alerts:prune')->weeklyOn(0, '04:30')->withoutOverlapping()->onOneServer();
+
+// Module 12: scheduled reports, report retention and a nightly safety-net refresh of the dashboard summaries.
+Schedule::command('reports:run-scheduled')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('reports:prune')->dailyAt('04:45')->withoutOverlapping()->onOneServer();
+Schedule::command('dashboard:refresh')->dailyAt('09:30')->withoutOverlapping()->onOneServer();

@@ -20,7 +20,7 @@
 | Module 9 — SEO Action Center and Approval | DONE | 100% [####################] | 14/14 |
 | Module 10 — WordPress and Custom Website Execution | Pending | 0% [....................] | 0/13 |
 | Module 11 — Verification, Monitoring and Alerts | In progress | 76% [###############.....] | 10/13 |
-| Module 12 — Dashboard and Report Generation | Pending | 0% [....................] | 0/13 |
+| Module 12 — Dashboard and Report Generation | In progress | 77% [###############.....] | 10/13 |
 | Module 13 — Audit Log and Security | Pending | 0% [....................] | 0/17 |
 | Module A1 — Platform Administration (Admin Module) | In progress | 85% [#################...] | 18/21 |
 | Module 14 — Final Integration and Release | Pending | 0% [....................] | 0/10 |
@@ -135,7 +135,7 @@ Last verified: full suite 1417 passed (2026-12-13).
 | Limitations | Quick-action entry links open an unverified project and get its existing 403 (the viewer demo account has only an unverified project). No manual click-through in a signed-in desktop session. Figures stay sample until the reporting backend exists |
 
 ## Current focus
-- Module 12 — **frontend only** (static dashboard and reports with sample data), done 2026-12-13 in the working tree (not committed). The Module 12 backend is not started and not approved. See `docs/MODULE12_FRONTEND.md`.
+- Module 12 — backend and UI wiring done 2026-12-26 on branch `module/12-dashboard-reports` (committed locally, not pushed). M12.8 partial; M12.T done (automated tests); full recompute 3.1–3.9 s is above the 3 s target; M12.Q manual QA not done. See `docs/module-reports/module-12.md`.
 - Module 9 — frontend (2026-12-13) **and backend (2026-12-18)** done in the working tree (not committed); no real website execution (Module 10 adapters); browser QA done 2026-12-18. See `docs/module-reports/module-09.md`.
 - Module 8 — frontend (2026-12-13), backend (2026-12-18) and the remaining non-LLM functionality (2026-12-19: automatic run after a crawl, content modes, advice editing, evidence links, Create recommendation buttons, Action Center link) done. **Live AI is intentionally deferred and has never been run (no key).** M8.Q: browser QA with real input events done 2026-12-18 (see the report); M8.G done (tag module-08-complete). See `docs/module-reports/module-08.md`.
 - Module 7 — frontend (2026-12-12) **and backend (2026-12-18)** done, committed and merged to main; the page now reads real data. Scripted browser QA done 2026-12-17 (see the module report); a human click-through (M7.Q) is open. Committed, merged to main and pushed 2026-12-17 (M7.G); the tag waits for M7.Q. See `docs/MODULE7_FRONTEND.md` and `docs/module-reports/module-07.md`.
@@ -375,18 +375,18 @@ Last verified: full suite 1417 passed (2026-12-13).
 - [ ] M11.G composer check green; committed; merged to main; tag pushed
 
 ## Module 12 — Dashboard and Report Generation
-- [ ] M12.1 Migrations/models
-- [ ] M12.2 `DashboardService` + precomputed summaries
-- [ ] M12.3 Chart endpoints
-- [ ] M12.4 `ReportBuilder` + section builders
-- [ ] M12.5 PDF generation
-- [ ] M12.6 Sharing and scheduling
-- [ ] M12.7 Basic report branding (white-label foundation)
-- [ ] M12.8 Export consistency (FR-45)
-- [ ] M12.9 UI
-- [ ] M12.T Tests written and all passing (unit, feature, authorization, security, edge cases)
+- [x] M12.1 Migrations/models
+- [x] M12.2 `DashboardService` + precomputed summaries
+- [x] M12.3 Chart endpoints
+- [x] M12.4 `ReportBuilder` + section builders
+- [x] M12.5 PDF generation
+- [x] M12.6 Sharing and scheduling
+- [x] M12.7 Basic report branding (white-label foundation)
+- [ ] M12.8 Export consistency (FR-45) — partial: new `ExportService` for 3 new exports + 30/min limit on 4 existing exports; the 8 existing exports were not migrated (owner decision 1(a))
+- [x] M12.9 UI
+- [x] M12.T Tests written and all passing (unit, feature, authorization, security, edge cases) — automated tests only: full suite 1997 passed, 0 failed, 1 skipped (opt-in performance benchmark, not a pass: recompute 3.1–3.9 s > 3 s target), 10277 assertions, 384 s
 - [ ] M12.Q Manual QA checklist executed and defects fixed
-- [ ] M12.D Docs updated (docs/module-reports/module-12.md, README)
+- [x] M12.D Docs updated (docs/module-reports/module-12.md, README)
 - [ ] M12.G composer check green; committed; merged to main; tag pushed
 
 ## Module 13 — Audit Log and Security

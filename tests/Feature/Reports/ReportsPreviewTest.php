@@ -5,27 +5,40 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Role;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesProjects;
 use Tests\TestCase;
 
-/** Module 12 static frontend preview (Reports): the page renders sample data for members and is not reachable otherwise. */
+/**
+ * Module 12 Reports page (formerly the static frontend preview): it renders the project's own reports for members and is not reachable otherwise.
+ * Module 12 replaced only the sample-data assertions (first test) and, in the read-only test, the POST that used to be 405: the endpoint now
+ * exists (report generation), so the test checks that an invalid request or a viewer creates nothing. The other checks are unchanged.
+ */
 class ReportsPreviewTest extends TestCase
 {
     use CreatesProjects, RefreshDatabase;
 
-    public function test_member_sees_the_preview_with_sample_data_notice(): void
+    public function test_member_sees_the_reports_page_with_the_project_real_data(): void
     {
         $project = $this->createProject();
         $viewer = $this->userWithRole($project, Role::Viewer);
 
-        $this->actingAs($viewer)->get("/projects/{$project->id}/reports")
+        $response = $this->actingAs($viewer)->get("/projects/{$project->id}/reports")
             ->assertOk()
-            ->assertSee('Static preview: sample data, no real report is created')
+            ->assertDontSee('Static preview: sample data, no real report is created')
             ->assertSee('reportsPage', false)
             ->assertSee('Report details')
-            ->assertSee('example-shop.com');
+            ->assertSee($project->domain)
+            ->assertDontSee('example-shop.com');
+        $rp = $response->viewData('rp');
+        $this->assertSame([], $rp['reports']); // no invented reports
+        $this->assertSame([], $rp['schedules']);
+        $this->assertCount(11, $rp['sections']);
+        $this->assertFalse($rp['can_manage']);
+        $this->assertTrue($rp['branding']['show_credit']);
+        $this->assertContains($viewer->id, array_column($rp['members'], 'id'));
     }
 
     public function test_non_member_and_guest_cannot_open_it(): void
@@ -53,8 +66,11 @@ class ReportsPreviewTest extends TestCase
     {
         $project = $this->createProject();
 
-        $this->actingAs($project->owner)->post("/projects/{$project->id}/reports")->assertStatus(405);
+        $viewer = $this->userWithRole($project, Role::Viewer);
+        $this->actingAs($project->owner)->postJson("/projects/{$project->id}/reports")->assertStatus(422);
+        $this->actingAs($viewer)->postJson("/projects/{$project->id}/reports", ['title' => 'x'])->assertForbidden();
         $this->actingAs($project->owner)->delete("/projects/{$project->id}/reports/1")->assertStatus(404);
+        $this->assertSame(0, Report::query()->count());
     }
 
     public function test_sample_data_file_has_the_documented_shape(): void

@@ -1,7 +1,8 @@
-{{-- Scheduled reports: weekly or monthly, emailed as a LINK to the members who opted in. Sample data only: nothing runs and nothing is emailed. --}}
+{{-- Scheduled reports: weekly or monthly (reports:run-scheduled, every five minutes), emailed as a LINK to the chosen members who opted in. --}}
 <div class="space-y-6">
     <x-crawls.panel tone="info" icon="bell" :title="__('Scheduled reports')" :subtitle="__('A report is generated automatically and members who chose to receive it get a link by email, never the file itself.')">
-        <x-google.not-wired :what="__('The scheduler and email need the backend')" />
+        <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-sm text-ink"><input type="checkbox" class="checkbox mt-0.5" :checked="optedIn" @change="setOptIn($event.target.checked)">
+            <span><span class="font-medium">{{ __('E-mail me when a scheduled report of this project is ready') }}</span><span class="block text-xs text-muted">{{ __('Your own choice. A schedule only e-mails members who chose this.') }}</span></span></label>
         <p class="mt-2 text-sm text-warning" x-show="!canManage">{{ __('Only the project owner and SEO managers can change schedules.') }}</p>
         <button type="button" class="btn-primary mt-4" :disabled="!canManage" @click="openSched()" x-show="!schedOpen"><x-icon name="plus" class="h-5 w-5" />{{ __('New schedule') }}</button>
     </x-crawls.panel>
@@ -24,10 +25,10 @@
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"><template x-for="s in data.sections" :key="s.key"><label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" class="checkbox" :checked="schedForm.sections.indexOf(s.key) !== -1" @change="toggleSchedSection(s.key)"><span x-text="s.label"></span></label></template></div>
             <p class="mt-1 text-sm text-danger" x-show="schedForm.errors.sections" x-text="schedForm.errors.sections" role="alert"></p></fieldset>
         <fieldset><legend class="mb-2 text-sm font-medium text-ink">{{ __('Send the link to') }}</legend>
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><template x-for="m in data.members" :key="m.id"><label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" class="checkbox" :checked="schedForm.recipients.indexOf(m.id) !== -1" @change="toggleRecipient(m.id)"><span><span x-text="m.name"></span> <span class="text-xs text-muted" x-text="'· ' + m.role"></span></span></label></template></div>
-            <p class="mt-1 text-xs text-muted">{{ __('Each member can opt out in their own settings.') }}</p>
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><template x-for="m in data.members" :key="m.id"><label class="flex items-center gap-2 text-sm text-ink"><input type="checkbox" class="checkbox" :checked="schedForm.recipients.indexOf(m.id) !== -1" @change="toggleRecipient(m.id)"><span><span x-text="m.name"></span> <span class="text-xs text-muted" x-text="'· ' + m.role + (m.opted_in ? '' : ' · ' + @js(__('not opted in')))"></span></span></label></template></div>
+            <p class="mt-1 text-xs text-muted">{{ __('Only members who chose to receive scheduled reports get the e-mail. Each member decides that for themselves on this page.') }}</p>
             <p class="mt-1 text-sm text-danger" x-show="schedForm.errors.recipients" x-text="schedForm.errors.recipients" role="alert"></p></fieldset>
-        <div class="flex flex-wrap justify-end gap-2"><button type="button" class="btn-secondary" @click="schedOpen = false">{{ __('Cancel') }}</button><button type="submit" class="btn-primary">{{ __('Save schedule') }}</button></div>
+        <div class="flex flex-wrap justify-end gap-2"><button type="button" class="btn-secondary" @click="schedOpen = false">{{ __('Cancel') }}</button><button type="submit" class="btn-primary" :disabled="schedForm.busy">{{ __('Save schedule') }}</button></div>
     </form>
 
     <div class="card overflow-hidden">
