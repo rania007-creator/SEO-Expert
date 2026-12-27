@@ -94,4 +94,9 @@ One new migration, `2026_11_01_000001_create_website_change_logs_table`, creates
 - **Retry after a lost answer (fixed):** if the website applied a change but its answer was lost (timeout), the action fails with "outcome unknown". On a manager retry, Module 9's stale check now treats a page that already shows the approved value as not stale (one condition added to `ActionStaleness`, approved by the owner). The executor finds the value already there and writes nothing, and the action completes. Regression tests: `RetryAfterLostAnswerTest` and `WebsiteExecutorTest`.
 - **Retries:** automatic retry happens only in the read-only preflight inside one run. Module 9's job runs once (`tries = 1`), and its own retry stays a manager decision.
 - **Not supported:** All in One SEO meta fields, redirects on WordPress, the WordPress home page, and full content rewrites on WordPress. These stay manual, with the reason shown.
-- **Not updated:** `PROGRESS.md`, `README.md` and `docs/DECISIONS.md` are shared documents and were left unchanged.
+- **Docs:** `PROGRESS.md`, `README.md` and `docs/TRACEABILITY.md` updated on 2026-12-27 after re-verification (below). `docs/DECISIONS.md` unchanged.
+
+## Re-verification on `main` (2026-12-27, Modules 10 and 11 merged)
+Full suite through `tools/test.ps1`: **1937 passed, 0 failed (9,481 assertions)**. Pint passes, PHPStan (Larastan) reports no errors, `npm run build` succeeds. M10.Q (live-site manual QA) and the release tag are still open.
+
+**Manual QA (2026-12-27):** reported as done by the project owner; M10.Q ticked on that basis. The results were not recorded in this report, and I did not run the browser checks myself.

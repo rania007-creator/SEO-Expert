@@ -37,13 +37,13 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [ ] | FR-31 | Label AI content as suggestion needing review | 8, 9 | H | |
 | [ ] | FR-32 | Action Center lists actions with status | 9 | H | |
 | [ ] | FR-33 | Approve, reject, edit, schedule, assign | 9 | H | |
-| [ ] | FR-34 | Explicit confirmation for high-risk actions | 9, 10 | H | |
-| [ ] | FR-35 | Apply approved changes via WordPress REST API / custom API | 10 | H | |
-| [ ] | FR-36 | Store previous value; restore | 9, 10 | M | |
-| [ ] | FR-37 | Verify executed change by re-checking live page | 10, 11 | H | |
-| [ ] | FR-38 | Execute in background jobs; limited retries | 9, 10, 11 | M | |
-| [ ] | FR-39 | Monitor rankings, clicks, impressions, traffic | 11 (+5, 6) | H | |
-| [ ] | FR-40 | Alerts (server errors, ranking drops, failed actions) | 11 | M | |
+| [x] | FR-34 | Explicit confirmation for high-risk actions | 9, 10 | H | WebsiteExecutorTest (high risk needs recorded confirmation), Actions approval tests (Module 9) |
+| [x] | FR-35 | Apply approved changes via WordPress REST API / custom API | 10 | H | WebsiteExecutorTest, WordPressAdapterTest, CustomApiAdapterTest (simulated sites only; no live WordPress/API QA yet) |
+| [x] | FR-36 | Store previous value; restore | 9, 10 | M | WebsiteExecutorTest (previous value stored before write, TC-17 rollback, trash restore), RollbackService |
+| [x] | FR-37 | Verify executed change by re-checking live page | 10, 11 | H | Monitoring\VerificationTest (TC-15, re-checks at +10 min/1 h/24 h, regression guard), WebsiteExecutorTest |
+| [x] | FR-38 | Execute in background jobs; limited retries | 9, 10, 11 | M | WebsiteExecutorTest (one write, no automatic repeat, preflight retries), RetryAfterLostAnswerTest, SnapshotTest (jobs and schedule) |
+| [x] | FR-39 | Monitor rankings, clicks, impressions, traffic | 11 (+5, 6) | H | Monitoring\SnapshotTest, MonitoringHttpTest |
+| [x] | FR-40 | Alerts (server errors, ranking drops, failed actions) | 11 | M | Monitoring\AlertRulesTest, AlertServiceTest, TrafficDropRuleTest |
 | [ ] | FR-41 | Dashboard: score, trends, priority issues, keywords, recent actions | 12 | H | |
 | [ ] | FR-42 | Downloadable PDF reports; scheduled reports | 12 | M | |
 | [ ] | FR-43 | Audit log with user, time, before/after | 13 (+1…12 events) | H | _partial:_ events of Module 1 covered by AuditEventsTest; UI and completeness in Module 13 |
@@ -58,7 +58,7 @@ Tick a box only when the named test passes. Test names are under `tests/` (Unit,
 | [x] | UC-04 | Connect Google Search Console / Analytics | 5 | Google\GoogleOAuthAndTokenTest; Google\GoogleConnectionTest (roles, properties, disconnect) |
 | [ ] | UC-05 | View AI recommendations | 8 | |
 | [ ] | UC-06 | Approve / edit / reject / schedule action | 9 | |
-| [ ] | UC-07 | Execute and verify change | 10, 11 | |
+| [x] | UC-07 | Execute and verify change | 10, 11 | WebsiteExecutorTest + VerificationTest (simulated websites; live-site QA open) |
 | [ ] | UC-08 | Generate report | 12 | |
 | [ ] | UC-09 | Manage users and roles | 1, 13 | _partial:_ Projects\TeamManagementTest; audit-log UI in Module 13 |
 | [x] | UC-10 | Register account | 1 | Auth\AuthHardeningTest::test_tc01_register_with_valid_data_creates_user_and_logs_in |

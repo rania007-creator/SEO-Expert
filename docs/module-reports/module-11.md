@@ -40,3 +40,9 @@ New: `app/Services/Monitoring/*` (incl. `AlertRules/*`), `app/Jobs/Monitoring/*`
 - "Before / after" figures are correlation only; other changes and seasons also affect them.
 - Ranking alerts cover tracked keywords only.
 - **M11.G:** committed locally on `module/11-monitoring-alerts`; not pushed, merged or tagged (waiting for the owner).
+
+
+## Re-verification on `main` (2026-12-27)
+Module 11 is merged into `main` together with Module 10 (PR #7). Code review of the checklist against the code found M11.1–M11.9 implemented, so only the tests item was open: `Monitoring` tests all pass inside the **full suite: 1937 passed, 0 failed (9,481 assertions)**. Pint passes, PHPStan (Larastan) reports no errors, `npm run build` succeeds. Still open: M11.Q (manual QA with a live website, Google account and mail server) and the release tag (the owner pushes tags). The earlier note that the branch was "not merged" is outdated.
+
+**Manual QA (2026-12-27):** reported as done by the project owner; M11.Q ticked on that basis. The results were not recorded in this report, and I did not run the browser checks myself.
